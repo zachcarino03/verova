@@ -1,0 +1,162 @@
+/* ─────────────────────────────────────────────────────────────
+   Verve — Global Styles
+   Dark, warm, intimate. Late-night writing session energy.
+───────────────────────────────────────────────────────────── */
+
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300;1,9..40,400&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── Base reset ──────────────────────────────────────────── */
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html, body, #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  body {
+    background-color: #0a0a0f;
+    color: #f0ece4;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Grain texture overlay via a pseudo-element on body */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    pointer-events: none;
+    opacity: 0.032;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    background-repeat: repeat;
+    background-size: 128px 128px;
+  }
+
+  /* Scrollbar: hidden but functional */
+  ::-webkit-scrollbar { display: none; }
+  * { scrollbar-width: none; -ms-overflow-style: none; }
+
+  /* Selection */
+  ::selection {
+    background: rgba(245, 166, 35, 0.25);
+    color: #f0ece4;
+  }
+}
+
+/* ── Typography utilities ────────────────────────────────── */
+@layer utilities {
+  .font-heading {
+    font-family: 'Instrument Serif', Georgia, serif;
+  }
+
+  .font-body {
+    font-family: 'DM Sans', system-ui, sans-serif;
+  }
+
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ── Typing indicator dots ───────────────────────────────── */
+.typing-dot {
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: rgba(245, 166, 35, 0.6);
+  animation: typing-bounce 1.2s ease-in-out infinite;
+}
+
+@keyframes typing-bounce {
+  0%, 60%, 100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  30% {
+    transform: translateY(-5px);
+    opacity: 1;
+  }
+}
+
+/* ── Blinking cursor (document streaming) ────────────────── */
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+
+.animate-blink {
+  animation: blink 0.85s ease-in-out infinite;
+}
+
+/* ── Staggered app load fade-in ──────────────────────────── */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+#root {
+  animation: fade-up 0.4s ease-out both;
+}
+
+/* ── Amber glow utility (used on send button hover) ──────── */
+@layer utilities {
+  .glow-amber {
+    box-shadow: 0 0 14px rgba(245, 166, 35, 0.45);
+  }
+}
+
+/* ── Textarea auto-height fallback (for browsers without fieldSizing) ── */
+textarea {
+  overflow-y: hidden;
+  min-height: 1.5rem;
+}
+
+/* ── Soundbar (speaking indicator) ──────────────────────── */
+@keyframes soundbar {
+  0%, 100% { transform: scaleY(0.4); opacity: 0.5; }
+  50%       { transform: scaleY(1);   opacity: 1;   }
+}
+
+.animate-soundbar {
+  animation: soundbar 0.9s ease-in-out infinite;
+  transform-origin: bottom;
+}
+
+/* ── Mic pulse (while recording) ─────────────────────────── */
+@keyframes pulse-mic {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 166, 35, 0.4); }
+  50%       { box-shadow: 0 0 0 6px rgba(245, 166, 35, 0); }
+}
+
+.animate-pulse-mic {
+  animation: pulse-mic 1.2s ease-in-out infinite;
+}
+
+/* ── Smooth focus ring for accessibility ─────────────────── */
+:focus-visible {
+  outline: 2px solid rgba(245, 166, 35, 0.5);
+  outline-offset: 2px;
+  border-radius: 4px;
+}

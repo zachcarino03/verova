@@ -1,0 +1,417 @@
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { streamDocument, updateDocument } from '../api';
+import { useVoice } from '../hooks/useVoice';
+
+const DOC_TYPES = ['essay', 'cover letter', 'resume', 'bio'];
+
+// Word-level diff — returns array of { type: 'equal'|'added'|'removed', text: string }
+function computeWordDiff(oldText, newText) {
+  const tokenize = (s) => s.match(/[^\s]+|\s+/g) ?? [];
+  const A = tokenize(oldText);
+  const B = tokenize(newText);
+
+  if (A.length * B.length > 300000) {
+    return [{ type: 'added', text: newText }];
+  }
+
+  const m = A.length, n = B.length;
+  const dp = Array.from({ length: m + 1 }, () => new Uint16Array(n + 1));
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      dp[i][j] = A[i-1] === B[j-1]
+        ? dp[i-1][j-1] + 1
+        : Math.max(dp[i-1][j], dp[i][j-1]);
+    }
+  }
+
+  const ops = [];
+  let i = m, j = n;
+  while (i > 0 || j > 0) {
+    if (i > 0 && j > 0 && A[i-1] === B[j-1]) {
+      ops.push({ type: 'equal', text: A[i-1] }); i--; j--;
+    } else if (j > 0 && (i === 0 || dp[i][j-1] >= dp[i-1][j])) {
+      ops.push({ type: 'added', text: B[j-1] }); j--;
+    } else {
+      ops.push({ type: 'removed', text: A[i-1] }); i--;
+    }
+  }
+  return ops.reverse();
+}
+
+export default function DocumentPanel({
+  documentType,
+  onDocumentTypeChange,
+  triggerGenerate,
+  onStreamingChange,
+  onGenerateHandled,
+  voiceInstruction,
+  onDocumentChange,
+  transcribeMode,
+  onTranscribeModeChange,
+}) {
+  const [document, setDocument] = useState('');
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [status, setStatus] = useState('idle');
+  const [updateInput, setUpdateInput] = useState('');
+  const [showUpdateBox, setShowUpdateBox] = useState(false);
+  const [diffView, setDiffView] = useState(null); // { segments, prevDoc } | null
+
+  const bottomRef = useRef(null);
+  const savedTimerRef = useRef(null);
+  const abortRef = useRef(null);
+  const prevDocRef = useRef('');
+  const newDocRef = useRef('');
+
+  // Separate useVoice instance for transcribe mode
+  const { isListening: isTranscribing, startListening: startTranscribeSTT, stopListening: stopTranscribeSTT } = useVoice();
+
+  // Start/stop transcription when transcribeMode toggles
+  useEffect(() => {
+    if (transcribeMode) {
+      setDiffView(null);
+      startTranscribeSTT({
+        silenceMs: 1000,
+        onSilence: (text) => {
+          setDocument(prev => prev ? prev + ' ' + text : text);
+        },
+      });
+    } else {
+      stopTranscribeSTT();
+    }
+  }, [transcribeMode]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Auto-scroll while streaming
+  useEffect(() => {
+    if (isStreaming) bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [document, isStreaming]);
+
+  // Watch for generate trigger from App
+  useEffect(() => {
+    if (!triggerGenerate) return;
+    onGenerateHandled?.();
+    startGeneration();
+  }, [triggerGenerate]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const setStreamingState = useCallback((val) => {
+    setIsStreaming(val);
+    onStreamingChange?.(val);
+  }, [onStreamingChange]);
+
+  const markSaved = useCallback(() => {
+    setStatus('saved');
+    clearTimeout(savedTimerRef.current);
+    savedTimerRef.current = setTimeout(() => setStatus('idle'), 2500);
+  }, []);
+
+  const startGeneration = useCallback(async () => {
+    if (isStreaming) return;
+    setDiffView(null);
+    setDocument('');
+    setStreamingState(true);
+    setStatus('streaming');
+
+    try {
+      await streamDocument({
+        documentType,
+        onToken: (text) => setDocument(prev => prev + text),
+        onDone: () => { setStreamingState(false); markSaved(); },
+        onError: (msg) => {
+          console.error('[stream error]', msg);
+          setStreamingState(false);
+          setStatus('error');
+        },
+      });
+    } catch (err) {
+      console.error('[generation error]', err);
+      setStreamingState(false);
+      setStatus('error');
+    }
+  }, [isStreaming, documentType, setStreamingState, markSaved]);
+
+  // Report doc presence to App
+  useEffect(() => {
+    onDocumentChange?.(!!document);
+  }, [document]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Auto-trigger update from voice instruction
+  useEffect(() => {
+    if (!voiceInstruction?.text || !document) return;
+    handleUpdateWithText(voiceInstruction.text);
+  }, [voiceInstruction]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleUpdateWithText = useCallback(async (instruction) => {
+    if (!instruction || !document) return;
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    // Snapshot the current doc for diff
+    prevDocRef.current = document;
+    newDocRef.current = '';
+
+    setDiffView(null);
+    setShowUpdateBox(false);
+    setDocument('');
+    setStreamingState(true);
+    setStatus('streaming');
+
+    try {
+      await updateDocument({
+        instruction,
+        currentDocument: prevDocRef.current,
+        documentType,
+        signal: controller.signal,
+        onToken: (text) => {
+          newDocRef.current += text;
+          setDocument(prev => prev + text);
+        },
+        onDone: () => {
+          setStreamingState(false);
+          markSaved();
+          // Compute and show diff
+          const segments = computeWordDiff(prevDocRef.current, newDocRef.current);
+          const hasChanges = segments.some(s => s.type !== 'equal');
+          if (hasChanges) setDiffView({ segments, prevDoc: prevDocRef.current });
+        },
+        onError: (msg) => {
+          if (controller.signal.aborted) return;
+          console.error('[update error]', msg);
+          setStreamingState(false);
+          setStatus('error');
+        },
+      });
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+      console.error('[update error]', err);
+      setStreamingState(false);
+      setStatus('error');
+    }
+  }, [document, documentType, setStreamingState, markSaved]);
+
+  const handleUpdate = useCallback(async () => {
+    const instruction = updateInput.trim();
+    if (!instruction) return;
+    setUpdateInput('');
+    await handleUpdateWithText(instruction);
+  }, [updateInput, handleUpdateWithText]);
+
+  const handleCopy = () => {
+    if (!document) return;
+    navigator.clipboard.writeText(document);
+  };
+
+  const handleDownload = () => {
+    if (!document) return;
+    const blob = new Blob([document], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = window.document.createElement('a');
+    a.href = url;
+    a.download = `verve-${documentType.replace(' ', '-')}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const isEmpty = !document && !isStreaming;
+
+  return (
+    <div className="flex flex-col h-full bg-[#0f0f1a]">
+
+      {/* Header */}
+      <div className="px-6 py-4 border-b border-white/[0.06] shrink-0 flex items-center justify-between gap-4">
+
+        {/* Doc type pills */}
+        <div className="flex gap-1.5 flex-wrap">
+          {DOC_TYPES.map(type => (
+            <button
+              key={type}
+              onClick={() => !isStreaming && onDocumentTypeChange?.(type)}
+              disabled={isStreaming}
+              className={[
+                'px-3 py-1 rounded-full text-xs font-body capitalize transition-all duration-200',
+                documentType === type
+                  ? 'bg-amber-400 text-[#0a0a0f] font-medium'
+                  : 'bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08]',
+                isStreaming ? 'cursor-not-allowed' : 'cursor-pointer',
+              ].join(' ')}
+            >
+              {type}
+            </button>
+          ))}
+        </div>
+
+        {/* Status + actions */}
+        <div className="flex items-center gap-2 shrink-0">
+          {status === 'streaming' && (
+            <span className="flex items-center gap-1.5 text-xs text-amber-400/80 font-body">
+              <span className="inline-block w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+              updating...
+            </span>
+          )}
+          {status === 'saved' && (
+            <span className="text-xs text-white/30 font-body transition-opacity duration-500">saved ✓</span>
+          )}
+          {status === 'error' && (
+            <span className="text-xs text-red-400/70 font-body">error — try again</span>
+          )}
+
+          {/* Transcribe mode indicator */}
+          {transcribeMode && (
+            <span className="flex items-center gap-1.5 text-xs text-blue-400/80 font-body">
+              <span className="inline-block w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
+              {isTranscribing ? 'transcribing...' : 'transcribe mode'}
+            </span>
+          )}
+
+          {/* Diff accept/undo */}
+          {diffView && !isStreaming && (
+            <>
+              <button
+                onClick={() => setDiffView(null)}
+                className="px-3 py-1 rounded-full text-xs font-body bg-green-500/15 text-green-400 hover:bg-green-500/25 transition-all duration-200"
+              >
+                accept
+              </button>
+              <button
+                onClick={() => { setDocument(diffView.prevDoc); setDiffView(null); }}
+                className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
+              >
+                undo
+              </button>
+            </>
+          )}
+
+          {document && !isStreaming && !diffView && (
+            <>
+              <button
+                onClick={() => setShowUpdateBox(v => !v)}
+                className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
+              >
+                refine
+              </button>
+              <button
+                onClick={handleCopy}
+                className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
+              >
+                copy
+              </button>
+              <button
+                onClick={handleDownload}
+                className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
+              >
+                .txt
+              </button>
+            </>
+          )}
+
+          {document && !isStreaming && (
+            <button
+              onClick={() => onTranscribeModeChange?.(!transcribeMode)}
+              className={[
+                'px-3 py-1 rounded-full text-xs font-body transition-all duration-200 border',
+                transcribeMode
+                  ? 'bg-blue-400/15 border-blue-400/40 text-blue-400'
+                  : 'bg-white/[0.05] border-white/[0.06] text-white/40 hover:text-white/70 hover:bg-white/[0.08]',
+              ].join(' ')}
+            >
+              transcribe
+            </button>
+          )}
+
+          {!isStreaming && (
+            <button
+              onClick={startGeneration}
+              className="px-3 py-1 rounded-full text-xs font-body bg-amber-400/10 text-amber-400/80 hover:bg-amber-400/20 hover:text-amber-400 transition-all duration-200 border border-amber-400/20"
+            >
+              {document ? 'regenerate' : 'generate'}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Refine input */}
+      {showUpdateBox && (
+        <div className="px-6 py-3 border-b border-white/[0.06] shrink-0 flex gap-2">
+          <input
+            type="text"
+            value={updateInput}
+            onChange={e => setUpdateInput(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && handleUpdate()}
+            placeholder='e.g. "make it less formal" or "add more about my design work"'
+            autoFocus
+            className="flex-1 bg-transparent text-[#f0ece4] text-sm placeholder-white/20 outline-none font-body"
+          />
+          <button
+            onClick={handleUpdate}
+            disabled={!updateInput.trim()}
+            className="px-3 py-1 rounded-full text-xs font-body bg-amber-400 text-[#0a0a0f] disabled:opacity-30 hover:bg-amber-300 transition-all duration-200"
+          >
+            apply
+          </button>
+        </div>
+      )}
+
+      {/* Document body */}
+      <div className="flex-1 overflow-y-auto px-8 py-8 scrollbar-hide">
+        {isEmpty ? (
+          <div className="h-full flex flex-col items-center justify-center text-center select-none">
+            <div className="w-px h-16 bg-gradient-to-b from-transparent to-amber-400/20 mb-6" />
+            <p className="font-heading text-2xl text-white/10 leading-snug">
+              your story will<br />appear here...
+            </p>
+            <p className="font-body text-xs text-white/15 mt-4 max-w-[200px] leading-relaxed">
+              keep talking — verve is listening
+            </p>
+            <div className="w-px h-16 bg-gradient-to-t from-transparent to-amber-400/20 mt-6" />
+          </div>
+        ) : (
+          <div className="max-w-2xl mx-auto relative">
+
+            {/* Diff view — shown after AI edits, until user accepts/undoes */}
+            {diffView && !isStreaming ? (
+              <div
+                className="w-full font-body text-[15px] leading-[1.85] whitespace-pre-wrap select-text"
+                onClick={() => setDiffView(null)}
+                title="Click to accept changes"
+              >
+                {diffView.segments.map((seg, i) => (
+                  <span
+                    key={i}
+                    className={
+                      seg.type === 'added'
+                        ? 'bg-green-500/20 text-green-300 rounded-sm'
+                        : seg.type === 'removed'
+                          ? 'line-through text-red-400/50 bg-red-500/10 rounded-sm'
+                          : 'text-[#f0ece4]/90'
+                    }
+                  >
+                    {seg.text}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              /* Normal editable textarea */
+              <textarea
+                value={document}
+                onChange={e => !isStreaming && setDocument(e.target.value)}
+                readOnly={isStreaming}
+                spellCheck={false}
+                className={[
+                  'w-full bg-transparent font-body text-[#f0ece4]/90 text-[15px]',
+                  'leading-[1.85] resize-none outline-none scrollbar-hide',
+                  isStreaming ? 'cursor-default select-none' : 'cursor-text',
+                ].join(' ')}
+                style={{ minHeight: '60vh', fieldSizing: 'content' }}
+              />
+            )}
+
+            {isStreaming && (
+              <span className="inline-block w-[2px] h-[1.1em] bg-amber-400 ml-[1px] align-middle animate-blink" />
+            )}
+            <div ref={bottomRef} className="h-16" />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
