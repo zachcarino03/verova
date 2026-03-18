@@ -2,7 +2,8 @@ require('dotenv').config();
 
 const express = require('express');
 const cors = require('cors');
-const { getAllMessages, init } = require('./db');
+const { getAllMessages, init, cleanOldData } = require('./db');
+const { userSync } = require('./middleware/userSync');
 
 const chatRouter = require('./routes/chat');
 const documentRouter = require('./routes/document');
@@ -18,19 +19,21 @@ const PORT = process.env.PORT || 3001;
 // ---------------------------------------------------------------------------
 app.use(cors({
   origin: (origin, cb) => {
-    // Allow any localhost origin (port varies in dev)
     if (!origin || /^http:\/\/localhost(:\d+)?$/.test(origin)) return cb(null, true);
     cb(new Error('Not allowed by CORS'));
   },
-  methods: ['GET', 'POST', 'PATCH', 'DELETE'],
-  allowedHeaders: ['Content-Type'],
+  methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 
 app.use(express.json());
+app.options('*', cors());
 
 // ---------------------------------------------------------------------------
-// Routes
+// Routes — userSync verifies Clerk JWT on all /api routes
 // ---------------------------------------------------------------------------
+app.use('/api', userSync);
+
 app.use('/api/chat', chatRouter);
 app.use('/api', documentRouter);       // /api/stream-document, /api/update-document
 app.use('/api/profile', profileRouter);
@@ -41,7 +44,7 @@ app.use('/api/projects', projectsRouter);
 app.get('/api/conversation', async (req, res) => {
   try {
     const projectId = req.query.projectId ? Number(req.query.projectId) : null;
-    const messages = await getAllMessages(1, projectId);
+    const messages = await getAllMessages(req.userId, projectId);
     return res.json(messages);
   } catch (err) {
     console.error('[conversation error]', err);
@@ -49,21 +52,18 @@ app.get('/api/conversation', async (req, res) => {
   }
 });
 
-// Health check
+// Health check (public)
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, timestamp: new Date().toISOString() });
 });
 
 // ---------------------------------------------------------------------------
-// 404 catch-all for unknown API routes
+// 404 + global error handler
 // ---------------------------------------------------------------------------
 app.use('/api', (req, res) => {
   res.status(404).json({ error: `Route not found: ${req.method} ${req.path}` });
 });
 
-// ---------------------------------------------------------------------------
-// Global error handler
-// ---------------------------------------------------------------------------
 // eslint-disable-next-line no-unused-vars
 app.use((err, _req, res, _next) => {
   console.error('[unhandled error]', err);
@@ -71,20 +71,19 @@ app.use((err, _req, res, _next) => {
 });
 
 // ---------------------------------------------------------------------------
-// Start — init DB tables first, then begin accepting requests
+// Start
 // ---------------------------------------------------------------------------
 init()
   .then(() => {
     app.listen(PORT, () => {
       console.log(`Verve backend running on http://localhost:${PORT}`);
-
-      if (!process.env.ANTHROPIC_API_KEY) {
-        console.warn('WARNING: ANTHROPIC_API_KEY is not set. AI calls will fail.');
-      }
-      if (!process.env.ELEVENLABS_API_KEY) {
-        console.warn('WARNING: ELEVENLABS_API_KEY is not set. Voice responses will be silent.');
-      }
+      if (!process.env.ANTHROPIC_API_KEY) console.warn('WARNING: ANTHROPIC_API_KEY not set.');
+      if (!process.env.OPENAI_API_KEY)    console.warn('WARNING: OPENAI_API_KEY not set. TTS will fail.');
     });
+
+    // Run cleanup daily
+    const ONE_DAY = 24 * 60 * 60 * 1000;
+    setInterval(() => cleanOldData().catch(console.error), ONE_DAY);
   })
   .catch(err => {
     console.error('Failed to initialize database:', err);

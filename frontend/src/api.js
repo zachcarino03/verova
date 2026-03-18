@@ -1,5 +1,20 @@
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
+// Set by App.jsx via setGetToken — avoids using window.Clerk directly
+let _getToken = async () => null;
+export function setGetToken(fn) { _getToken = fn; }
+
+async function authHeaders() {
+  try {
+    const token = await _getToken();
+    console.log('[api] token:', token ? token.slice(0, 20) + '...' : 'null');
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  } catch (e) {
+    console.error('[api] getToken error:', e);
+    return {};
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Chat
 // ---------------------------------------------------------------------------
@@ -7,7 +22,7 @@ const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 export async function initChat(projectId = null) {
   const res = await fetch(`${BASE_URL}/api/chat/init`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...await authHeaders() },
     body: JSON.stringify({ projectId }),
   });
   if (!res.ok) throw new Error(`Init failed: ${res.status}`);
@@ -17,7 +32,7 @@ export async function initChat(projectId = null) {
 export async function sendMessage(message, projectId = null) {
   const res = await fetch(`${BASE_URL}/api/chat`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...await authHeaders() },
     body: JSON.stringify({ message, projectId }),
   });
   if (!res.ok) throw new Error(`Chat failed: ${res.status}`);
@@ -27,7 +42,7 @@ export async function sendMessage(message, projectId = null) {
 export async function resetChat(projectId = null) {
   const res = await fetch(`${BASE_URL}/api/chat/reset`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...await authHeaders() },
     body: JSON.stringify({ projectId }),
   });
   if (!res.ok) throw new Error(`Reset failed: ${res.status}`);
@@ -38,7 +53,7 @@ export async function fetchConversation(projectId = null) {
   const url = projectId
     ? `${BASE_URL}/api/conversation?projectId=${projectId}`
     : `${BASE_URL}/api/conversation`;
-  const res = await fetch(url);
+  const res = await fetch(url, { headers: await authHeaders() });
   if (!res.ok) throw new Error(`Fetch conversation failed: ${res.status}`);
   return res.json();
 }
@@ -48,7 +63,7 @@ export async function fetchConversation(projectId = null) {
 // ---------------------------------------------------------------------------
 
 export async function fetchProfile() {
-  const res = await fetch(`${BASE_URL}/api/profile`);
+  const res = await fetch(`${BASE_URL}/api/profile`, { headers: await authHeaders() });
   if (!res.ok) throw new Error(`Fetch profile failed: ${res.status}`);
   return res.json();
 }
@@ -58,7 +73,7 @@ export async function fetchProfile() {
 // ---------------------------------------------------------------------------
 
 export async function fetchProjects() {
-  const res = await fetch(`${BASE_URL}/api/projects`);
+  const res = await fetch(`${BASE_URL}/api/projects`, { headers: await authHeaders() });
   if (!res.ok) throw new Error(`Fetch projects failed: ${res.status}`);
   return res.json();
 }
@@ -66,7 +81,7 @@ export async function fetchProjects() {
 export async function createProject(data) {
   const res = await fetch(`${BASE_URL}/api/projects`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...await authHeaders() },
     body: JSON.stringify(data),
   });
   if (!res.ok) throw new Error(`Create project failed: ${res.status}`);
@@ -74,7 +89,7 @@ export async function createProject(data) {
 }
 
 export async function fetchProject(id) {
-  const res = await fetch(`${BASE_URL}/api/projects/${id}`);
+  const res = await fetch(`${BASE_URL}/api/projects/${id}`, { headers: await authHeaders() });
   if (!res.ok) throw new Error(`Fetch project failed: ${res.status}`);
   return res.json();
 }
@@ -82,15 +97,18 @@ export async function fetchProject(id) {
 export async function updateProjectFields(id, fields) {
   const res = await fetch(`${BASE_URL}/api/projects/${id}`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(fields),
+    headers: { 'Content-Type': 'application/json', ...await authHeaders() },
+    body: JSON.stringify(fields),  // fields may include document_content
   });
   if (!res.ok) throw new Error(`Update project failed: ${res.status}`);
   return res.json();
 }
 
 export async function deleteProject(id) {
-  const res = await fetch(`${BASE_URL}/api/projects/${id}`, { method: 'DELETE' });
+  const res = await fetch(`${BASE_URL}/api/projects/${id}`, {
+    method: 'DELETE',
+    headers: await authHeaders(),
+  });
   if (!res.ok) throw new Error(`Delete project failed: ${res.status}`);
   return res.json();
 }
@@ -104,7 +122,7 @@ export async function speakText(text) {
   try {
     const res = await fetch(`${BASE_URL}/api/speak`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...await authHeaders() },
       body: JSON.stringify({ text }),
     });
     if (!res.ok) return null;
@@ -122,32 +140,18 @@ export async function streamDocument({ projectId = null, documentType, onToken, 
   await _streamSSE({
     url: `${BASE_URL}/api/stream-document`,
     body: { projectId, documentType },
-    onToken,
-    onStart,
-    onDone,
-    onError,
+    onToken, onStart, onDone, onError,
   });
 }
 
 export async function updateDocument({
-  projectId = null,
-  instruction,
-  currentDocument,
-  documentType,
-  onToken,
-  onStart,
-  onDone,
-  onError,
-  signal,
+  projectId = null, instruction, currentDocument, documentType,
+  onToken, onStart, onDone, onError, signal,
 }) {
   await _streamSSE({
     url: `${BASE_URL}/api/update-document`,
     body: { projectId, instruction, currentDocument, documentType },
-    onToken,
-    onStart,
-    onDone,
-    onError,
-    signal,
+    onToken, onStart, onDone, onError, signal,
   });
 }
 
@@ -160,7 +164,7 @@ async function _streamSSE({ url, body, onToken, onStart, onDone, onError, signal
   try {
     res = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...await authHeaders() },
       body: JSON.stringify(body),
       signal,
     });
@@ -187,7 +191,6 @@ async function _streamSSE({ url, body, onToken, onStart, onDone, onError, signal
       if (done) break;
 
       buffer += decoder.decode(value, { stream: true });
-
       const parts = buffer.split('\n\n');
       buffer = parts.pop();
 
@@ -197,26 +200,18 @@ async function _streamSSE({ url, body, onToken, onStart, onDone, onError, signal
         let dataStr = '';
 
         for (const line of lines) {
-          if (line.startsWith('event:')) {
-            eventName = line.slice(6).trim();
-          } else if (line.startsWith('data:')) {
-            dataStr = line.slice(5).trim();
-          }
+          if (line.startsWith('event:')) eventName = line.slice(6).trim();
+          else if (line.startsWith('data:')) dataStr = line.slice(5).trim();
         }
 
         if (!dataStr) continue;
-
         let data;
-        try {
-          data = JSON.parse(dataStr);
-        } catch {
-          continue;
-        }
+        try { data = JSON.parse(dataStr); } catch { continue; }
 
         switch (eventName) {
-          case 'start':  onStart?.(data);        break;
-          case 'token':  onToken?.(data.text);   break;
-          case 'done':   onDone?.(data);         break;
+          case 'start':  onStart?.(data);         break;
+          case 'token':  onToken?.(data.text);    break;
+          case 'done':   onDone?.(data);          break;
           case 'error':  onError?.(data.message); break;
         }
       }

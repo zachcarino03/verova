@@ -44,8 +44,8 @@ export default function ProjectView() {
         if (!p) { navigate('/'); return; }
         setProject(p);
         setDocumentType(p.document_type || 'essay');
-        if (p.document) {
-          setInitialDocument(p.document);
+        if (p.document_content) {
+          setInitialDocument(p.document_content);
           setHasDocument(true);
         }
       })

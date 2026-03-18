@@ -5,12 +5,12 @@ const { createProject, getAllProjects, getProjectById, updateProject, deleteProj
 // GET /api/projects — all projects for user
 router.get('/', async (req, res) => {
   try {
-    const projects = await getAllProjects(1);
+    const projects = await getAllProjects(req.userId);
     // Return preview (first 100 chars of document)
     const withPreview = projects.map(p => ({
       ...p,
-      preview: p.document ? p.document.slice(0, 100) : '',
-      document: undefined, // don't send full doc in list
+      preview: p.document_content ? p.document_content.slice(0, 100) : '',
+      document_content: undefined,
     }));
     res.json(withPreview);
   } catch (err) {
@@ -23,7 +23,7 @@ router.get('/', async (req, res) => {
 router.post('/', async (req, res) => {
   try {
     const { title = 'Untitled', document_type = 'essay' } = req.body;
-    const project = await createProject({ userId: 1, title, documentType: document_type });
+    const project = await createProject({ userId: req.userId, title, documentType: document_type });
     res.status(201).json(project);
   } catch (err) {
     console.error('[projects] create error', err);
@@ -34,7 +34,7 @@ router.post('/', async (req, res) => {
 // GET /api/projects/:id — single project
 router.get('/:id', async (req, res) => {
   try {
-    const project = await getProjectById(req.params.id, 1);
+    const project = await getProjectById(req.params.id, req.userId);
     if (!project) return res.status(404).json({ error: 'Project not found' });
     res.json(project);
   } catch (err) {
@@ -46,14 +46,14 @@ router.get('/:id', async (req, res) => {
 // PATCH /api/projects/:id — update title, status, or document
 router.patch('/:id', async (req, res) => {
   try {
-    const { title, status, document, document_type } = req.body;
+    const { title, status, document_content, document_type } = req.body;
     const fields = {};
     if (title !== undefined) fields.title = title;
     if (status !== undefined) fields.status = status;
-    if (document !== undefined) fields.document = document;
+    if (document_content !== undefined) fields.document_content = document_content;
     if (document_type !== undefined) fields.document_type = document_type;
-    await updateProject(req.params.id, fields, 1);
-    const updated = await getProjectById(req.params.id, 1);
+    await updateProject(req.params.id, fields, req.userId);
+    const updated = await getProjectById(req.params.id, req.userId);
     res.json(updated);
   } catch (err) {
     console.error('[projects] update error', err);
@@ -64,7 +64,7 @@ router.patch('/:id', async (req, res) => {
 // DELETE /api/projects/:id — delete project + its conversations
 router.delete('/:id', async (req, res) => {
   try {
-    await deleteProject(req.params.id, 1);
+    await deleteProject(req.params.id, req.userId);
     res.json({ ok: true });
   } catch (err) {
     console.error('[projects] delete error', err);

@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { streamDocument, updateDocument, updateProjectFields } from '../api';
 import { useVoice } from '../hooks/useVoice';
+import { Document, Packer, Paragraph, TextRun } from 'docx';
+import { saveAs } from 'file-saver';
 
 const DOC_TYPES = ['essay', 'cover letter', 'resume', 'bio'];
 
@@ -52,6 +54,11 @@ export default function DocumentPanel({
   initialDocument,
 }) {
   const [document, setDocument] = useState(initialDocument || '');
+  useEffect(() => {
+    if (initialDocument && !document) {
+      setDocument(initialDocument);
+    }
+  }, [initialDocument]);
   const [isStreaming, setIsStreaming] = useState(false);
   const [status, setStatus] = useState('idle');
   const [updateInput, setUpdateInput] = useState('');
@@ -142,7 +149,7 @@ export default function DocumentPanel({
     if (!projectId || !document || isStreaming) return;
     clearTimeout(autoSaveTimerRef.current);
     autoSaveTimerRef.current = setTimeout(() => {
-      updateProjectFields(projectId, { document }).catch(console.error);
+      updateProjectFields(projectId, { document_content: document }).catch(console.error);
     }, 1500);
     return () => clearTimeout(autoSaveTimerRef.current);
   }, [document, projectId, isStreaming]);
@@ -214,6 +221,29 @@ export default function DocumentPanel({
   const handleCopy = () => {
     if (!document) return;
     navigator.clipboard.writeText(document);
+  };
+
+  const handleDownloadDocx = async () => {
+    if (!document) return;
+    const paragraphs = document.split('\n').map(line =>
+      new Paragraph({ children: [new TextRun({ text: line, size: 24, font: 'Georgia' })] })
+    );
+    const doc = new Document({ sections: [{ properties: {}, children: paragraphs }] });
+    const blob = await Packer.toBlob(doc);
+    saveAs(blob, `verve-${documentType.replace(' ', '-')}.docx`);
+  };
+
+  const handleDownloadPdf = async () => {
+    if (!document) return;
+    const { jsPDF } = await import('jspdf');
+    const doc = new jsPDF({ unit: 'pt', format: 'letter' });
+    const margin = 72;
+    const maxWidth = doc.internal.pageSize.getWidth() - margin * 2;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(12);
+    const lines = doc.splitTextToSize(document, maxWidth);
+    doc.text(lines, margin, margin);
+    doc.save(`verve-${documentType.replace(' ', '-')}.pdf`);
   };
 
   const handleDownload = () => {
@@ -311,6 +341,18 @@ export default function DocumentPanel({
                 copy
               </button>
               <button
+                onClick={handleDownloadDocx}
+                className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
+              >
+                .docx
+              </button>
+              <button
+                onClick={handleDownloadPdf}
+                className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
+              >
+                .pdf
+              </button>
+              <button
                 onClick={handleDownload}
                 className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
               >
@@ -369,15 +411,25 @@ export default function DocumentPanel({
       {/* Document body */}
       <div className="flex-1 overflow-y-auto px-8 py-8 scrollbar-hide">
         {isEmpty ? (
-          <div className="h-full flex flex-col items-center justify-center text-center select-none">
+          <div className="h-full relative flex flex-col items-center justify-center text-center select-none cursor-text"
+            onClick={() => document === '' && setDocument('\u200B')}
+          >
+            <textarea
+              value=""
+              onChange={() => {}}
+              className="absolute inset-0 w-full h-full opacity-0 cursor-text resize-none"
+              onKeyDown={(e) => {
+                if (e.key.length === 1) setDocument(e.key);
+              }}
+            />
             <div className="w-px h-16 bg-gradient-to-b from-transparent to-amber-400/20 mb-6" />
-            <p className="font-heading text-2xl text-white/10 leading-snug">
+            <p className="font-heading text-2xl text-white/10 leading-snug pointer-events-none">
               your story will<br />appear here...
             </p>
-            <p className="font-body text-xs text-white/15 mt-4 max-w-[200px] leading-relaxed">
+            <p className="font-body text-xs text-white/15 mt-4 max-w-[200px] leading-relaxed pointer-events-none">
               keep talking — verve is listening
             </p>
-            <div className="w-px h-16 bg-gradient-to-t from-transparent to-amber-400/20 mt-6" />
+            <div className="w-px h-16 bg-gradient-to-t from-transparent to-amber-400/20 mt-6 pointer-events-none" />
           </div>
         ) : (
           <div className="max-w-2xl mx-auto relative">

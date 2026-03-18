@@ -6,7 +6,7 @@ const router = express.Router();
 // GET /api/profile
 router.get('/', async (req, res) => {
   try {
-    const profile = await getProfile();
+    const profile = await getProfile(req.userId);
     return res.json(profile);
   } catch (err) {
     console.error('[profile get error]', err);
@@ -17,21 +17,22 @@ router.get('/', async (req, res) => {
 // PATCH /api/profile
 router.patch('/', async (req, res) => {
   const { key, value, updates } = req.body;
+  const uid = req.userId;
 
   try {
     if (updates && typeof updates === 'object') {
       for (const [k, v] of Object.entries(updates)) {
-        await upsertProfileKey(k, v);
+        await upsertProfileKey(k, v, uid);
       }
     } else if (key && value !== undefined) {
-      await upsertProfileKey(key, value);
+      await upsertProfileKey(key, value, uid);
     } else {
       return res.status(400).json({
         error: 'Provide either { key, value } or { updates: { key: value } }',
       });
     }
 
-    return res.json({ ok: true, profile: await getProfile() });
+    return res.json({ ok: true, profile: await getProfile(uid) });
   } catch (err) {
     console.error('[profile patch error]', err);
     return res.status(400).json({ error: err.message });
@@ -41,7 +42,7 @@ router.patch('/', async (req, res) => {
 // DELETE /api/profile
 router.delete('/', async (req, res) => {
   try {
-    await clearProfile();
+    await clearProfile(req.userId);
     return res.json({ ok: true });
   } catch (err) {
     console.error('[profile delete error]', err);

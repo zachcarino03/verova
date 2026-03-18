@@ -6,12 +6,17 @@ export default function NewProjectModal({ onClose, onCreate }) {
   const [title, setTitle] = useState('');
   const [docType, setDocType] = useState('essay');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   const handleCreate = async () => {
     if (loading) return;
     setLoading(true);
+    setError('');
     try {
       await onCreate({ title: title.trim() || 'Untitled', document_type: docType });
+    } catch (err) {
+      console.error('[create project]', err);
+      setError(err.message || 'Something went wrong');
     } finally {
       setLoading(false);
     }
@@ -58,6 +63,7 @@ export default function NewProjectModal({ onClose, onCreate }) {
           </div>
         </div>
 
+        {error && <p className="text-red-400 text-xs font-body mb-3">{error}</p>}
         <div className="flex gap-2 justify-end">
           <button
             onClick={onClose}

@@ -2,18 +2,17 @@ const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 
 const DB_PATH = path.join(__dirname, 'verve.db');
-
 const db = new sqlite3.Database(DB_PATH);
 
 // ---------------------------------------------------------------------------
-// Promise wrappers around the callback-based sqlite3 API
+// Promise wrappers
 // ---------------------------------------------------------------------------
 
 function run(sql, params = []) {
   return new Promise((resolve, reject) => {
     db.run(sql, params, function (err) {
       if (err) reject(err);
-      else resolve(this); // 'this' has .lastID and .changes
+      else resolve(this);
     });
   });
 }
@@ -27,128 +26,227 @@ function all(sql, params = []) {
   });
 }
 
-// ---------------------------------------------------------------------------
-// Migration — adds user_id to existing tables without losing data
-// ---------------------------------------------------------------------------
-
-async function migrate() {
-  // conversations: add user_id column if missing
-  const convCols = await all('PRAGMA table_info(conversations)');
-  if (!convCols.some(c => c.name === 'user_id')) {
-    await run('ALTER TABLE conversations ADD COLUMN user_id INTEGER NOT NULL DEFAULT 1');
-    console.log('[db] migration: added user_id to conversations');
-  }
-  // conversations: add project_id column if missing
-  const convCols2 = await all('PRAGMA table_info(conversations)');
-  if (!convCols2.some(c => c.name === 'project_id')) {
-    await run('ALTER TABLE conversations ADD COLUMN project_id INTEGER');
-    console.log('[db] migration: added project_id to conversations');
-  }
-
-  // profile: needs table recreation to change UNIQUE(key) → UNIQUE(user_id, key)
-  const profCols = await all('PRAGMA table_info(profile)');
-  if (!profCols.some(c => c.name === 'user_id')) {
-    await run('BEGIN');
-    try {
-      await run(`
-        CREATE TABLE profile_new (
-          id      INTEGER PRIMARY KEY AUTOINCREMENT,
-          user_id INTEGER NOT NULL DEFAULT 1,
-          key     TEXT NOT NULL,
-          value   TEXT NOT NULL,
-          UNIQUE(user_id, key)
-        )
-      `);
-      await run(`INSERT INTO profile_new (id, user_id, key, value) SELECT id, 1, key, value FROM profile`);
-      await run('DROP TABLE profile');
-      await run('ALTER TABLE profile_new RENAME TO profile');
-      await run('COMMIT');
-      console.log('[db] migration: recreated profile table with user_id');
-    } catch (err) {
-      await run('ROLLBACK');
-      throw err;
-    }
-  }
+function get(sql, params = []) {
+  return new Promise((resolve, reject) => {
+    db.get(sql, params, (err, row) => {
+      if (err) reject(err);
+      else resolve(row);
+    });
+  });
 }
 
 // ---------------------------------------------------------------------------
-// init() — enables WAL, creates tables, runs migration, creates indexes.
-// Must be awaited before the server starts accepting requests.
+// init() — creates tables, runs migration, creates indexes
 // ---------------------------------------------------------------------------
 
 async function init() {
   await run('PRAGMA journal_mode = WAL');
+  await run('PRAGMA foreign_keys = ON');
 
-  // Create tables (with user_id) for fresh installs
+  // --- users ---
   await run(`
-    CREATE TABLE IF NOT EXISTS projects (
-      id            INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id       INTEGER NOT NULL DEFAULT 1,
-      title         TEXT NOT NULL DEFAULT 'Untitled',
-      document_type TEXT NOT NULL DEFAULT 'essay',
-      document      TEXT NOT NULL DEFAULT '',
-      status        TEXT NOT NULL DEFAULT 'in_progress' CHECK(status IN ('in_progress', 'completed')),
-      created_at    TEXT NOT NULL DEFAULT (datetime('now')),
-      updated_at    TEXT NOT NULL DEFAULT (datetime('now'))
+    CREATE TABLE IF NOT EXISTS users (
+      id             INTEGER PRIMARY KEY AUTOINCREMENT,
+      clerk_user_id  TEXT NOT NULL UNIQUE,
+      email          TEXT,
+      created_at     TEXT NOT NULL DEFAULT (datetime('now')),
+      last_active_at TEXT NOT NULL DEFAULT (datetime('now'))
     )
   `);
 
+  // --- projects ---
+  await run(`
+    CREATE TABLE IF NOT EXISTS projects (
+      id               INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id          INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      title            TEXT NOT NULL DEFAULT 'Untitled',
+      document_type    TEXT NOT NULL DEFAULT 'essay',
+      document_content TEXT NOT NULL DEFAULT '',
+      status           TEXT NOT NULL DEFAULT 'in_progress'
+                         CHECK(status IN ('in_progress', 'completed')),
+      created_at       TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at       TEXT NOT NULL DEFAULT (datetime('now'))
+    )
+  `);
+
+  // --- conversations ---
   await run(`
     CREATE TABLE IF NOT EXISTS conversations (
       id         INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id    INTEGER NOT NULL DEFAULT 1,
-      project_id INTEGER,
+      user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      project_id INTEGER REFERENCES projects(id) ON DELETE CASCADE,
       role       TEXT NOT NULL CHECK(role IN ('user', 'assistant')),
       content    TEXT NOT NULL,
-      timestamp  TEXT NOT NULL DEFAULT (datetime('now'))
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
     )
   `);
 
+  // --- profile ---
   await run(`
     CREATE TABLE IF NOT EXISTS profile (
-      id      INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id INTEGER NOT NULL DEFAULT 1,
-      key     TEXT NOT NULL,
-      value   TEXT NOT NULL,
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      key        TEXT NOT NULL,
+      value      TEXT NOT NULL,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
       UNIQUE(user_id, key)
     )
   `);
 
-  // Migrate existing DBs that predate user_id
+  // --- usage_logs ---
+  await run(`
+    CREATE TABLE IF NOT EXISTS usage_logs (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id    INTEGER NOT NULL,
+      event      TEXT NOT NULL,
+      metadata   TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )
+  `);
+
   await migrate();
 
-  // Indexes
+  // --- indexes ---
+  await run(`CREATE INDEX IF NOT EXISTS idx_users_clerk        ON users(clerk_user_id)`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_projects_user      ON projects(user_id, updated_at)`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_conversations_proj ON conversations(project_id, id)`);
   await run(`CREATE INDEX IF NOT EXISTS idx_conversations_user ON conversations(user_id, id)`);
-  await run(`CREATE INDEX IF NOT EXISTS idx_conversations_project ON conversations(project_id, id)`);
-  await run(`CREATE INDEX IF NOT EXISTS idx_profile_user ON profile(user_id, key)`);
-  await run(`CREATE INDEX IF NOT EXISTS idx_projects_user ON projects(user_id, updated_at)`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_profile_user       ON profile(user_id, key)`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_usage_logs_user    ON usage_logs(user_id, created_at)`);
+}
+
+// ---------------------------------------------------------------------------
+// migrate() — handles schema evolution for existing DBs
+// ---------------------------------------------------------------------------
+
+async function migrate() {
+  // projects: rename 'document' → 'document_content' if needed
+  const projCols = await all('PRAGMA table_info(projects)');
+  const hasOldDoc = projCols.some(c => c.name === 'document');
+  const hasNewDoc = projCols.some(c => c.name === 'document_content');
+  if (hasOldDoc && !hasNewDoc) {
+    await run('ALTER TABLE projects RENAME COLUMN document TO document_content');
+    console.log('[db] migration: renamed projects.document → document_content');
+  }
+
+  // conversations: rename 'timestamp' → 'created_at' if needed
+  const convCols = await all('PRAGMA table_info(conversations)');
+  if (convCols.some(c => c.name === 'timestamp') && !convCols.some(c => c.name === 'created_at')) {
+    await run('ALTER TABLE conversations RENAME COLUMN timestamp TO created_at');
+    console.log('[db] migration: renamed conversations.timestamp → created_at');
+  }
+
+  // profile: add updated_at if missing
+  const profCols = await all('PRAGMA table_info(profile)');
+  if (!profCols.some(c => c.name === 'updated_at')) {
+    await run(`ALTER TABLE profile ADD COLUMN updated_at TEXT NOT NULL DEFAULT '1970-01-01 00:00:00'`);
+    console.log('[db] migration: added profile.updated_at');
+  }
+
+  // conversations: add user_id if missing (pre-auth DBs)
+  const convCols2 = await all('PRAGMA table_info(conversations)');
+  if (!convCols2.some(c => c.name === 'user_id')) {
+    await run('ALTER TABLE conversations ADD COLUMN user_id INTEGER NOT NULL DEFAULT 1');
+    console.log('[db] migration: added conversations.user_id');
+  }
+
+  // conversations: add project_id if missing
+  if (!convCols2.some(c => c.name === 'project_id')) {
+    await run('ALTER TABLE conversations ADD COLUMN project_id INTEGER');
+    console.log('[db] migration: added conversations.project_id');
+  }
+}
+
+// ---------------------------------------------------------------------------
+// User helpers
+// ---------------------------------------------------------------------------
+
+async function upsertUser(clerkUserId, email = null) {
+  await run(
+    `INSERT INTO users (clerk_user_id, email, last_active_at)
+     VALUES (?, ?, datetime('now'))
+     ON CONFLICT(clerk_user_id) DO UPDATE SET
+       last_active_at = datetime('now'),
+       email = COALESCE(excluded.email, email)`,
+    [clerkUserId, email]
+  );
+  return get('SELECT * FROM users WHERE clerk_user_id = ?', [clerkUserId]);
+}
+
+// ---------------------------------------------------------------------------
+// Analytics helpers
+// ---------------------------------------------------------------------------
+
+async function logUsage(userId, event, metadata = null) {
+  return run(
+    `INSERT INTO usage_logs (user_id, event, metadata) VALUES (?, ?, ?)`,
+    [userId, event, metadata ? JSON.stringify(metadata) : null]
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Cleanup — delete old completed-project conversations, orphans
+// ---------------------------------------------------------------------------
+
+async function cleanOldData() {
+  const sixMonthsAgo = new Date();
+  sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+  const cutoff = sixMonthsAgo.toISOString().slice(0, 19).replace('T', ' ');
+
+  // Delete conversations older than 6 months on completed projects
+  const r1 = await run(
+    `DELETE FROM conversations
+     WHERE created_at < ?
+       AND project_id IN (SELECT id FROM projects WHERE status = 'completed')`,
+    [cutoff]
+  );
+
+  // Delete orphaned conversations (project was deleted but ON DELETE CASCADE missed it)
+  const r2 = await run(
+    `DELETE FROM conversations
+     WHERE project_id IS NOT NULL
+       AND project_id NOT IN (SELECT id FROM projects)`
+  );
+
+  // Delete usage logs older than 1 year
+  const oneYearAgo = new Date();
+  oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
+  const logCutoff = oneYearAgo.toISOString().slice(0, 19).replace('T', ' ');
+  const r3 = await run(`DELETE FROM usage_logs WHERE created_at < ?`, [logCutoff]);
+
+  console.log(
+    `[db] cleanup: removed ${r1.changes} old conversations, ` +
+    `${r2.changes} orphans, ${r3.changes} old logs`
+  );
 }
 
 // ---------------------------------------------------------------------------
 // Conversation helpers
 // ---------------------------------------------------------------------------
 
-async function insertMessage(role, content, userId = 1, projectId = null) {
+async function insertMessage(role, content, userId, projectId = null) {
   return run(
     `INSERT INTO conversations (user_id, project_id, role, content) VALUES (?, ?, ?, ?)`,
     [userId, projectId, role, content]
   );
 }
 
-async function getAllMessages(userId = 1, projectId = null) {
+async function getAllMessages(userId, projectId = null) {
   if (projectId != null) {
     return all(
-      `SELECT id, role, content, timestamp FROM conversations WHERE user_id = ? AND project_id = ? ORDER BY id ASC`,
+      `SELECT id, role, content, created_at FROM conversations
+       WHERE user_id = ? AND project_id = ? ORDER BY id ASC`,
       [userId, projectId]
     );
   }
   return all(
-    `SELECT id, role, content, timestamp FROM conversations WHERE user_id = ? AND project_id IS NULL ORDER BY id ASC`,
+    `SELECT id, role, content, created_at FROM conversations
+     WHERE user_id = ? AND project_id IS NULL ORDER BY id ASC`,
     [userId]
   );
 }
 
-async function clearConversation(userId = 1, projectId = null) {
+async function clearConversation(userId, projectId = null) {
   if (projectId != null) {
     return run(`DELETE FROM conversations WHERE user_id = ? AND project_id = ?`, [userId, projectId]);
   }
@@ -161,33 +259,32 @@ async function clearConversation(userId = 1, projectId = null) {
 
 const VALID_PROFILE_KEYS = ['traits', 'experiences', 'values', 'goals', 'tone', 'raw_quotes'];
 
-async function upsertProfileKey(key, value, userId = 1) {
+async function upsertProfileKey(key, value, userId) {
   if (!VALID_PROFILE_KEYS.includes(key)) {
     throw new Error(`Invalid profile key: ${key}`);
   }
   const serialized = typeof value === 'string' ? value : JSON.stringify(value);
   return run(
-    `INSERT INTO profile (user_id, key, value)
-     VALUES (?, ?, ?)
-     ON CONFLICT(user_id, key) DO UPDATE SET value = excluded.value`,
+    `INSERT INTO profile (user_id, key, value, updated_at)
+     VALUES (?, ?, ?, datetime('now'))
+     ON CONFLICT(user_id, key) DO UPDATE SET
+       value = excluded.value,
+       updated_at = datetime('now')`,
     [userId, key, serialized]
   );
 }
 
-async function getProfile(userId = 1) {
+async function getProfile(userId) {
   const rows = await all(`SELECT key, value FROM profile WHERE user_id = ?`, [userId]);
   const profile = {};
   for (const row of rows) {
-    try {
-      profile[row.key] = JSON.parse(row.value);
-    } catch {
-      profile[row.key] = row.value;
-    }
+    try { profile[row.key] = JSON.parse(row.value); }
+    catch { profile[row.key] = row.value; }
   }
   return profile;
 }
 
-async function clearProfile(userId = 1) {
+async function clearProfile(userId) {
   return run(`DELETE FROM profile WHERE user_id = ?`, [userId]);
 }
 
@@ -195,31 +292,32 @@ async function clearProfile(userId = 1) {
 // Project helpers
 // ---------------------------------------------------------------------------
 
-async function createProject({ userId = 1, title = 'Untitled', documentType = 'essay' } = {}) {
+async function createProject({ userId, title = 'Untitled', documentType = 'essay' } = {}) {
   const result = await run(
     `INSERT INTO projects (user_id, title, document_type) VALUES (?, ?, ?)`,
     [userId, title, documentType]
   );
-  return getProjectById(result.lastID);
+  return getProjectById(result.lastID, userId);
 }
 
-async function getAllProjects(userId = 1) {
+async function getAllProjects(userId) {
   return all(
-    `SELECT id, title, document_type, document, status, created_at, updated_at FROM projects WHERE user_id = ? ORDER BY updated_at DESC`,
+    `SELECT id, title, document_type, document_content, status, created_at, updated_at
+     FROM projects WHERE user_id = ? ORDER BY updated_at DESC`,
     [userId]
   );
 }
 
-async function getProjectById(id, userId = 1) {
-  const rows = await all(
-    `SELECT id, title, document_type, document, status, created_at, updated_at FROM projects WHERE id = ? AND user_id = ?`,
+async function getProjectById(id, userId) {
+  return get(
+    `SELECT id, title, document_type, document_content, status, created_at, updated_at
+     FROM projects WHERE id = ? AND user_id = ?`,
     [id, userId]
   );
-  return rows[0] || null;
 }
 
-async function updateProject(id, fields, userId = 1) {
-  const allowed = ['title', 'document_type', 'document', 'status'];
+async function updateProject(id, fields, userId) {
+  const allowed = ['title', 'document_type', 'document_content', 'status'];
   const updates = Object.entries(fields).filter(([k]) => allowed.includes(k));
   if (updates.length === 0) return;
   const setClauses = updates.map(([k]) => `${k} = ?`).join(', ');
@@ -230,14 +328,21 @@ async function updateProject(id, fields, userId = 1) {
   );
 }
 
-async function deleteProject(id, userId = 1) {
-  await run(`DELETE FROM conversations WHERE project_id = ? AND user_id = ?`, [id, userId]);
+async function deleteProject(id, userId) {
+  // CASCADE deletes conversations automatically via FK
   return run(`DELETE FROM projects WHERE id = ? AND user_id = ?`, [id, userId]);
 }
+
+// ---------------------------------------------------------------------------
+// Exports
+// ---------------------------------------------------------------------------
 
 module.exports = {
   db,
   init,
+  cleanOldData,
+  upsertUser,
+  logUsage,
   insertMessage,
   getAllMessages,
   clearConversation,

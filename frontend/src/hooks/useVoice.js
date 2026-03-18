@@ -1,5 +1,8 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 
+let _getToken = async () => null;
+export function setVoiceGetToken(fn) { _getToken = fn; }
+
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 const DEEPGRAM_KEY = import.meta.env.VITE_DEEPGRAM_API_KEY;
 
@@ -127,6 +130,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
 
   const audioRef = useRef(null);
   const audioUrlRef = useRef(null);
+  const speakAbortRef = useRef(null);
 
   const revokeAudioUrl = useCallback(() => {
     if (audioUrlRef.current) {
@@ -148,25 +152,38 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
 
   const speak = useCallback(async (text) => {
     if (!text?.trim()) return;
+
+    // Cancel any in-progress speech
+    speakAbortRef.current?.abort();
+    const controller = new AbortController();
+    speakAbortRef.current = controller;
+
     stopSpeaking();
 
     try {
       setIsSpeaking(true);
       onSpeakStart?.();
 
+      const token = await _getToken();
       const res = await fetch(`${BASE_URL}/api/speak`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text }),
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ text: text.trim() }),
+        signal: controller.signal,
       });
 
-      if (!res.ok) {
+      if (!res.ok || controller.signal.aborted) {
         setIsSpeaking(false);
         onSpeakEnd?.();
         return;
       }
 
       const blob = await res.blob();
+      if (controller.signal.aborted) { setIsSpeaking(false); onSpeakEnd?.(); return; }
+
       const url = URL.createObjectURL(blob);
       audioUrlRef.current = url;
 
@@ -175,7 +192,8 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
       audio.onended = () => { revokeAudioUrl(); setIsSpeaking(false); onSpeakEnd?.(); };
       audio.onerror = () => { revokeAudioUrl(); setIsSpeaking(false); onSpeakEnd?.(); };
       audio.play().catch(() => { revokeAudioUrl(); setIsSpeaking(false); onSpeakEnd?.(); });
-    } catch {
+    } catch (err) {
+      if (err.name === 'AbortError') return;
       setIsSpeaking(false);
       onSpeakEnd?.();
     }

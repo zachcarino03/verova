@@ -25,8 +25,8 @@ router.post('/stream-document', async (req, res) => {
   res.flushHeaders();
 
   try {
-    const profile = await getProfile();
-    const conversation = await getAllMessages(1, pid);
+    const profile = await getProfile(req.userId);
+    const conversation = await getAllMessages(req.userId, pid);
 
     const { system, user } = buildGeneratorPrompt({
       documentType,
@@ -84,8 +84,8 @@ router.post('/update-document', async (req, res) => {
   res.flushHeaders();
 
   try {
-    const profile = await getProfile();
-    const conversation = await getAllMessages(1, pid);
+    const profile = await getProfile(req.userId);
+    const conversation = await getAllMessages(req.userId, pid);
 
     const { system, user } = buildGeneratorPrompt({
       documentType,

@@ -1,6 +1,6 @@
 const express = require('express');
 const Anthropic = require('@anthropic-ai/sdk');
-const { insertMessage, getAllMessages, getProfile, upsertProfileKey, getProjectById } = require('../db');
+const { insertMessage, getAllMessages, getProfile, upsertProfileKey, clearConversation, clearProfile } = require('../db');
 const { INTERVIEWER_SYSTEM_PROMPT } = require('../prompts/interviewer');
 const { buildProfileExtractionPrompt } = require('../prompts/generator');
 
@@ -13,20 +13,20 @@ const MODEL = 'claude-sonnet-4-20250514';
 router.post('/', async (req, res) => {
   const { message, projectId } = req.body;
   const pid = projectId ? Number(projectId) : null;
+  const uid = req.userId;
 
   if (!message || typeof message !== 'string' || !message.trim()) {
     return res.status(400).json({ error: 'message is required' });
   }
 
   try {
-    await insertMessage('user', message.trim(), 1, pid);
+    await insertMessage('user', message.trim(), uid, pid);
 
-    const history = await getAllMessages(1, pid);
-    const profile = await getProfile();
+    const history = await getAllMessages(uid, pid);
+    const profile = await getProfile(uid);
 
     const messages = history.map(m => ({ role: m.role, content: m.content }));
 
-    // Build system prompt — use project-aware version if we have a profile
     const hasProfile = Object.keys(profile).length > 0;
     let systemPrompt = INTERVIEWER_SYSTEM_PROMPT;
     if (hasProfile && pid) {
@@ -41,12 +41,12 @@ router.post('/', async (req, res) => {
     });
 
     const aiText = response.content[0].text;
-    await insertMessage('assistant', aiText, 1, pid);
+    await insertMessage('assistant', aiText, uid, pid);
 
     const shouldStartDocument = aiText.includes('__START_DOCUMENT__');
     const cleanedText = aiText.replace('__START_DOCUMENT__', '').trimEnd();
 
-    extractAndSaveProfile(pid).catch(err =>
+    extractAndSaveProfile(uid, pid).catch(err =>
       console.error('[profile extraction error]', err)
     );
 
@@ -61,16 +61,16 @@ router.post('/', async (req, res) => {
 router.post('/init', async (req, res) => {
   const { projectId } = req.body;
   const pid = projectId ? Number(projectId) : null;
+  const uid = req.userId;
 
   try {
-    const history = await getAllMessages(1, pid);
-    const profile = await getProfile();
+    const history = await getAllMessages(uid, pid);
+    const profile = await getProfile(uid);
 
     if (history.length > 0) {
       return res.json({ message: history[0].content, shouldStartDocument: false });
     }
 
-    // Choose opening message based on whether user has a profile
     const hasProfile = Object.keys(profile).length > 0;
     let systemPrompt = INTERVIEWER_SYSTEM_PROMPT;
     let userPrompt = '(start the conversation)';
@@ -88,7 +88,7 @@ router.post('/init', async (req, res) => {
     });
 
     const aiText = response.content[0].text;
-    await insertMessage('assistant', aiText, 1, pid);
+    await insertMessage('assistant', aiText, uid, pid);
 
     return res.json({ message: aiText, shouldStartDocument: false });
   } catch (err) {
@@ -99,12 +99,12 @@ router.post('/init', async (req, res) => {
 
 // POST /api/chat/reset
 router.post('/reset', async (req, res) => {
-  const { clearConversation, clearProfile } = require('../db');
   const { projectId } = req.body;
   const pid = projectId ? Number(projectId) : null;
+  const uid = req.userId;
   try {
-    await clearConversation(1, pid);
-    if (!pid) await clearProfile(); // only clear profile on full reset
+    await clearConversation(uid, pid);
+    if (!pid) await clearProfile(uid);
     return res.json({ ok: true });
   } catch (err) {
     console.error('[reset error]', err);
@@ -146,9 +146,9 @@ __START_DOCUMENT__
 Your opening message should be warm and direct — you already know them, so skip the intro and get right to it.`;
 }
 
-async function extractAndSaveProfile(projectId = null) {
-  const history = await getAllMessages(1, projectId);
-  const currentProfile = await getProfile();
+async function extractAndSaveProfile(userId, projectId = null) {
+  const history = await getAllMessages(userId, projectId);
+  const currentProfile = await getProfile(userId);
 
   if (history.length < 4) return;
 
@@ -178,9 +178,9 @@ async function extractAndSaveProfile(projectId = null) {
       const merged = Array.isArray(existing)
         ? [...new Set([...existing, ...value])]
         : value;
-      await upsertProfileKey(key, merged);
+      await upsertProfileKey(key, merged, userId);
     } else {
-      await upsertProfileKey(key, value);
+      await upsertProfileKey(key, value, userId);
     }
   }
 }
