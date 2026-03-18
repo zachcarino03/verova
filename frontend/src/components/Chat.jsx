@@ -19,6 +19,7 @@ export default function Chat({
   hasDocument,
   onVoiceDocInstruction,
   transcribeMode,
+  projectId,
 }) {
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
@@ -64,7 +65,7 @@ export default function Chat({
     if (messages.length === 0) {
       setIsTyping(true);
       onAITyping?.(true);
-      initChat()
+      initChat(projectId)
         .then(({ message }) => {
           onMessagesChange(prev => [...prev, { id: Date.now(), role: 'assistant', content: message }]);
           onAIResponse?.(message);
@@ -78,22 +79,6 @@ export default function Chat({
   useEffect(() => {
     if (isSpeaking) wasSpeakingRef.current = true;
   }, [isSpeaking]);
-
-  // Auto-loop mic when doc exists and user has interacted —
-  // Deepgram stays open between utterances; only restarts after AI finishes speaking
-  useEffect(() => {
-    if (!hasDocument || !hasInteractedRef.current || transcribeMode) return;
-    if (isSpeaking || isListening || isTyping) return;
-    const t = setTimeout(() => {
-      startListening({
-        silenceMs: 1500,
-        onSilence: (text) => {
-          onVoiceDocInstruction?.(text);
-        },
-      });
-    }, 300);
-    return () => clearTimeout(t);
-  }, [hasDocument, isSpeaking, isListening, isTyping]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Hands-free auto-loop for chat phase (no document yet)
   useEffect(() => {
@@ -125,7 +110,7 @@ export default function Chat({
     onAITyping?.(true);
 
     try {
-      const { message, shouldStartDocument } = await sendMessage(text);
+      const { message, shouldStartDocument } = await sendMessage(text, projectId);
       onMessagesChange(prev => [...prev, { id: Date.now() + 1, role: 'assistant', content: message }]);
       onAIResponse?.(message);
       if (shouldStartDocument) onShouldStartDoc?.(documentType || 'essay');

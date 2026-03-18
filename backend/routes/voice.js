@@ -1,65 +1,48 @@
 const express = require('express');
 const router = express.Router();
 
-const ELEVENLABS_API_URL = 'https://api.elevenlabs.io/v1/text-to-speech';
-
-// Default to "Rachel" — warm, natural, conversational female voice.
-// Override with ELEVENLABS_VOICE_ID env var.
-const DEFAULT_VOICE_ID = '21m00Tcm4TlvDq8ikWAM';
-
 // POST /api/speak
-// Proxies text to ElevenLabs TTS and streams audio/mpeg back to the client.
-// Keeps the API key server-side.
-//
-// Body: { text: string, voiceId?: string }
+// Uses OpenAI TTS to synthesize speech and streams audio/mpeg back to the client.
+// Voice: "nova" — warm, natural, conversational.
 router.post('/speak', async (req, res) => {
-  const { text, voiceId } = req.body;
+  const { text } = req.body;
 
   if (!text || typeof text !== 'string' || !text.trim()) {
     return res.status(400).json({ error: 'text is required' });
   }
 
-  const apiKey = process.env.ELEVENLABS_API_KEY;
+  const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
-    console.error('[voice] ELEVENLABS_API_KEY is not set in .env');
-    return res.status(503).json({ error: 'ElevenLabs API key not configured' });
+    console.error('[voice] OPENAI_API_KEY is not set in .env');
+    return res.status(503).json({ error: 'OpenAI API key not configured' });
   }
 
-  const voice = voiceId || process.env.ELEVENLABS_VOICE_ID || DEFAULT_VOICE_ID;
-  console.log(`[voice] speak → voice=${voice} text="${text.slice(0, 60)}..."`);
-
   try {
-    const elevenRes = await fetch(`${ELEVENLABS_API_URL}/${voice}`, {
+    const openaiRes = await fetch('https://api.openai.com/v1/audio/speech', {
       method: 'POST',
       headers: {
-        'xi-api-key': apiKey,
+        'Authorization': `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
-        'Accept': 'audio/mpeg',
       },
       body: JSON.stringify({
-        text: text.trim(),
-        model_id: 'eleven_turbo_v2',
-        voice_settings: {
-          stability: 0.45,
-          similarity_boost: 0.82,
-          use_speaker_boost: true,
-        },
+        model: 'tts-1',
+        input: text.trim(),
+        voice: 'nova',
+        response_format: 'mp3',
       }),
     });
 
-    if (!elevenRes.ok) {
-      const err = await elevenRes.text();
-      console.error('[voice] ElevenLabs error', elevenRes.status, err);
-      return res.status(elevenRes.status).json({ error: 'ElevenLabs request failed' });
+    if (!openaiRes.ok) {
+      const err = await openaiRes.text();
+      console.error('[voice] OpenAI TTS error', openaiRes.status, err);
+      return res.status(openaiRes.status).json({ error: 'OpenAI TTS request failed' });
     }
 
-    console.log('[voice] streaming audio back to client');
     res.setHeader('Content-Type', 'audio/mpeg');
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Transfer-Encoding', 'chunked');
 
-    // Pipe the audio stream directly to the client
-    const reader = elevenRes.body.getReader();
+    const reader = openaiRes.body.getReader();
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
@@ -68,7 +51,6 @@ router.post('/speak', async (req, res) => {
     res.end();
   } catch (err) {
     console.error('[speak error]', err);
-    // Only send error header if headers haven't been sent yet
     if (!res.headersSent) {
       res.status(500).json({ error: 'Failed to generate speech' });
     } else {

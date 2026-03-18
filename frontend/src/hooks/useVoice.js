@@ -22,19 +22,10 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
   const mediaRecorderRef = useRef(null);
   const micStreamRef = useRef(null);
   const onSilenceRef = useRef(null);
-  const audioRef = useRef(null);
-  const audioUrlRef = useRef(null);
 
   const sttSupported = !!DEEPGRAM_KEY &&
     typeof navigator !== 'undefined' &&
     !!navigator.mediaDevices?.getUserMedia;
-
-  const revokeAudioUrl = useCallback(() => {
-    if (audioUrlRef.current) {
-      URL.revokeObjectURL(audioUrlRef.current);
-      audioUrlRef.current = null;
-    }
-  }, []);
 
   // ---------------------------------------------------------------------------
   // STT — Deepgram WebSocket
@@ -131,8 +122,18 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
   }, [sttSupported, isListening, stopListening]);
 
   // ---------------------------------------------------------------------------
-  // TTS — ElevenLabs
+  // TTS — OpenAI via backend proxy
   // ---------------------------------------------------------------------------
+
+  const audioRef = useRef(null);
+  const audioUrlRef = useRef(null);
+
+  const revokeAudioUrl = useCallback(() => {
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
+    }
+  }, []);
 
   const stopSpeaking = useCallback(() => {
     if (audioRef.current) {
@@ -173,14 +174,8 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
       audioRef.current = audio;
       audio.onended = () => { revokeAudioUrl(); setIsSpeaking(false); onSpeakEnd?.(); };
       audio.onerror = () => { revokeAudioUrl(); setIsSpeaking(false); onSpeakEnd?.(); };
-
-      audio.play().catch(() => {
-        revokeAudioUrl();
-        setIsSpeaking(false);
-        onSpeakEnd?.();
-      });
-    } catch (err) {
-      console.warn('[TTS] error:', err);
+      audio.play().catch(() => { revokeAudioUrl(); setIsSpeaking(false); onSpeakEnd?.(); });
+    } catch {
       setIsSpeaking(false);
       onSpeakEnd?.();
     }

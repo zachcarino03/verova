@@ -1,6 +1,6 @@
 const express = require('express');
 const Anthropic = require('@anthropic-ai/sdk');
-const { insertMessage, getAllMessages, getProfile, upsertProfileKey } = require('../db');
+const { insertMessage, getAllMessages, getProfile, upsertProfileKey, getProjectById } = require('../db');
 const { INTERVIEWER_SYSTEM_PROMPT } = require('../prompts/interviewer');
 const { buildProfileExtractionPrompt } = require('../prompts/generator');
 
@@ -11,51 +11,46 @@ const MODEL = 'claude-sonnet-4-20250514';
 
 // POST /api/chat
 router.post('/', async (req, res) => {
-  const { message } = req.body;
+  const { message, projectId } = req.body;
+  const pid = projectId ? Number(projectId) : null;
 
   if (!message || typeof message !== 'string' || !message.trim()) {
     return res.status(400).json({ error: 'message is required' });
   }
 
   try {
-    // 1. Save the user message
-    await insertMessage('user', message.trim());
+    await insertMessage('user', message.trim(), 1, pid);
 
-    // 2. Load full conversation history for context
-    const history = await getAllMessages();
+    const history = await getAllMessages(1, pid);
+    const profile = await getProfile();
 
-    // 3. Build messages array for Claude
-    const messages = history.map(m => ({
-      role: m.role,
-      content: m.content,
-    }));
+    const messages = history.map(m => ({ role: m.role, content: m.content }));
 
-    // 4. Call Claude with interviewer system prompt
+    // Build system prompt — use project-aware version if we have a profile
+    const hasProfile = Object.keys(profile).length > 0;
+    let systemPrompt = INTERVIEWER_SYSTEM_PROMPT;
+    if (hasProfile && pid) {
+      systemPrompt = buildProjectSystemPrompt(profile, pid);
+    }
+
     const response = await anthropic.messages.create({
       model: MODEL,
       max_tokens: 1024,
-      system: INTERVIEWER_SYSTEM_PROMPT,
+      system: systemPrompt,
       messages,
     });
 
     const aiText = response.content[0].text;
+    await insertMessage('assistant', aiText, 1, pid);
 
-    // 5. Save AI response
-    await insertMessage('assistant', aiText);
-
-    // 6. Check if AI is signalling document generation
     const shouldStartDocument = aiText.includes('__START_DOCUMENT__');
     const cleanedText = aiText.replace('__START_DOCUMENT__', '').trimEnd();
 
-    // 7. Async profile extraction — don't block the response
-    extractAndSaveProfile().catch(err =>
+    extractAndSaveProfile(pid).catch(err =>
       console.error('[profile extraction error]', err)
     );
 
-    return res.json({
-      message: cleanedText,
-      shouldStartDocument,
-    });
+    return res.json({ message: cleanedText, shouldStartDocument });
   } catch (err) {
     console.error('[chat error]', err);
     return res.status(500).json({ error: 'Failed to get AI response' });
@@ -64,30 +59,38 @@ router.post('/', async (req, res) => {
 
 // POST /api/chat/init
 router.post('/init', async (req, res) => {
+  const { projectId } = req.body;
+  const pid = projectId ? Number(projectId) : null;
+
   try {
-    const history = await getAllMessages();
+    const history = await getAllMessages(1, pid);
+    const profile = await getProfile();
 
     if (history.length > 0) {
-      return res.json({
-        message: history[0].content,
-        shouldStartDocument: false,
-      });
+      return res.json({ message: history[0].content, shouldStartDocument: false });
+    }
+
+    // Choose opening message based on whether user has a profile
+    const hasProfile = Object.keys(profile).length > 0;
+    let systemPrompt = INTERVIEWER_SYSTEM_PROMPT;
+    let userPrompt = '(start the conversation)';
+
+    if (hasProfile && pid) {
+      systemPrompt = buildProjectSystemPrompt(profile, pid);
+      userPrompt = '(start the project conversation — you already know this person)';
     }
 
     const response = await anthropic.messages.create({
       model: MODEL,
       max_tokens: 256,
-      system: INTERVIEWER_SYSTEM_PROMPT,
-      messages: [{ role: 'user', content: '(start the conversation)' }],
+      system: systemPrompt,
+      messages: [{ role: 'user', content: userPrompt }],
     });
 
     const aiText = response.content[0].text;
-    await insertMessage('assistant', aiText);
+    await insertMessage('assistant', aiText, 1, pid);
 
-    return res.json({
-      message: aiText,
-      shouldStartDocument: false,
-    });
+    return res.json({ message: aiText, shouldStartDocument: false });
   } catch (err) {
     console.error('[chat init error]', err);
     return res.status(500).json({ error: 'Failed to initialize conversation' });
@@ -97,9 +100,11 @@ router.post('/init', async (req, res) => {
 // POST /api/chat/reset
 router.post('/reset', async (req, res) => {
   const { clearConversation, clearProfile } = require('../db');
+  const { projectId } = req.body;
+  const pid = projectId ? Number(projectId) : null;
   try {
-    await clearConversation();
-    await clearProfile();
+    await clearConversation(1, pid);
+    if (!pid) await clearProfile(); // only clear profile on full reset
     return res.json({ ok: true });
   } catch (err) {
     console.error('[reset error]', err);
@@ -111,8 +116,38 @@ router.post('/reset', async (req, res) => {
 // Helpers
 // ---------------------------------------------------------------------------
 
-async function extractAndSaveProfile() {
-  const history = await getAllMessages();
+function buildProjectSystemPrompt(profile, projectId) {
+  const profileStr = JSON.stringify(profile, null, 2);
+  return `You are Verve — a warm, sharp, and slightly casual AI writing partner. You talk like a smart friend.
+
+You already know this person well from previous conversations.
+
+Their profile:
+${profileStr}
+
+You are now helping them with a new writing project. You don't need to re-interview them from scratch — you already know their background, personality, values, and communication style.
+
+Your goal for this conversation: understand what THIS specific piece is for, gather any project-specific details, then write it in their authentic voice.
+
+Rules:
+- Be casual and natural. React like a real person.
+- Ask ONLY ONE question per message
+- Reference what you know about them naturally — don't recite their profile back at them
+- Get specifics: who's reading this, what's the context, what do they want the reader to feel
+- After a few focused exchanges, write the document
+
+HARD RULES — never break these:
+- NEVER say "text-based", "text-only", "I'm an AI", or anything about your technical nature
+- NEVER break character. You are Verve. Always.
+
+When you decide it's time to write the document, include this exact token on its own line at the end of your message:
+__START_DOCUMENT__
+
+Your opening message should be warm and direct — you already know them, so skip the intro and get right to it.`;
+}
+
+async function extractAndSaveProfile(projectId = null) {
+  const history = await getAllMessages(1, projectId);
   const currentProfile = await getProfile();
 
   if (history.length < 4) return;
@@ -138,7 +173,6 @@ async function extractAndSaveProfile() {
 
   for (const [key, value] of Object.entries(extracted)) {
     if (!value || (Array.isArray(value) && value.length === 0)) continue;
-
     if (Array.isArray(value)) {
       const existing = currentProfile[key];
       const merged = Array.isArray(existing)

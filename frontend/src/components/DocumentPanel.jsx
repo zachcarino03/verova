@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { streamDocument, updateDocument } from '../api';
+import { streamDocument, updateDocument, updateProjectFields } from '../api';
 import { useVoice } from '../hooks/useVoice';
 
 const DOC_TYPES = ['essay', 'cover letter', 'resume', 'bio'];
@@ -48,8 +48,10 @@ export default function DocumentPanel({
   onDocumentChange,
   transcribeMode,
   onTranscribeModeChange,
+  projectId,
+  initialDocument,
 }) {
-  const [document, setDocument] = useState('');
+  const [document, setDocument] = useState(initialDocument || '');
   const [isStreaming, setIsStreaming] = useState(false);
   const [status, setStatus] = useState('idle');
   const [updateInput, setUpdateInput] = useState('');
@@ -58,6 +60,7 @@ export default function DocumentPanel({
 
   const bottomRef = useRef(null);
   const savedTimerRef = useRef(null);
+  const autoSaveTimerRef = useRef(null);
   const abortRef = useRef(null);
   const prevDocRef = useRef('');
   const newDocRef = useRef('');
@@ -112,6 +115,7 @@ export default function DocumentPanel({
 
     try {
       await streamDocument({
+        projectId,
         documentType,
         onToken: (text) => setDocument(prev => prev + text),
         onDone: () => { setStreamingState(false); markSaved(); },
@@ -132,6 +136,16 @@ export default function DocumentPanel({
   useEffect(() => {
     onDocumentChange?.(!!document);
   }, [document]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Auto-save document to project backend (debounced)
+  useEffect(() => {
+    if (!projectId || !document || isStreaming) return;
+    clearTimeout(autoSaveTimerRef.current);
+    autoSaveTimerRef.current = setTimeout(() => {
+      updateProjectFields(projectId, { document }).catch(console.error);
+    }, 1500);
+    return () => clearTimeout(autoSaveTimerRef.current);
+  }, [document, projectId, isStreaming]);
 
   // Auto-trigger update from voice instruction
   useEffect(() => {
@@ -158,6 +172,7 @@ export default function DocumentPanel({
 
     try {
       await updateDocument({
+        projectId,
         instruction,
         currentDocument: prevDocRef.current,
         documentType,

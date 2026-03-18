@@ -15,7 +15,8 @@ function sendSSE(res, event, data) {
 
 // POST /api/stream-document
 router.post('/stream-document', async (req, res) => {
-  const { documentType = 'essay' } = req.body;
+  const { documentType = 'essay', projectId = null } = req.body;
+  const pid = projectId ? Number(projectId) : null;
 
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache');
@@ -25,7 +26,7 @@ router.post('/stream-document', async (req, res) => {
 
   try {
     const profile = await getProfile();
-    const conversation = await getAllMessages();
+    const conversation = await getAllMessages(1, pid);
 
     const { system, user } = buildGeneratorPrompt({
       documentType,
@@ -66,7 +67,8 @@ router.post('/stream-document', async (req, res) => {
 
 // POST /api/update-document
 router.post('/update-document', async (req, res) => {
-  const { instruction, currentDocument, documentType = 'essay' } = req.body;
+  const { instruction, currentDocument, documentType = 'essay', projectId = null } = req.body;
+  const pid = projectId ? Number(projectId) : null;
 
   if (!instruction || typeof instruction !== 'string' || !instruction.trim()) {
     return res.status(400).json({ error: 'instruction is required' });
@@ -83,7 +85,7 @@ router.post('/update-document', async (req, res) => {
 
   try {
     const profile = await getProfile();
-    const conversation = await getAllMessages();
+    const conversation = await getAllMessages(1, pid);
 
     const { system, user } = buildGeneratorPrompt({
       documentType,

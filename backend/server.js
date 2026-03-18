@@ -8,6 +8,7 @@ const chatRouter = require('./routes/chat');
 const documentRouter = require('./routes/document');
 const profileRouter = require('./routes/profile');
 const voiceRouter = require('./routes/voice');
+const projectsRouter = require('./routes/projects');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -34,11 +35,13 @@ app.use('/api/chat', chatRouter);
 app.use('/api', documentRouter);       // /api/stream-document, /api/update-document
 app.use('/api/profile', profileRouter);
 app.use('/api', voiceRouter);          // /api/speak
+app.use('/api/projects', projectsRouter);
 
 // GET /api/conversation
-app.get('/api/conversation', async (_req, res) => {
+app.get('/api/conversation', async (req, res) => {
   try {
-    const messages = await getAllMessages();
+    const projectId = req.query.projectId ? Number(req.query.projectId) : null;
+    const messages = await getAllMessages(1, projectId);
     return res.json(messages);
   } catch (err) {
     console.error('[conversation error]', err);
