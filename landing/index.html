@@ -727,6 +727,7 @@
       .compare-col:last-child { border-radius: 0 0 16px 16px; }
       .pricing-cards { grid-template-columns: 1fr; }
       footer { flex-direction: column; gap: 12px; text-align: center; }
+      .use-cases-grid { grid-template-columns: 1fr 1fr !important; }
     }
   </style>
 </head>
@@ -748,7 +749,7 @@
     <div class="hero-glow"></div>
     <div class="hero-eyebrow">
       <span></span>
-      your personal writing partner
+      essays · cover letters · bios · resumes · emails
     </div>
     <h1 class="hero-title">
       Stop sounding like<br /><em>everyone else.</em>
@@ -822,10 +823,48 @@
     </div>
   </div>
 
+  <!-- What Verova writes -->
+  <section class="section reveal">
+    <div class="section-label">what verova writes for you</div>
+    <h2 class="section-title">Anything you need to put into words.</h2>
+    <div class="use-cases-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;">
+      <div style="background: #141420; border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 24px; transition: border-color 0.2s;" onmouseover="this.style.borderColor='rgba(245,166,35,0.3)'" onmouseout="this.style.borderColor='rgba(255,255,255,0.06)'">
+        <div style="font-size: 1.4rem; margin-bottom: 10px;">📝</div>
+        <div style="font-size: 0.9rem; color: #f0ece4; margin-bottom: 6px; font-weight: 400;">College essays</div>
+        <div style="font-size: 0.78rem; color: rgba(240,236,228,0.45); line-height: 1.6;">That actually sound like you wrote them</div>
+      </div>
+      <div style="background: #141420; border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 24px; transition: border-color 0.2s;" onmouseover="this.style.borderColor='rgba(245,166,35,0.3)'" onmouseout="this.style.borderColor='rgba(255,255,255,0.06)'">
+        <div style="font-size: 1.4rem; margin-bottom: 10px;">💼</div>
+        <div style="font-size: 0.9rem; color: #f0ece4; margin-bottom: 6px; font-weight: 400;">Cover letters</div>
+        <div style="font-size: 0.78rem; color: rgba(240,236,228,0.45); line-height: 1.6;">Tailored to each job, in your voice</div>
+      </div>
+      <div style="background: #141420; border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 24px; transition: border-color 0.2s;" onmouseover="this.style.borderColor='rgba(245,166,35,0.3)'" onmouseout="this.style.borderColor='rgba(255,255,255,0.06)'">
+        <div style="font-size: 1.4rem; margin-bottom: 10px;">👤</div>
+        <div style="font-size: 0.9rem; color: #f0ece4; margin-bottom: 6px; font-weight: 400;">Personal bios</div>
+        <div style="font-size: 0.78rem; color: rgba(240,236,228,0.45); line-height: 1.6;">For LinkedIn, portfolios, applications</div>
+      </div>
+      <div style="background: #141420; border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 24px; transition: border-color 0.2s;" onmouseover="this.style.borderColor='rgba(245,166,35,0.3)'" onmouseout="this.style.borderColor='rgba(255,255,255,0.06)'">
+        <div style="font-size: 1.4rem; margin-bottom: 10px;">📄</div>
+        <div style="font-size: 0.9rem; color: #f0ece4; margin-bottom: 6px; font-weight: 400;">Resumes</div>
+        <div style="font-size: 0.78rem; color: rgba(240,236,228,0.45); line-height: 1.6;">Structured, clean, professionally written</div>
+      </div>
+      <div style="background: #141420; border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 24px; transition: border-color 0.2s;" onmouseover="this.style.borderColor='rgba(245,166,35,0.3)'" onmouseout="this.style.borderColor='rgba(255,255,255,0.06)'">
+        <div style="font-size: 1.4rem; margin-bottom: 10px;">📧</div>
+        <div style="font-size: 0.9rem; color: #f0ece4; margin-bottom: 6px; font-weight: 400;">Email responses</div>
+        <div style="font-size: 0.78rem; color: rgba(240,236,228,0.45); line-height: 1.6;">Reply to anything in seconds</div>
+      </div>
+      <div style="background: #141420; border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 24px; transition: border-color 0.2s;" onmouseover="this.style.borderColor='rgba(245,166,35,0.3)'" onmouseout="this.style.borderColor='rgba(255,255,255,0.06)'">
+        <div style="font-size: 1.4rem; margin-bottom: 10px;">✍️</div>
+        <div style="font-size: 0.9rem; color: #f0ece4; margin-bottom: 6px; font-weight: 400;">Personal statements</div>
+        <div style="font-size: 0.78rem; color: rgba(240,236,228,0.45); line-height: 1.6;">For grad school, scholarships, programs</div>
+      </div>
+    </div>
+  </section>
+
   <!-- How it works -->
   <section class="section" id="how">
     <div class="section-label reveal">how it works</div>
-    <h2 class="section-title reveal">Three steps to writing that sounds like you</h2>
+    <h2 class="section-title reveal">One conversation. Anything you need to write.</h2>
     <div class="steps">
       <div class="step reveal">
         <div class="step-num">01</div>
@@ -930,6 +969,7 @@
           <li class="pricing-feature"><span class="feature-dot"></span>Priority responses</li>
           <li class="pricing-feature"><span class="feature-dot"></span>All future Pro features</li>
         </ul>
+        <p style="color: rgba(245,166,35,0.7); font-size: 0.75rem; font-family: 'DM Sans', sans-serif; font-style: italic; margin-top: 16px; margin-bottom: 32px; line-height: 1.6;">Verova remembers who you are — so every project starts from where you left off, not from scratch.</p>
         <a href="https://app.verova.co" class="btn-primary" style="width: 100%; justify-content: center;">upgrade to Pro</a>
       </div>
     </div>
