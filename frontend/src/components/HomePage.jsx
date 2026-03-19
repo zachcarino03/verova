@@ -101,12 +101,51 @@ export default function HomePage() {
       )}
 
       {showUpgradeModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50" onClick={() => setShowUpgradeModal(false)}>
-          <div className="bg-[#141420] border border-amber-400/30 rounded-2xl p-8 max-w-sm mx-4 text-center" onClick={e => e.stopPropagation()}>
-            <h2 className="font-heading text-2xl text-[#f0ece4] mb-3">you've used your free project</h2>
-            <p className="text-white/40 text-sm font-body mb-6 leading-relaxed">Upgrade to Verova Pro for unlimited projects, voice, and everything Verova knows about you.</p>
-            <a href="https://verova.co/pro" className="block w-full py-3 bg-amber-400 text-[#0a0a0f] rounded-full font-body font-medium text-sm mb-3 hover:bg-amber-300 transition-all">upgrade to Pro — $12/month</a>
-            <button onClick={() => setShowUpgradeModal(false)} className="text-white/25 text-xs font-body hover:text-white/50 transition-colors">maybe later</button>
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowUpgradeModal(false)}>
+          <div className="bg-[#0f0f1a] border border-white/[0.08] rounded-2xl p-8 max-w-2xl w-full" onClick={e => e.stopPropagation()}>
+            <h2 className="font-heading text-3xl text-[#f0ece4] text-center mb-2">plans that grow with you</h2>
+            <p className="text-white/30 text-sm text-center font-body mb-8">start free. upgrade when you're ready.</p>
+
+            <div className="grid grid-cols-2 gap-4">
+              {/* Free tier */}
+              <div className="bg-[#141420] border border-white/[0.06] rounded-xl p-6">
+                <div className="text-white/40 text-xs font-body uppercase tracking-widest mb-3">Free</div>
+                <div className="font-heading text-4xl text-[#f0ece4] mb-1">$0</div>
+                <div className="text-white/30 text-xs font-body mb-6">forever</div>
+                <ul className="space-y-3 mb-6">
+                  {['1 complete project', 'full voice experience', 'download .docx, .pdf, .txt', 'verova learns who you are'].map(f => (
+                    <li key={f} className="flex items-center gap-2 text-sm text-white/50 font-body">
+                      <span className="w-1.5 h-1.5 rounded-full bg-white/20 shrink-0" />
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+                <button onClick={() => setShowUpgradeModal(false)} className="w-full py-2.5 rounded-full border border-white/[0.08] text-white/40 text-sm font-body hover:border-white/20 hover:text-white/60 transition-all">
+                  stay on free
+                </button>
+              </div>
+
+              {/* Pro tier */}
+              <div className="bg-[#141420] border border-amber-400/30 rounded-xl p-6 relative overflow-hidden">
+                <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-amber-400 to-transparent" />
+                <div className="text-amber-400 text-xs font-body uppercase tracking-widest mb-3">Pro</div>
+                <div className="font-heading text-4xl text-[#f0ece4] mb-1">$12</div>
+                <div className="text-white/30 text-xs font-body mb-6">per month</div>
+                <ul className="space-y-3 mb-6">
+                  {['unlimited projects', 'full voice on everything', 'verova remembers you always', 'priority responses', 'all future pro features'].map(f => (
+                    <li key={f} className="flex items-center gap-2 text-sm text-white/70 font-body">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+                <a href="https://veroveapp.lemonsqueezy.com" target="_blank" rel="noopener noreferrer" className="block w-full py-2.5 rounded-full bg-amber-400 text-[#0a0a0f] text-sm font-body font-medium text-center hover:bg-amber-300 transition-all">
+                  upgrade to Pro
+                </a>
+              </div>
+            </div>
+
+            <p className="text-center text-white/20 text-xs font-body mt-6">no credit card required for free tier · cancel anytime</p>
           </div>
         </div>
       )}
