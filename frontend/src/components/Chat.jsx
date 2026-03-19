@@ -268,7 +268,7 @@ export default function Chat({
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto py-4 scrollbar-hide">
+      <div id="tour-chat" className="flex-1 overflow-y-auto py-4 scrollbar-hide">
         {messages.map((msg, i) => (
           <Message
             key={msg.id ?? i}
@@ -297,6 +297,7 @@ export default function Chat({
           {/* Mic button */}
           {supported.stt && (
             <button
+              id="tour-mic"
               onClick={handleMicClick}
               disabled={(disabled && !isListening) || (isSpeaking && !isListening)}
               aria-label={isListening ? 'Stop listening' : 'Start voice input'}

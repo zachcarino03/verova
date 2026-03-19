@@ -84,6 +84,7 @@ export default function HomePage() {
       {projects.length > 0 && (
         <div className="fixed bottom-8 right-8">
           <button
+            id="tour-new-project"
             onClick={() => setShowModal(true)}
             className="w-14 h-14 rounded-full bg-amber-400 text-[#0a0a0f] flex items-center justify-center shadow-[0_0_30px_rgba(245,166,35,0.25)] hover:bg-amber-300 hover:shadow-[0_0_40px_rgba(245,166,35,0.4)] transition-all duration-200 text-2xl font-light leading-none"
           >
