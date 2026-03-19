@@ -142,6 +142,15 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
   const audioRef = useRef(null);
   const audioUrlRef = useRef(null);
   const speakAbortRef = useRef(null);
+  const speedRef = useRef(1.0);
+  const [speed, setSpeedState] = useState(1.0);
+
+  const setSpeed = useCallback((newSpeed) => {
+    const clamped = Math.min(2.0, Math.max(0.5, newSpeed));
+    speedRef.current = clamped;
+    setSpeedState(clamped);
+    if (audioRef.current) audioRef.current.playbackRate = clamped;
+  }, []);
 
   const revokeAudioUrl = useCallback(() => {
     if (audioUrlRef.current) {
@@ -161,7 +170,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
     onSpeakEnd?.();
   }, [revokeAudioUrl, onSpeakEnd]);
 
-  const speak = useCallback(async (text, speed = 1.0) => {
+  const speak = useCallback(async (text) => {
     if (!text?.trim()) return;
 
     // Cancel any in-progress speech
@@ -200,7 +209,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
 
       const audio = new Audio(url);
       audioRef.current = audio;
-      audio.playbackRate = Math.min(2.0, Math.max(0.5, speed));
+      audio.playbackRate = speedRef.current;
       audio.onended = () => { revokeAudioUrl(); setIsSpeaking(false); onSpeakEnd?.(); };
       audio.onerror = () => { revokeAudioUrl(); setIsSpeaking(false); onSpeakEnd?.(); };
       audio.play().catch(() => { revokeAudioUrl(); setIsSpeaking(false); onSpeakEnd?.(); });
@@ -227,6 +236,8 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
     stopListening,
     speak,
     stopSpeaking,
+    speed,
+    setSpeed,
     supported: { stt: sttSupported, tts: true },
   };
 }
