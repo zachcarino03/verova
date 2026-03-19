@@ -168,6 +168,9 @@ export default function Chat({
     hasInteractedRef.current = true;
     if (isListening) {
       stopListening();
+      if (input.trim()) {
+        setTimeout(() => sendRef.current?.(input.trim()), 100);
+      }
     } else if (!isSpeaking) {
       setInput('');
       if (hasDocument) {
@@ -190,7 +193,15 @@ export default function Chat({
   };
 
   const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      if (isListening) {
+        stopListening();
+        setTimeout(() => sendRef.current?.(input.trim()), 100);
+      } else {
+        handleSend();
+      }
+    }
   };
 
   const disabled = isTyping || isChatStreaming || isStreaming;
