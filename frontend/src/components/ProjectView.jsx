@@ -27,12 +27,18 @@ export default function ProjectView() {
   const [voiceDocInstruction, setVoiceDocInstruction] = useState(null);
   const [transcribeMode, setTranscribeMode] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
-  const [leftWidth, setLeftWidth] = useState(45); // percent
+  const [leftWidth, setLeftWidth] = useState(45); // percent — desktop only
+  // Mobile-specific
+  const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
+  const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
+
   const profilePollRef = useRef(null);
   const containerRef = useRef(null);
   const isDraggingRef = useRef(false);
+  const touchStartXRef = useRef(null);
+  const touchStartYRef = useRef(null);
 
-  const { speak, stopSpeaking, speed, setSpeed } = useVoice({
+  const { speak, stopSpeaking, speed, setSpeed, supported } = useVoice({
     onSpeakStart: () => setIsSpeaking(true),
     onSpeakEnd: () => setIsSpeaking(false),
   });
@@ -41,7 +47,14 @@ export default function ProjectView() {
     if (!isMuted) speak(text);
   }, [speak, isMuted]);
 
-  // Draggable divider
+  // Track mobile breakpoint
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, []);
+
+  // Draggable divider — desktop only
   useEffect(() => {
     const handleMouseMove = (e) => {
       if (!isDraggingRef.current || !containerRef.current) return;
@@ -63,6 +76,25 @@ export default function ProjectView() {
     isDraggingRef.current = true;
     document.body.style.cursor = 'col-resize';
     document.body.style.userSelect = 'none';
+  };
+
+  // Swipe handlers — mobile only
+  const handleTouchStart = (e) => {
+    touchStartXRef.current = e.touches[0].clientX;
+    touchStartYRef.current = e.touches[0].clientY;
+  };
+
+  const handleTouchEnd = (e) => {
+    if (touchStartXRef.current === null) return;
+    const dx = e.changedTouches[0].clientX - touchStartXRef.current;
+    const dy = e.changedTouches[0].clientY - touchStartYRef.current;
+    touchStartXRef.current = null;
+    touchStartYRef.current = null;
+    // Only register if horizontal swipe dominates vertical
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx < 0 && mobileTab === 'chat') setMobileTab('document');
+      if (dx > 0 && mobileTab === 'document') setMobileTab('chat');
+    }
   };
 
   // Load project + conversation + profile on mount (parallel)
@@ -125,18 +157,19 @@ export default function ProjectView() {
   return (
     <div className="h-screen w-screen overflow-hidden bg-[#0a0a0f] flex flex-col font-body">
 
-      {/* ── Mobile tab bar ─────────────────────────────────────────── */}
-      <div className="md:hidden flex items-center justify-between px-4 py-2 border-b border-white/[0.06] shrink-0">
+      {/* ── Mobile header ─────────────────────────────────────────── */}
+      <div className="md:hidden flex items-center justify-between px-4 py-3 border-b border-white/[0.06] shrink-0">
+        <button
+          onClick={() => navigate('/')}
+          className="text-white/25 hover:text-white/60 transition-colors p-1"
+          aria-label="Back to projects"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M10 12L6 8l4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => navigate('/')}
-            className="text-white/25 hover:text-white/60 transition-colors p-1"
-            aria-label="Back to projects"
-          >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-              <path d="M10 12L6 8l4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
           <span className="font-heading text-base text-[#f0ece4]">
             {project?.title || 'verova'}
           </span>
@@ -149,44 +182,36 @@ export default function ProjectView() {
             </span>
           )}
         </div>
-        <div className="flex gap-1 bg-white/[0.04] rounded-full p-1">
-          {['chat', 'document'].map(tab => (
-            <button
-              key={tab}
-              onClick={() => setMobileTab(tab)}
-              className={[
-                'px-4 py-1 rounded-full text-xs font-body capitalize transition-all duration-200',
-                mobileTab === tab
-                  ? 'bg-amber-400 text-[#0a0a0f] font-medium'
-                  : 'text-white/40 hover:text-white/60',
-              ].join(' ')}
-            >
-              {tab}
-            </button>
-          ))}
-        </div>
+
         <button
-          onClick={() => setSidebarOpen(true)}
-          className="w-7 h-7 rounded-full flex items-center justify-center text-white/30 hover:text-white/60 hover:bg-white/[0.06] transition-all"
-          aria-label="Profile"
+          onClick={() => setMobileSettingsOpen(true)}
+          className="text-white/25 hover:text-white/60 transition-colors p-1"
+          aria-label="Settings"
         >
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-            <circle cx="7" cy="4.5" r="2.5" stroke="currentColor" strokeWidth="1.3" />
-            <path d="M1.5 12c0-2.485 2.462-4.5 5.5-4.5s5.5 2.015 5.5 4.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+            <circle cx="9" cy="9" r="2.5" stroke="currentColor" strokeWidth="1.3" />
+            <path d="M9 2v1.5M9 14.5V16M2 9h1.5M14.5 9H16M3.5 3.5l1.1 1.1M13.4 13.4l1.1 1.1M3.5 14.5l1.1-1.1M13.4 4.6l1.1-1.1" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
           </svg>
         </button>
       </div>
 
-      {/* ── Desktop layout ─────────────────────────────────────────── */}
-      <div ref={containerRef} className="flex-1 overflow-hidden flex">
+      {/* ── Main content (desktop flex layout preserved exactly) ───── */}
+      <div
+        ref={containerRef}
+        className="flex-1 overflow-hidden flex"
+        style={isMobile ? {
+          width: '200vw',
+          transform: mobileTab === 'document' ? 'translateX(-100vw)' : 'translateX(0)',
+          transition: 'transform 0.3s cubic-bezier(0.33, 1, 0.68, 1)',
+        } : {}}
+        onTouchStart={isMobile ? handleTouchStart : undefined}
+        onTouchEnd={isMobile ? handleTouchEnd : undefined}
+      >
 
         {/* Left: Chat */}
         <div
-          className={[
-            'flex flex-col border-r border-white/[0.06] shrink-0',
-            mobileTab === 'chat' ? 'flex w-full' : 'hidden md:flex',
-          ].join(' ')}
-          style={{ width: `${leftWidth}%` }}
+          className="flex flex-col border-r border-white/[0.06] shrink-0"
+          style={{ width: isMobile ? '50%' : `${leftWidth}%` }}
         >
           {/* Desktop header */}
           <div className="hidden md:flex items-center justify-between px-4 py-2 shrink-0">
@@ -242,7 +267,7 @@ export default function ProjectView() {
           />
         </div>
 
-        {/* Draggable divider */}
+        {/* Draggable divider — desktop only, unchanged */}
         <div
           className="hidden md:flex w-[5px] cursor-col-resize items-center justify-center shrink-0 group"
           onMouseDown={handleDividerMouseDown}
@@ -251,12 +276,7 @@ export default function ProjectView() {
         </div>
 
         {/* Right: Document panel */}
-        <div
-          className={[
-            'flex-1 flex flex-col min-w-0',
-            mobileTab === 'document' ? 'flex w-full' : 'hidden md:flex',
-          ].join(' ')}
-        >
+        <div className="flex-1 flex flex-col min-w-0">
           <DocumentPanel
             documentType={documentType}
             onDocumentTypeChange={setDocumentType}
@@ -272,6 +292,98 @@ export default function ProjectView() {
           />
         </div>
       </div>
+
+      {/* ── Mobile dot indicators ─────────────────────────────────── */}
+      <div className="md:hidden flex items-center justify-center gap-2 py-2 shrink-0">
+        {['chat', 'document'].map(tab => (
+          <button
+            key={tab}
+            onClick={() => setMobileTab(tab)}
+            aria-label={`Switch to ${tab}`}
+            className={[
+              'rounded-full transition-all duration-300',
+              mobileTab === tab ? 'w-4 h-1.5 bg-amber-400' : 'w-1.5 h-1.5 bg-white/20',
+            ].join(' ')}
+          />
+        ))}
+      </div>
+
+      {/* ── Mobile settings bottom sheet ─────────────────────────── */}
+      {mobileSettingsOpen && (
+        <div
+          className="md:hidden fixed inset-0 z-50 flex items-end"
+          onClick={() => setMobileSettingsOpen(false)}
+        >
+          <div className="absolute inset-0 bg-black/50" />
+          <div
+            className="relative w-full bg-[#141420] rounded-t-3xl border-t border-white/[0.06] px-6 pt-4 pb-8"
+            onClick={e => e.stopPropagation()}
+          >
+            {/* Drag handle */}
+            <div className="w-8 h-1 bg-white/10 rounded-full mx-auto mb-6" />
+
+            {/* Speed */}
+            <div className="mb-5">
+              <div className="text-white/30 text-[10px] uppercase tracking-widest font-body mb-3">voice speed</div>
+              <div className="flex gap-2">
+                {[{ label: '0.75×', value: 0.75 }, { label: '1×', value: 1.0 }, { label: '1.25×', value: 1.25 }].map(({ label, value }) => (
+                  <button
+                    key={value}
+                    onClick={() => setSpeed(value)}
+                    className={[
+                      'flex-1 py-2.5 rounded-full text-sm font-body transition-all duration-150',
+                      speed === value
+                        ? 'bg-amber-400 text-[#0a0a0f] font-medium'
+                        : 'bg-white/[0.06] text-white/40',
+                    ].join(' ')}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Mute */}
+            <div className="flex items-center justify-between py-4 border-t border-white/[0.04]">
+              <span className="text-sm text-white/50 font-body">voice</span>
+              <button
+                onClick={() => { setIsMuted(v => !v); if (!isMuted) stopSpeaking(); }}
+                className={[
+                  'px-5 py-2 rounded-full text-sm font-body transition-all',
+                  isMuted ? 'bg-white/[0.08] text-white/30' : 'bg-white/[0.06] text-white/60',
+                ].join(' ')}
+              >
+                {isMuted ? 'muted' : 'on'}
+              </button>
+            </div>
+
+            {/* Hands-free */}
+            {supported.stt && (
+              <div className="flex items-center justify-between py-4 border-t border-white/[0.04]">
+                <span className="text-sm text-white/50 font-body">hands-free</span>
+                <button
+                  onClick={() => setHandsFreeMode(v => !v)}
+                  className={[
+                    'px-5 py-2 rounded-full text-sm font-body transition-all',
+                    handsFreeMode
+                      ? 'bg-amber-400/15 border border-amber-400/40 text-amber-400'
+                      : 'bg-white/[0.06] text-white/40',
+                  ].join(' ')}
+                >
+                  {handsFreeMode ? 'on' : 'off'}
+                </button>
+              </div>
+            )}
+
+            <button
+              onClick={() => setMobileSettingsOpen(false)}
+              className="w-full mt-4 py-3 rounded-full bg-white/[0.06] text-white/40 text-sm font-body transition-all"
+            >
+              done
+            </button>
+          </div>
+        </div>
+      )}
 
       <ProfileSidebar
         profile={profile}
