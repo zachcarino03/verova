@@ -19,7 +19,12 @@ const PORT = process.env.PORT || 3001;
 // ---------------------------------------------------------------------------
 app.use(cors({
   origin: (origin, cb) => {
-    if (!origin || /^http:\/\/localhost(:\d+)?$/.test(origin)) return cb(null, true);
+    const allowed = [
+      'https://app.verova.co',
+      'http://localhost:5173',
+      'http://localhost:5174',
+    ];
+    if (!origin || allowed.includes(origin)) return cb(null, true);
     cb(new Error('Not allowed by CORS'));
   },
   methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],

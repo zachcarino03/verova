@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { createProject, getAllProjects, getProjectById, updateProject, deleteProject } = require('../db');
+const { db, createProject, getAllProjects, getProjectById, updateProject, deleteProject } = require('../db');
 
 // GET /api/projects — all projects for user
 router.get('/', async (req, res) => {
@@ -22,6 +22,10 @@ router.get('/', async (req, res) => {
 // POST /api/projects — create new project
 router.post('/', async (req, res) => {
   try {
+    const existingProjects = await db.all('SELECT id FROM projects WHERE user_id = ?', [req.userId]);
+    if (existingProjects.length >= 1) {
+      return res.status(403).json({ error: 'free_limit_reached' });
+    }
     const { title = 'Untitled', document_type = 'essay' } = req.body;
     const project = await createProject({ userId: req.userId, title, documentType: document_type });
     res.status(201).json(project);

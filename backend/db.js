@@ -1,38 +1,28 @@
-const sqlite3 = require('sqlite3').verbose();
-const path = require('path');
+const { Pool } = require('pg');
 
-const DB_PATH = path.join(__dirname, 'verve.db');
-const db = new sqlite3.Database(DB_PATH);
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 
 // ---------------------------------------------------------------------------
-// Promise wrappers
+// Promise wrappers (same interface as before)
 // ---------------------------------------------------------------------------
 
-function run(sql, params = []) {
-  return new Promise((resolve, reject) => {
-    db.run(sql, params, function (err) {
-      if (err) reject(err);
-      else resolve(this);
-    });
-  });
+async function run(sql, params = []) {
+  const res = await pool.query(sql, params);
+  return {
+    lastID: res.rows[0]?.id ?? null,
+    changes: res.rowCount,
+    rows: res.rows,
+  };
 }
 
-function all(sql, params = []) {
-  return new Promise((resolve, reject) => {
-    db.all(sql, params, (err, rows) => {
-      if (err) reject(err);
-      else resolve(rows);
-    });
-  });
+async function all(sql, params = []) {
+  const res = await pool.query(sql, params);
+  return res.rows;
 }
 
-function get(sql, params = []) {
-  return new Promise((resolve, reject) => {
-    db.get(sql, params, (err, row) => {
-      if (err) reject(err);
-      else resolve(row);
-    });
-  });
+async function get(sql, params = []) {
+  const res = await pool.query(sql, params);
+  return res.rows[0] ?? null;
 }
 
 // ---------------------------------------------------------------------------
@@ -40,121 +30,76 @@ function get(sql, params = []) {
 // ---------------------------------------------------------------------------
 
 async function init() {
-  await run('PRAGMA journal_mode = WAL');
-  await run('PRAGMA foreign_keys = ON');
-
   // --- users ---
-  await run(`
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS users (
-      id             INTEGER PRIMARY KEY AUTOINCREMENT,
+      id             SERIAL PRIMARY KEY,
       clerk_user_id  TEXT NOT NULL UNIQUE,
       email          TEXT,
-      created_at     TEXT NOT NULL DEFAULT (datetime('now')),
-      last_active_at TEXT NOT NULL DEFAULT (datetime('now'))
+      created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      last_active_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
 
   // --- projects ---
-  await run(`
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS projects (
-      id               INTEGER PRIMARY KEY AUTOINCREMENT,
+      id               SERIAL PRIMARY KEY,
       user_id          INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       title            TEXT NOT NULL DEFAULT 'Untitled',
       document_type    TEXT NOT NULL DEFAULT 'essay',
       document_content TEXT NOT NULL DEFAULT '',
       status           TEXT NOT NULL DEFAULT 'in_progress'
                          CHECK(status IN ('in_progress', 'completed')),
-      created_at       TEXT NOT NULL DEFAULT (datetime('now')),
-      updated_at       TEXT NOT NULL DEFAULT (datetime('now'))
+      created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
 
   // --- conversations ---
-  await run(`
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS conversations (
-      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      id         SERIAL PRIMARY KEY,
       user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       project_id INTEGER REFERENCES projects(id) ON DELETE CASCADE,
       role       TEXT NOT NULL CHECK(role IN ('user', 'assistant')),
       content    TEXT NOT NULL,
-      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
 
   // --- profile ---
-  await run(`
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS profile (
-      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      id         SERIAL PRIMARY KEY,
       user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       key        TEXT NOT NULL,
       value      TEXT NOT NULL,
-      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       UNIQUE(user_id, key)
     )
   `);
 
   // --- usage_logs ---
-  await run(`
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS usage_logs (
-      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      id         SERIAL PRIMARY KEY,
       user_id    INTEGER NOT NULL,
       event      TEXT NOT NULL,
       metadata   TEXT,
-      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
 
-  await migrate();
-
   // --- indexes ---
-  await run(`CREATE INDEX IF NOT EXISTS idx_users_clerk        ON users(clerk_user_id)`);
-  await run(`CREATE INDEX IF NOT EXISTS idx_projects_user      ON projects(user_id, updated_at)`);
-  await run(`CREATE INDEX IF NOT EXISTS idx_conversations_proj ON conversations(project_id, id)`);
-  await run(`CREATE INDEX IF NOT EXISTS idx_conversations_user ON conversations(user_id, id)`);
-  await run(`CREATE INDEX IF NOT EXISTS idx_profile_user       ON profile(user_id, key)`);
-  await run(`CREATE INDEX IF NOT EXISTS idx_usage_logs_user    ON usage_logs(user_id, created_at)`);
-}
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_users_clerk        ON users(clerk_user_id)`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_projects_user      ON projects(user_id, updated_at)`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_conversations_proj ON conversations(project_id, id)`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_conversations_user ON conversations(user_id, id)`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_profile_user       ON profile(user_id, key)`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_usage_logs_user    ON usage_logs(user_id, created_at)`);
 
-// ---------------------------------------------------------------------------
-// migrate() — handles schema evolution for existing DBs
-// ---------------------------------------------------------------------------
-
-async function migrate() {
-  // projects: rename 'document' → 'document_content' if needed
-  const projCols = await all('PRAGMA table_info(projects)');
-  const hasOldDoc = projCols.some(c => c.name === 'document');
-  const hasNewDoc = projCols.some(c => c.name === 'document_content');
-  if (hasOldDoc && !hasNewDoc) {
-    await run('ALTER TABLE projects RENAME COLUMN document TO document_content');
-    console.log('[db] migration: renamed projects.document → document_content');
-  }
-
-  // conversations: rename 'timestamp' → 'created_at' if needed
-  const convCols = await all('PRAGMA table_info(conversations)');
-  if (convCols.some(c => c.name === 'timestamp') && !convCols.some(c => c.name === 'created_at')) {
-    await run('ALTER TABLE conversations RENAME COLUMN timestamp TO created_at');
-    console.log('[db] migration: renamed conversations.timestamp → created_at');
-  }
-
-  // profile: add updated_at if missing
-  const profCols = await all('PRAGMA table_info(profile)');
-  if (!profCols.some(c => c.name === 'updated_at')) {
-    await run(`ALTER TABLE profile ADD COLUMN updated_at TEXT NOT NULL DEFAULT '1970-01-01 00:00:00'`);
-    console.log('[db] migration: added profile.updated_at');
-  }
-
-  // conversations: add user_id if missing (pre-auth DBs)
-  const convCols2 = await all('PRAGMA table_info(conversations)');
-  if (!convCols2.some(c => c.name === 'user_id')) {
-    await run('ALTER TABLE conversations ADD COLUMN user_id INTEGER NOT NULL DEFAULT 1');
-    console.log('[db] migration: added conversations.user_id');
-  }
-
-  // conversations: add project_id if missing
-  if (!convCols2.some(c => c.name === 'project_id')) {
-    await run('ALTER TABLE conversations ADD COLUMN project_id INTEGER');
-    console.log('[db] migration: added conversations.project_id');
-  }
+  console.log('[db] PostgreSQL tables and indexes ready');
 }
 
 // ---------------------------------------------------------------------------
@@ -162,15 +107,15 @@ async function migrate() {
 // ---------------------------------------------------------------------------
 
 async function upsertUser(clerkUserId, email = null) {
-  await run(
+  await pool.query(
     `INSERT INTO users (clerk_user_id, email, last_active_at)
-     VALUES (?, ?, datetime('now'))
+     VALUES ($1, $2, NOW())
      ON CONFLICT(clerk_user_id) DO UPDATE SET
-       last_active_at = datetime('now'),
-       email = COALESCE(excluded.email, email)`,
+       last_active_at = NOW(),
+       email = COALESCE(EXCLUDED.email, users.email)`,
     [clerkUserId, email]
   );
-  return get('SELECT * FROM users WHERE clerk_user_id = ?', [clerkUserId]);
+  return get('SELECT * FROM users WHERE clerk_user_id = $1', [clerkUserId]);
 }
 
 // ---------------------------------------------------------------------------
@@ -178,8 +123,8 @@ async function upsertUser(clerkUserId, email = null) {
 // ---------------------------------------------------------------------------
 
 async function logUsage(userId, event, metadata = null) {
-  return run(
-    `INSERT INTO usage_logs (user_id, event, metadata) VALUES (?, ?, ?)`,
+  return pool.query(
+    `INSERT INTO usage_logs (user_id, event, metadata) VALUES ($1, $2, $3)`,
     [userId, event, metadata ? JSON.stringify(metadata) : null]
   );
 }
@@ -191,32 +136,30 @@ async function logUsage(userId, event, metadata = null) {
 async function cleanOldData() {
   const sixMonthsAgo = new Date();
   sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
-  const cutoff = sixMonthsAgo.toISOString().slice(0, 19).replace('T', ' ');
 
-  // Delete conversations older than 6 months on completed projects
-  const r1 = await run(
+  const r1 = await pool.query(
     `DELETE FROM conversations
-     WHERE created_at < ?
+     WHERE created_at < $1
        AND project_id IN (SELECT id FROM projects WHERE status = 'completed')`,
-    [cutoff]
+    [sixMonthsAgo.toISOString()]
   );
 
-  // Delete orphaned conversations (project was deleted but ON DELETE CASCADE missed it)
-  const r2 = await run(
+  const r2 = await pool.query(
     `DELETE FROM conversations
      WHERE project_id IS NOT NULL
        AND project_id NOT IN (SELECT id FROM projects)`
   );
 
-  // Delete usage logs older than 1 year
   const oneYearAgo = new Date();
   oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
-  const logCutoff = oneYearAgo.toISOString().slice(0, 19).replace('T', ' ');
-  const r3 = await run(`DELETE FROM usage_logs WHERE created_at < ?`, [logCutoff]);
+  const r3 = await pool.query(
+    `DELETE FROM usage_logs WHERE created_at < $1`,
+    [oneYearAgo.toISOString()]
+  );
 
   console.log(
-    `[db] cleanup: removed ${r1.changes} old conversations, ` +
-    `${r2.changes} orphans, ${r3.changes} old logs`
+    `[db] cleanup: removed ${r1.rowCount} old conversations, ` +
+    `${r2.rowCount} orphans, ${r3.rowCount} old logs`
   );
 }
 
@@ -225,8 +168,8 @@ async function cleanOldData() {
 // ---------------------------------------------------------------------------
 
 async function insertMessage(role, content, userId, projectId = null) {
-  return run(
-    `INSERT INTO conversations (user_id, project_id, role, content) VALUES (?, ?, ?, ?)`,
+  return pool.query(
+    `INSERT INTO conversations (user_id, project_id, role, content) VALUES ($1, $2, $3, $4)`,
     [userId, projectId, role, content]
   );
 }
@@ -235,22 +178,28 @@ async function getAllMessages(userId, projectId = null) {
   if (projectId != null) {
     return all(
       `SELECT id, role, content, created_at FROM conversations
-       WHERE user_id = ? AND project_id = ? ORDER BY id ASC`,
+       WHERE user_id = $1 AND project_id = $2 ORDER BY id ASC`,
       [userId, projectId]
     );
   }
   return all(
     `SELECT id, role, content, created_at FROM conversations
-     WHERE user_id = ? AND project_id IS NULL ORDER BY id ASC`,
+     WHERE user_id = $1 AND project_id IS NULL ORDER BY id ASC`,
     [userId]
   );
 }
 
 async function clearConversation(userId, projectId = null) {
   if (projectId != null) {
-    return run(`DELETE FROM conversations WHERE user_id = ? AND project_id = ?`, [userId, projectId]);
+    return pool.query(
+      `DELETE FROM conversations WHERE user_id = $1 AND project_id = $2`,
+      [userId, projectId]
+    );
   }
-  return run(`DELETE FROM conversations WHERE user_id = ? AND project_id IS NULL`, [userId]);
+  return pool.query(
+    `DELETE FROM conversations WHERE user_id = $1 AND project_id IS NULL`,
+    [userId]
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -264,18 +213,18 @@ async function upsertProfileKey(key, value, userId) {
     throw new Error(`Invalid profile key: ${key}`);
   }
   const serialized = typeof value === 'string' ? value : JSON.stringify(value);
-  return run(
+  return pool.query(
     `INSERT INTO profile (user_id, key, value, updated_at)
-     VALUES (?, ?, ?, datetime('now'))
+     VALUES ($1, $2, $3, NOW())
      ON CONFLICT(user_id, key) DO UPDATE SET
-       value = excluded.value,
-       updated_at = datetime('now')`,
+       value = EXCLUDED.value,
+       updated_at = NOW()`,
     [userId, key, serialized]
   );
 }
 
 async function getProfile(userId) {
-  const rows = await all(`SELECT key, value FROM profile WHERE user_id = ?`, [userId]);
+  const rows = await all(`SELECT key, value FROM profile WHERE user_id = $1`, [userId]);
   const profile = {};
   for (const row of rows) {
     try { profile[row.key] = JSON.parse(row.value); }
@@ -285,7 +234,7 @@ async function getProfile(userId) {
 }
 
 async function clearProfile(userId) {
-  return run(`DELETE FROM profile WHERE user_id = ?`, [userId]);
+  return pool.query(`DELETE FROM profile WHERE user_id = $1`, [userId]);
 }
 
 // ---------------------------------------------------------------------------
@@ -293,17 +242,17 @@ async function clearProfile(userId) {
 // ---------------------------------------------------------------------------
 
 async function createProject({ userId, title = 'Untitled', documentType = 'essay' } = {}) {
-  const result = await run(
-    `INSERT INTO projects (user_id, title, document_type) VALUES (?, ?, ?)`,
+  const res = await pool.query(
+    `INSERT INTO projects (user_id, title, document_type) VALUES ($1, $2, $3) RETURNING id`,
     [userId, title, documentType]
   );
-  return getProjectById(result.lastID, userId);
+  return getProjectById(res.rows[0].id, userId);
 }
 
 async function getAllProjects(userId) {
   return all(
     `SELECT id, title, document_type, document_content, status, created_at, updated_at
-     FROM projects WHERE user_id = ? ORDER BY updated_at DESC`,
+     FROM projects WHERE user_id = $1 ORDER BY updated_at DESC`,
     [userId]
   );
 }
@@ -311,7 +260,7 @@ async function getAllProjects(userId) {
 async function getProjectById(id, userId) {
   return get(
     `SELECT id, title, document_type, document_content, status, created_at, updated_at
-     FROM projects WHERE id = ? AND user_id = ?`,
+     FROM projects WHERE id = $1 AND user_id = $2`,
     [id, userId]
   );
 }
@@ -320,25 +269,39 @@ async function updateProject(id, fields, userId) {
   const allowed = ['title', 'document_type', 'document_content', 'status'];
   const updates = Object.entries(fields).filter(([k]) => allowed.includes(k));
   if (updates.length === 0) return;
-  const setClauses = updates.map(([k]) => `${k} = ?`).join(', ');
+  const setClauses = updates.map(([k], i) => `${k} = $${i + 1}`).join(', ');
   const values = updates.map(([, v]) => v);
-  return run(
-    `UPDATE projects SET ${setClauses}, updated_at = datetime('now') WHERE id = ? AND user_id = ?`,
+  return pool.query(
+    `UPDATE projects SET ${setClauses}, updated_at = NOW() WHERE id = $${values.length + 1} AND user_id = $${values.length + 2}`,
     [...values, id, userId]
   );
 }
 
 async function deleteProject(id, userId) {
-  // CASCADE deletes conversations automatically via FK
-  return run(`DELETE FROM projects WHERE id = ? AND user_id = ?`, [id, userId]);
+  return pool.query(`DELETE FROM projects WHERE id = $1 AND user_id = $2`, [id, userId]);
 }
 
 // ---------------------------------------------------------------------------
 // Exports
 // ---------------------------------------------------------------------------
 
+// Convert SQLite-style ? placeholders to PostgreSQL $1, $2, ... so that
+// any route file that calls db.all/db.get/db.run directly keeps working.
+function convertPlaceholders(sql) {
+  let i = 0;
+  return sql.replace(/\?/g, () => `$${++i}`);
+}
+
+const db = {
+  all: (sql, params = []) => all(convertPlaceholders(sql), params),
+  get: (sql, params = []) => get(convertPlaceholders(sql), params),
+  run: (sql, params = []) => run(convertPlaceholders(sql), params),
+  query: (sql, params) => pool.query(sql, params),
+};
+
 module.exports = {
   db,
+  pool,
   init,
   cleanOldData,
   upsertUser,

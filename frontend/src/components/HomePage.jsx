@@ -9,6 +9,7 @@ export default function HomePage() {
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -19,8 +20,17 @@ export default function HomePage() {
   }, []);
 
   const handleCreate = async ({ title, document_type }) => {
-    const project = await createProject({ title, document_type });
-    navigate(`/project/${project.id}`);
+    try {
+      const project = await createProject({ title, document_type });
+      navigate(`/project/${project.id}`);
+    } catch (err) {
+      if (err?.message?.includes('403')) {
+        setShowModal(false);
+        setShowUpgradeModal(true);
+      } else {
+        throw err;
+      }
+    }
   };
 
   return (
@@ -87,6 +97,17 @@ export default function HomePage() {
           onClose={() => setShowModal(false)}
           onCreate={handleCreate}
         />
+      )}
+
+      {showUpgradeModal && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50" onClick={() => setShowUpgradeModal(false)}>
+          <div className="bg-[#141420] border border-amber-400/30 rounded-2xl p-8 max-w-sm mx-4 text-center" onClick={e => e.stopPropagation()}>
+            <h2 className="font-heading text-2xl text-[#f0ece4] mb-3">you've used your free project</h2>
+            <p className="text-white/40 text-sm font-body mb-6 leading-relaxed">Upgrade to Verova Pro for unlimited projects, voice, and everything Verova knows about you.</p>
+            <a href="https://verova.co/pro" className="block w-full py-3 bg-amber-400 text-[#0a0a0f] rounded-full font-body font-medium text-sm mb-3 hover:bg-amber-300 transition-all">upgrade to Pro — $12/month</a>
+            <button onClick={() => setShowUpgradeModal(false)} className="text-white/25 text-xs font-body hover:text-white/50 transition-colors">maybe later</button>
+          </div>
+        </div>
       )}
     </div>
   );

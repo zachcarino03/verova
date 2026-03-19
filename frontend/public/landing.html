@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Verova — your writing partner</title>
+  <meta name="description" content="Verova learns who you are and writes in your authentic voice. Not AI writing. Your writing." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0f;
+      --bg2: #0f0f1a;
+      --amber: #f5a623;
+      --amber-dim: rgba(245,166,35,0.15);
+      --amber-border: rgba(245,166,35,0.25);
+      --text: #f0ece4;
+      --text-dim: rgba(240,236,228,0.45);
+      --text-muted: rgba(240,236,228,0.2);
+      --border: rgba(255,255,255,0.06);
+      --card-bg: #141420;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 300;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* Grain overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.4;
+    }
+
+    /* ── Nav ── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 48px;
+      background: linear-gradient(to bottom, rgba(10,10,15,0.95), transparent);
+      backdrop-filter: blur(12px);
+    }
+
+    .nav-logo {
+      font-family: 'Instrument Serif', serif;
+      font-size: 1.4rem;
+      color: var(--text);
+      text-decoration: none;
+      letter-spacing: -0.02em;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+    }
+
+    .nav-links a {
+      color: var(--text-dim);
+      text-decoration: none;
+      font-size: 0.85rem;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover { color: var(--text); }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 24px;
+      background: var(--amber);
+      color: #0a0a0f;
+      border-radius: 100px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 500;
+      text-decoration: none;
+      transition: all 0.2s;
+      border: none;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover {
+      background: #f0b94a;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px rgba(245,166,35,0.3);
+    }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 24px;
+      background: transparent;
+      color: var(--text-dim);
+      border-radius: 100px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.85rem;
+      text-decoration: none;
+      transition: all 0.2s;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .btn-ghost:hover {
+      color: var(--text);
+      border-color: rgba(255,255,255,0.15);
+    }
+
+    /* ── Hero ── */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 120px 24px 80px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-glow {
+      position: absolute;
+      width: 600px;
+      height: 600px;
+      background: radial-gradient(circle, rgba(245,166,35,0.08) 0%, transparent 70%);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      background: var(--amber-dim);
+      border: 1px solid var(--amber-border);
+      border-radius: 100px;
+      font-size: 0.75rem;
+      color: var(--amber);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 32px;
+      animation: fadeUp 0.6s ease both;
+    }
+
+    .hero-eyebrow span {
+      width: 6px;
+      height: 6px;
+      background: var(--amber);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    .hero-title {
+      font-family: 'Instrument Serif', serif;
+      font-size: clamp(3rem, 8vw, 7rem);
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      max-width: 900px;
+      margin-bottom: 8px;
+      animation: fadeUp 0.6s ease 0.1s both;
+    }
+
+    .hero-title em {
+      font-style: italic;
+      color: var(--amber);
+    }
+
+    .hero-subtitle {
+      font-size: clamp(1rem, 2vw, 1.2rem);
+      color: var(--text-dim);
+      max-width: 500px;
+      margin: 24px auto 48px;
+      font-weight: 300;
+      animation: fadeUp 0.6s ease 0.2s both;
+    }
+
+    .hero-cta {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      animation: fadeUp 0.6s ease 0.3s both;
+    }
+
+    .hero-note {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 20px;
+      animation: fadeUp 0.6s ease 0.4s both;
+    }
+
+    /* ── App preview ── */
+    .preview {
+      padding: 0 24px 120px;
+      max-width: 1100px;
+      margin: 0 auto;
+      animation: fadeUp 0.8s ease 0.5s both;
+    }
+
+    .preview-window {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 40px 120px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.04);
+      position: relative;
+    }
+
+    .preview-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255,255,255,0.02);
+    }
+
+    .preview-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .preview-dot:nth-child(1) { background: #ff5f57; }
+    .preview-dot:nth-child(2) { background: #febc2e; }
+    .preview-dot:nth-child(3) { background: #28c840; }
+
+    .preview-url {
+      margin: 0 auto;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      background: rgba(255,255,255,0.04);
+      padding: 4px 16px;
+      border-radius: 6px;
+    }
+
+    .preview-content {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 420px;
+    }
+
+    .preview-chat {
+      border-right: 1px solid var(--border);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .preview-chat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .preview-app-name {
+      font-family: 'Instrument Serif', serif;
+      font-size: 1.1rem;
+      color: var(--text);
+    }
+
+    .preview-app-sub {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .msg {
+      display: flex;
+      flex-direction: column;
+      max-width: 85%;
+    }
+
+    .msg-ai {
+      align-self: flex-start;
+    }
+
+    .msg-user {
+      align-self: flex-end;
+    }
+
+    .msg-bubble {
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 0.78rem;
+      line-height: 1.5;
+    }
+
+    .msg-ai .msg-bubble {
+      background: #141420;
+      border-left: 2px solid var(--amber);
+      color: var(--text-dim);
+      border-radius: 2px 12px 12px 12px;
+    }
+
+    .msg-user .msg-bubble {
+      background: #1a1a24;
+      color: var(--text);
+      border-radius: 12px 12px 2px 12px;
+    }
+
+    .typing-dots {
+      display: flex;
+      gap: 4px;
+      padding: 10px 14px;
+      background: #141420;
+      border-left: 2px solid var(--amber);
+      border-radius: 2px 12px 12px 12px;
+      width: fit-content;
+    }
+
+    .typing-dot {
+      width: 5px;
+      height: 5px;
+      background: var(--amber);
+      border-radius: 50%;
+      animation: typingBounce 1.2s infinite;
+      opacity: 0.5;
+    }
+
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+    .preview-doc {
+      padding: 24px;
+      background: #0f0f1a;
+    }
+
+    .preview-doc-header {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 20px;
+    }
+
+    .doc-pill {
+      padding: 4px 10px;
+      border-radius: 100px;
+      font-size: 0.65rem;
+      font-weight: 500;
+    }
+
+    .doc-pill-active {
+      background: var(--amber);
+      color: #0a0a0f;
+    }
+
+    .doc-pill-inactive {
+      background: rgba(255,255,255,0.05);
+      color: var(--text-muted);
+    }
+
+    .doc-text {
+      font-size: 0.78rem;
+      color: rgba(240,236,228,0.7);
+      line-height: 1.9;
+    }
+
+    .doc-text p { margin-bottom: 12px; }
+
+    .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 0.9em;
+      background: var(--amber);
+      margin-left: 2px;
+      vertical-align: middle;
+      animation: blink 1s infinite;
+    }
+
+    /* ── How it works ── */
+    .section {
+      padding: 100px 24px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .section-label {
+      font-size: 0.7rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-family: 'Instrument Serif', serif;
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      max-width: 600px;
+      margin-bottom: 64px;
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+    }
+
+    .step {
+      padding: 40px 32px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      position: relative;
+      transition: border-color 0.3s;
+    }
+
+    .step:first-child { border-radius: 16px 0 0 16px; }
+    .step:last-child { border-radius: 0 16px 16px 0; }
+
+    .step:hover { border-color: var(--amber-border); }
+
+    .step-num {
+      font-family: 'Instrument Serif', serif;
+      font-size: 3rem;
+      color: var(--amber-border);
+      line-height: 1;
+      margin-bottom: 20px;
+    }
+
+    .step-title {
+      font-family: 'Instrument Serif', serif;
+      font-size: 1.3rem;
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+
+    .step-desc {
+      font-size: 0.85rem;
+      color: var(--text-dim);
+      line-height: 1.7;
+    }
+
+    /* ── Why not ChatGPT ── */
+    .compare {
+      padding: 100px 24px;
+      background: var(--bg2);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .compare-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px;
+      margin-top: 64px;
+    }
+
+    .compare-col {
+      padding: 40px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+    }
+
+    .compare-col:first-child { border-radius: 16px 0 0 16px; }
+    .compare-col:last-child {
+      border-radius: 0 16px 16px 0;
+      border-color: var(--amber-border);
+      background: rgba(245,166,35,0.03);
+    }
+
+    .compare-name {
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+    }
+
+    .compare-name.highlight { color: var(--amber); }
+
+    .compare-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+
+    .compare-item:last-child { border-bottom: none; }
+
+    .compare-icon {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .icon-x { color: rgba(255,100,100,0.6); }
+    .icon-check { color: var(--amber); }
+
+    .compare-item-text { color: var(--text-dim); }
+    .compare-item-text.good { color: var(--text); }
+
+    /* ── Pricing ── */
+    .pricing {
+      padding: 100px 24px;
+      max-width: 800px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .pricing-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 64px;
+      text-align: left;
+    }
+
+    .pricing-card {
+      padding: 40px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+
+    .pricing-card.pro {
+      border-color: var(--amber-border);
+      background: rgba(245,166,35,0.03);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .pricing-card.pro::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--amber), transparent);
+    }
+
+    .pricing-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      background: var(--amber);
+      color: #0a0a0f;
+      border-radius: 100px;
+      font-size: 0.65rem;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 20px;
+    }
+
+    .pricing-tier {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 12px;
+    }
+
+    .pricing-price {
+      font-family: 'Instrument Serif', serif;
+      font-size: 3rem;
+      color: var(--text);
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .pricing-per {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 32px;
+    }
+
+    .pricing-features {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+
+    .pricing-feature {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.85rem;
+      color: var(--text-dim);
+    }
+
+    .feature-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--amber);
+      flex-shrink: 0;
+    }
+
+    /* ── CTA ── */
+    .cta-section {
+      padding: 100px 24px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cta-section::before {
+      content: '';
+      position: absolute;
+      width: 800px;
+      height: 400px;
+      background: radial-gradient(ellipse, rgba(245,166,35,0.06) 0%, transparent 70%);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .cta-title {
+      font-family: 'Instrument Serif', serif;
+      font-size: clamp(2.5rem, 6vw, 5rem);
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      max-width: 700px;
+      margin: 0 auto 16px;
+    }
+
+    .cta-title em { font-style: italic; color: var(--amber); }
+
+    .cta-sub {
+      font-size: 1rem;
+      color: var(--text-dim);
+      margin-bottom: 40px;
+    }
+
+    /* ── Footer ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 32px 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .footer-logo {
+      font-family: 'Instrument Serif', serif;
+      font-size: 1.1rem;
+      color: var(--text-muted);
+    }
+
+    .footer-note {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* ── Animations ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    @keyframes typingBounce {
+      0%, 100% { transform: translateY(0); opacity: 0.4; }
+      50% { transform: translateY(-4px); opacity: 1; }
+    }
+
+    /* ── Scroll reveal ── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ── Mobile ── */
+    @media (max-width: 768px) {
+      nav { padding: 16px 20px; }
+      .nav-links { gap: 16px; }
+      .nav-links a { display: none; }
+      .preview-content { grid-template-columns: 1fr; }
+      .preview-doc { display: none; }
+      .steps { grid-template-columns: 1fr; }
+      .step { border-radius: 0; }
+      .step:first-child { border-radius: 16px 16px 0 0; }
+      .step:last-child { border-radius: 0 0 16px 16px; }
+      .compare-grid { grid-template-columns: 1fr; }
+      .compare-col:first-child { border-radius: 16px 16px 0 0; }
+      .compare-col:last-child { border-radius: 0 0 16px 16px; }
+      .pricing-cards { grid-template-columns: 1fr; }
+      footer { flex-direction: column; gap: 12px; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Nav -->
+  <nav>
+    <a href="#" class="nav-logo">verova</a>
+    <div class="nav-links">
+      <a href="#how">how it works</a>
+      <a href="#pricing">pricing</a>
+      <a href="https://app.verova.co" class="btn-ghost">sign in</a>
+      <a href="https://app.verova.co" class="btn-primary">try free</a>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-glow"></div>
+    <div class="hero-eyebrow">
+      <span></span>
+      your personal writing partner
+    </div>
+    <h1 class="hero-title">
+      Stop sounding like<br /><em>everyone else.</em>
+    </h1>
+    <p class="hero-subtitle">
+      Verova learns who you are and writes in your authentic voice.
+    </p>
+    <div class="hero-cta">
+      <a href="https://app.verova.co" class="btn-primary">
+        start writing free
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+          <path d="M2 6h8M6 2l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </a>
+      <a href="#how" class="btn-ghost">see how it works</a>
+    </div>
+    <p class="hero-note">1 free project · no credit card needed</p>
+  </section>
+
+  <!-- App preview -->
+  <div class="preview reveal">
+    <div class="preview-window">
+      <div class="preview-bar">
+        <div class="preview-dot"></div>
+        <div class="preview-dot"></div>
+        <div class="preview-dot"></div>
+        <div class="preview-url">app.verova.co</div>
+      </div>
+      <div class="preview-content">
+        <div class="preview-chat">
+          <div class="preview-chat-header">
+            <div>
+              <div class="preview-app-name">verova</div>
+              <div class="preview-app-sub">your writing partner</div>
+            </div>
+          </div>
+          <div class="msg msg-ai">
+            <div class="msg-bubble">hey! what are we writing today?</div>
+          </div>
+          <div class="msg msg-user">
+            <div class="msg-bubble">i need a college essay about why i want to study software engineering</div>
+          </div>
+          <div class="msg msg-ai">
+            <div class="msg-bubble">okay — before I write anything, I want to actually understand you. What made you first realize software was your thing? Not the textbook answer — the real one.</div>
+          </div>
+          <div class="msg msg-user">
+            <div class="msg-bubble">honestly i built a small app for my school and saw people actually using it and i was like whoa</div>
+          </div>
+          <div class="msg msg-ai">
+            <div class="msg-bubble">that moment when something you made is real and people are living inside it — that's it. what did the app do?</div>
+          </div>
+          <div class="typing-dots">
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+          </div>
+        </div>
+        <div class="preview-doc">
+          <div class="preview-doc-header">
+            <div class="doc-pill doc-pill-active">Essay</div>
+            <div class="doc-pill doc-pill-inactive">Cover Letter</div>
+            <div class="doc-pill doc-pill-inactive">Resume</div>
+          </div>
+          <div class="doc-text">
+            <p>I didn't fall in love with software engineering in a classroom. I fell in love with it the day I watched a classmate open an app I built and actually use it.</p>
+            <p>It wasn't a big app. Just a simple tool for our school schedule. But seeing it live — seeing it matter to someone — changed something in me. That's when I understood what building really meant.</p>
+            <p>Most people learn about software. I wanted to build with it. There's a difference between knowing how something works and making something that works for someone else. I wanted the second one.<span class="cursor"></span></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- How it works -->
+  <section class="section" id="how">
+    <div class="section-label reveal">how it works</div>
+    <h2 class="section-title reveal">Three steps to writing that sounds like you</h2>
+    <div class="steps">
+      <div class="step reveal">
+        <div class="step-num">01</div>
+        <div class="step-title">Just talk</div>
+        <p class="step-desc">Tell Verova what you need to write. Type or use your voice — whatever feels natural. No prompts. No templates.</p>
+      </div>
+      <div class="step reveal" style="transition-delay: 0.1s">
+        <div class="step-num">02</div>
+        <div class="step-title">Verova gets to know you</div>
+        <p class="step-desc">Verova asks real questions — not boring ones. It learns your personality, your stories, your voice. The way a smart friend would.</p>
+      </div>
+      <div class="step reveal" style="transition-delay: 0.2s">
+        <div class="step-num">03</div>
+        <div class="step-title">Watch it write as you</div>
+        <p class="step-desc">Your document appears live on screen — written in your authentic voice. Not AI's voice. Refine it with your own words anytime.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Compare -->
+  <div class="compare" id="compare">
+    <div class="compare-inner">
+      <div class="section-label reveal">the difference</div>
+      <h2 class="section-title reveal">ChatGPT writes for anyone.<br />Verova writes as <em style="font-style:italic; color: var(--amber)">you.</em></h2>
+      <div class="compare-grid">
+        <div class="compare-col reveal">
+          <div class="compare-name">ChatGPT</div>
+          <div class="compare-item">
+            <svg class="compare-icon icon-x" fill="none" viewBox="0 0 18 18"><path d="M5 5l8 8M13 5l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <span class="compare-item-text">You explain yourself every single time</span>
+          </div>
+          <div class="compare-item">
+            <svg class="compare-icon icon-x" fill="none" viewBox="0 0 18 18"><path d="M5 5l8 8M13 5l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <span class="compare-item-text">Forgets you after every chat</span>
+          </div>
+          <div class="compare-item">
+            <svg class="compare-icon icon-x" fill="none" viewBox="0 0 18 18"><path d="M5 5l8 8M13 5l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <span class="compare-item-text">Writes generically for anyone</span>
+          </div>
+          <div class="compare-item">
+            <svg class="compare-icon icon-x" fill="none" viewBox="0 0 18 18"><path d="M5 5l8 8M13 5l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <span class="compare-item-text">You have to prompt engineer it</span>
+          </div>
+          <div class="compare-item">
+            <svg class="compare-icon icon-x" fill="none" viewBox="0 0 18 18"><path d="M5 5l8 8M13 5l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <span class="compare-item-text">Sounds like AI. Everyone knows.</span>
+          </div>
+        </div>
+        <div class="compare-col reveal" style="transition-delay: 0.1s">
+          <div class="compare-name highlight">Verova</div>
+          <div class="compare-item">
+            <svg class="compare-icon icon-check" fill="none" viewBox="0 0 18 18"><path d="M3 9l4.5 4.5L15 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="compare-item-text good">Learns who you are once, remembers forever</span>
+          </div>
+          <div class="compare-item">
+            <svg class="compare-icon icon-check" fill="none" viewBox="0 0 18 18"><path d="M3 9l4.5 4.5L15 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="compare-item-text good">Your profile grows with every conversation</span>
+          </div>
+          <div class="compare-item">
+            <svg class="compare-icon icon-check" fill="none" viewBox="0 0 18 18"><path d="M3 9l4.5 4.5L15 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="compare-item-text good">Writes in your specific voice, not a template</span>
+          </div>
+          <div class="compare-item">
+            <svg class="compare-icon icon-check" fill="none" viewBox="0 0 18 18"><path d="M3 9l4.5 4.5L15 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="compare-item-text good">Just talk naturally. No prompts needed.</span>
+          </div>
+          <div class="compare-item">
+            <svg class="compare-icon icon-check" fill="none" viewBox="0 0 18 18"><path d="M3 9l4.5 4.5L15 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="compare-item-text good">Sounds like you. Because it is you.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pricing -->
+  <section class="pricing" id="pricing">
+    <div class="section-label reveal">pricing</div>
+    <h2 class="section-title reveal" style="margin: 0 auto 0; text-align: center;">Simple, honest pricing</h2>
+    <div class="pricing-cards">
+      <div class="pricing-card reveal">
+        <div class="pricing-tier">Free</div>
+        <div class="pricing-price">$0</div>
+        <div class="pricing-per">forever</div>
+        <ul class="pricing-features">
+          <li class="pricing-feature"><span class="feature-dot"></span>1 complete project</li>
+          <li class="pricing-feature"><span class="feature-dot"></span>Full voice experience</li>
+          <li class="pricing-feature"><span class="feature-dot"></span>Download as .docx, .pdf, .txt</li>
+          <li class="pricing-feature"><span class="feature-dot"></span>Profile learning included</li>
+        </ul>
+        <a href="https://app.verova.co" class="btn-ghost" style="width: 100%; justify-content: center;">get started free</a>
+      </div>
+      <div class="pricing-card pro reveal" style="transition-delay: 0.1s">
+        <div class="pricing-badge">Pro</div>
+        <div class="pricing-tier">Pro</div>
+        <div class="pricing-price">$12</div>
+        <div class="pricing-per">per month</div>
+        <ul class="pricing-features">
+          <li class="pricing-feature"><span class="feature-dot"></span>Unlimited projects</li>
+          <li class="pricing-feature"><span class="feature-dot"></span>Full voice on everything</li>
+          <li class="pricing-feature"><span class="feature-dot"></span>Verova remembers you across projects</li>
+          <li class="pricing-feature"><span class="feature-dot"></span>Priority responses</li>
+          <li class="pricing-feature"><span class="feature-dot"></span>All future Pro features</li>
+        </ul>
+        <a href="https://app.verova.co" class="btn-primary" style="width: 100%; justify-content: center;">upgrade to Pro</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta-section">
+    <h2 class="cta-title reveal">Ready to write like<br /><em>yourself?</em></h2>
+    <p class="cta-sub reveal">One conversation. Your authentic voice. Forever.</p>
+    <div class="reveal">
+      <a href="https://app.verova.co" class="btn-primary" style="font-size: 1rem; padding: 14px 36px;">
+        start for free
+        <svg width="14" height="14" viewBox="0 0 12 12" fill="none">
+          <path d="M2 6h8M6 2l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </a>
+    </div>
+    <p class="hero-note" style="margin-top: 16px;">No credit card · 1 free project · cancel anytime</p>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="footer-logo">verova</div>
+    <div class="footer-note">© 2026 Verova · your writing partner</div>
+  </footer>
+
+  <script>
+    // Scroll reveal
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.classList.add('visible');
+          observer.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+  </script>
+
+</body>
+</html>
