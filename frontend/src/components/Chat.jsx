@@ -20,6 +20,10 @@ export default function Chat({
   onVoiceDocInstruction,
   transcribeMode,
   projectId,
+  isMuted,
+  onToggleMute,
+  voiceSpeed,
+  onSpeedChange,
 }) {
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
@@ -112,8 +116,7 @@ export default function Chat({
     try {
       const { message, shouldStartDocument } = await sendMessage(text, projectId);
       onMessagesChange(prev => [...prev, { id: Date.now() + 1, role: 'assistant', content: message }]);
-      const firstSentence = message.match(/[^.!?]+[.!?]+/)?.[0] || message;
-      onAIResponse?.(firstSentence);
+      onAIResponse?.(message);
       if (shouldStartDocument) onShouldStartDoc?.(documentType || 'essay');
     } catch (err) {
       console.error('[chat send error]', err);
@@ -169,27 +172,71 @@ export default function Chat({
           <p className="text-xs text-white/30 mt-0.5 font-body">your writing partner</p>
         </div>
 
-        {/* Hands-free toggle */}
-        {supported.stt && (
+        <div className="flex items-center gap-1.5">
+          {/* Speed control */}
+          <div className="flex items-center gap-0.5 bg-white/[0.04] rounded-full p-0.5">
+            {[{ label: '0.75×', value: 0.75 }, { label: '1×', value: 1.0 }, { label: '1.25×', value: 1.25 }].map(({ label, value }) => (
+              <button
+                key={value}
+                onClick={() => onSpeedChange?.(value)}
+                className={[
+                  'px-2 py-1 rounded-full text-[10px] font-body transition-all duration-150',
+                  voiceSpeed === value
+                    ? 'bg-white/[0.10] text-white/70'
+                    : 'text-white/20 hover:text-white/40',
+                ].join(' ')}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {/* Mute toggle */}
           <button
-            onClick={onToggleHandsFree}
-            title={handsFreeMode ? 'hands-free on — click to disable' : 'enable hands-free mode'}
+            onClick={onToggleMute}
+            title={isMuted ? 'unmute voice' : 'mute voice'}
             className={[
-              'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-body',
-              'transition-all duration-200 border',
-              handsFreeMode
-                ? 'bg-amber-400/15 border-amber-400/40 text-amber-400'
-                : 'border-white/[0.06] text-white/25 hover:text-white/50 hover:border-white/[0.12]',
+              'flex items-center justify-center w-7 h-7 rounded-full transition-all duration-200',
+              isMuted
+                ? 'bg-white/[0.08] text-white/30'
+                : 'text-white/30 hover:text-white/60 hover:bg-white/[0.05]',
             ].join(' ')}
           >
-            <svg width="13" height="11" viewBox="0 0 13 11" fill="none">
-              <path d="M1 7V5.5a5.5 5.5 0 0 1 11 0V7" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
-              <rect x="0.5" y="6.5" width="2" height="3.5" rx="1" stroke="currentColor" strokeWidth="1.1"/>
-              <rect x="10.5" y="6.5" width="2" height="3.5" rx="1" stroke="currentColor" strokeWidth="1.1"/>
-            </svg>
-            hands-free
+            {isMuted ? (
+              <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+                <path d="M6.5 2L3.5 5H1.5v3h2l3 3V2z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/>
+                <path d="M10 4l-4 5M10 9L6 4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
+              </svg>
+            ) : (
+              <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+                <path d="M6.5 2L3.5 5H1.5v3h2l3 3V2z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/>
+                <path d="M9 5c.6.5 1 1.2 1 2s-.4 1.5-1 2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
+              </svg>
+            )}
           </button>
-        )}
+
+          {/* Hands-free toggle */}
+          {supported.stt && (
+            <button
+              onClick={onToggleHandsFree}
+              title={handsFreeMode ? 'hands-free on — click to disable' : 'enable hands-free mode'}
+              className={[
+                'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-body',
+                'transition-all duration-200 border',
+                handsFreeMode
+                  ? 'bg-amber-400/15 border-amber-400/40 text-amber-400'
+                  : 'border-white/[0.06] text-white/25 hover:text-white/50 hover:border-white/[0.12]',
+              ].join(' ')}
+            >
+              <svg width="13" height="11" viewBox="0 0 13 11" fill="none">
+                <path d="M1 7V5.5a5.5 5.5 0 0 1 11 0V7" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+                <rect x="0.5" y="6.5" width="2" height="3.5" rx="1" stroke="currentColor" strokeWidth="1.1"/>
+                <rect x="10.5" y="6.5" width="2" height="3.5" rx="1" stroke="currentColor" strokeWidth="1.1"/>
+              </svg>
+              hands-free
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Messages */}
@@ -261,11 +308,11 @@ export default function Chat({
               isStreaming ? 'writing your document...' :
               'say something...'
             }
-            rows={1}
+            rows={2}
             className={[
               'flex-1 bg-transparent text-sm placeholder-white/20',
               'resize-none outline-none leading-relaxed font-body',
-              'max-h-32 overflow-y-auto scrollbar-hide',
+              'max-h-56 overflow-y-auto scrollbar-hide',
               isListening ? 'text-amber-400/90' : 'text-[#f0ece4]',
             ].join(' ')}
             style={{ fieldSizing: 'content' }}

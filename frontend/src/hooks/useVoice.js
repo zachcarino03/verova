@@ -150,7 +150,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
     onSpeakEnd?.();
   }, [revokeAudioUrl, onSpeakEnd]);
 
-  const speak = useCallback(async (text) => {
+  const speak = useCallback(async (text, speed = 1.0) => {
     if (!text?.trim()) return;
 
     // Cancel any in-progress speech
@@ -189,6 +189,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
 
       const audio = new Audio(url);
       audioRef.current = audio;
+      audio.playbackRate = Math.min(2.0, Math.max(0.5, speed));
       audio.onended = () => { revokeAudioUrl(); setIsSpeaking(false); onSpeakEnd?.(); };
       audio.onerror = () => { revokeAudioUrl(); setIsSpeaking(false); onSpeakEnd?.(); };
       audio.play().catch(() => { revokeAudioUrl(); setIsSpeaking(false); onSpeakEnd?.(); });

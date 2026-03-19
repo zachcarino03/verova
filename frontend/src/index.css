@@ -71,6 +71,25 @@
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
   }
+
+  .scrollbar-show {
+    scrollbar-width: thin;
+    -ms-overflow-style: auto;
+  }
+  .scrollbar-show::-webkit-scrollbar {
+    display: block;
+    width: 5px;
+  }
+  .scrollbar-show::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scrollbar-show::-webkit-scrollbar-thumb {
+    background: rgba(245, 166, 35, 0.18);
+    border-radius: 3px;
+  }
+  .scrollbar-show::-webkit-scrollbar-thumb:hover {
+    background: rgba(245, 166, 35, 0.35);
+  }
 }
 
 /* ── Typing indicator dots ───────────────────────────────── */

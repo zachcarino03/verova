@@ -409,7 +409,7 @@ export default function DocumentPanel({
       )}
 
       {/* Document body */}
-      <div className="flex-1 overflow-y-auto px-8 py-8 scrollbar-hide">
+      <div className="flex-1 overflow-y-auto px-8 py-8 scrollbar-show">
         {isEmpty ? (
           <div className="h-full relative flex flex-col items-center justify-center text-center select-none cursor-text"
             onClick={() => document === '' && setDocument('\u200B')}

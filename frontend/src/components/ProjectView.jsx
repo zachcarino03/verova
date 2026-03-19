@@ -26,7 +26,12 @@ export default function ProjectView() {
   const [hasDocument, setHasDocument] = useState(false);
   const [voiceDocInstruction, setVoiceDocInstruction] = useState(null);
   const [transcribeMode, setTranscribeMode] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const [voiceSpeed, setVoiceSpeed] = useState(1.0);
+  const [leftWidth, setLeftWidth] = useState(45); // percent
   const profilePollRef = useRef(null);
+  const containerRef = useRef(null);
+  const isDraggingRef = useRef(false);
 
   const { speak, stopSpeaking } = useVoice({
     onSpeakStart: () => setIsSpeaking(true),
@@ -34,8 +39,32 @@ export default function ProjectView() {
   });
 
   const handleAIResponse = useCallback((text) => {
-    speak(text);
-  }, [speak]);
+    if (!isMuted) speak(text, voiceSpeed);
+  }, [speak, isMuted, voiceSpeed]);
+
+  // Draggable divider
+  useEffect(() => {
+    const handleMouseMove = (e) => {
+      if (!isDraggingRef.current || !containerRef.current) return;
+      const rect = containerRef.current.getBoundingClientRect();
+      const pct = ((e.clientX - rect.left) / rect.width) * 100;
+      setLeftWidth(Math.min(70, Math.max(25, pct)));
+    };
+    const handleMouseUp = () => { isDraggingRef.current = false; document.body.style.cursor = ''; document.body.style.userSelect = ''; };
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, []);
+
+  const handleDividerMouseDown = (e) => {
+    e.preventDefault();
+    isDraggingRef.current = true;
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+  };
 
   // Load project + conversation + profile on mount
   useEffect(() => {
@@ -156,15 +185,15 @@ export default function ProjectView() {
       </div>
 
       {/* ── Desktop layout ─────────────────────────────────────────── */}
-      <div className="flex-1 overflow-hidden flex">
+      <div ref={containerRef} className="flex-1 overflow-hidden flex">
 
         {/* Left: Chat */}
         <div
           className={[
-            'flex flex-col border-r border-white/[0.06]',
-            'md:w-[45%] md:flex',
-            mobileTab === 'chat' ? 'flex w-full' : 'hidden',
+            'flex flex-col border-r border-white/[0.06] shrink-0',
+            mobileTab === 'chat' ? 'flex w-full' : 'hidden md:flex',
           ].join(' ')}
+          style={{ width: `${leftWidth}%` }}
         >
           {/* Desktop header */}
           <div className="hidden md:flex items-center justify-between px-4 py-2 shrink-0">
@@ -213,13 +242,25 @@ export default function ProjectView() {
             transcribeMode={transcribeMode}
             onVoiceDocInstruction={(text) => setVoiceDocInstruction({ text, ts: Date.now() })}
             projectId={projectId}
+            isMuted={isMuted}
+            onToggleMute={() => { setIsMuted(v => !v); if (!isMuted) stopSpeaking(); }}
+            voiceSpeed={voiceSpeed}
+            onSpeedChange={setVoiceSpeed}
           />
+        </div>
+
+        {/* Draggable divider */}
+        <div
+          className="hidden md:flex w-[5px] cursor-col-resize items-center justify-center shrink-0 group"
+          onMouseDown={handleDividerMouseDown}
+        >
+          <div className="w-[1px] h-full bg-white/[0.06] group-hover:bg-amber-400/30 transition-colors duration-200" />
         </div>
 
         {/* Right: Document panel */}
         <div
           className={[
-            'flex-1 flex flex-col',
+            'flex-1 flex flex-col min-w-0',
             mobileTab === 'document' ? 'flex w-full' : 'hidden md:flex',
           ].join(' ')}
         >

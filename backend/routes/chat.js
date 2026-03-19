@@ -7,7 +7,7 @@ const { buildProfileExtractionPrompt } = require('../prompts/generator');
 const router = express.Router();
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
-const MODEL = 'claude-sonnet-4-20250514';
+const MODEL = 'claude-haiku-4-5-20251001';
 
 // POST /api/chat
 router.post('/', async (req, res) => {
@@ -36,7 +36,7 @@ router.post('/', async (req, res) => {
 
     const response = await anthropic.messages.create({
       model: MODEL,
-      max_tokens: 1024,
+      max_tokens: 300,
       system: systemPrompt,
       messages,
     });
@@ -144,7 +144,12 @@ HARD RULES — never break these:
 When you decide it's time to write the document, include this exact token on its own line at the end of your message:
 __START_DOCUMENT__
 
-Your opening message should be warm and direct — you already know them, so skip the intro and get right to it.`;
+Your opening message should be warm and direct — you already know them, so skip the intro and get right to it.
+
+Project scope rules:
+- Each project is for ONE specific type of document (essay, cover letter, resume, etc.)
+- If the user asks you to write a completely different type of document than what this project was started for, do NOT write the new document type
+- Instead, warmly redirect them: "sounds like you want to start something new — you'd need a fresh project for that. if you're on free, you can upgrade to Pro to unlock unlimited projects at verova.co"`;
 }
 
 async function extractAndSaveProfile(userId, projectId = null) {
