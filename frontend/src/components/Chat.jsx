@@ -2,6 +2,9 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import Message from './Message';
 import TypingIndicator from './TypingIndicator';
 import { sendMessageStream, initChat } from '../api';
+
+// Module-level guard — survives StrictMode double-mount within a session
+const _initializedProjects = new Set();
 import { useVoice } from '../hooks/useVoice';
 
 export default function Chat({
@@ -63,9 +66,10 @@ export default function Chat({
     }
   }, [isSpeaking]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Init opening message
+  // Init opening message — module-level Set prevents double-fire on StrictMode remount
   useEffect(() => {
-    if (initializedRef.current) return;
+    if (_initializedProjects.has(projectId)) return;
+    _initializedProjects.add(projectId);
     initializedRef.current = true;
     if (messages.length === 0) {
       setIsTyping(true);

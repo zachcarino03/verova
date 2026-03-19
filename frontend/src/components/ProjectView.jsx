@@ -155,7 +155,7 @@ export default function ProjectView() {
   };
 
   return (
-    <div className="h-screen w-screen overflow-hidden bg-[#0a0a0f] flex flex-col font-body">
+    <div className="w-screen overflow-hidden bg-[#0a0a0f] flex flex-col font-body" style={{ height: '100dvh' }}>
 
       {/* ── Mobile header ─────────────────────────────────────────── */}
       <div className="md:hidden flex items-center justify-between px-4 py-3 border-b border-white/[0.06] shrink-0">

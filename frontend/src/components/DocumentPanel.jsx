@@ -291,10 +291,10 @@ export default function DocumentPanel({
     <div className="flex flex-col h-full bg-[#0f0f1a]">
 
       {/* Header */}
-      <div className="px-6 py-4 border-b border-white/[0.06] shrink-0 flex items-center justify-between gap-4">
+      <div className="px-6 py-4 border-b border-white/[0.06] shrink-0 flex items-center gap-4 overflow-x-auto scrollbar-hide">
 
         {/* Doc type pills */}
-        <div className="flex gap-1.5 flex-wrap">
+        <div className="flex gap-1.5 flex-nowrap shrink-0">
           {DOC_TYPES.map(type => (
             <button
               key={type}
