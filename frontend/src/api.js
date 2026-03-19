@@ -29,14 +29,14 @@ export async function initChat(projectId = null) {
   return res.json();
 }
 
-export async function sendMessage(message, projectId = null) {
-  const res = await fetch(`${BASE_URL}/api/chat`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...await authHeaders() },
-    body: JSON.stringify({ message, projectId }),
+export async function sendMessageStream(message, projectId = null, { onToken, onDone, onError } = {}) {
+  await _streamSSE({
+    url: `${BASE_URL}/api/chat`,
+    body: { message, projectId },
+    onToken,
+    onDone,
+    onError,
   });
-  if (!res.ok) throw new Error(`Chat failed: ${res.status}`);
-  return res.json();
 }
 
 export async function resetChat(projectId = null) {

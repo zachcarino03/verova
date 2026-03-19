@@ -49,11 +49,13 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
     micStreamRef.current?.getTracks().forEach(t => t.stop());
     micStreamRef.current = null;
 
+    interimBufferRef.current = '';
     setIsListening(false);
     setTranscript('');
   }, []);
 
   const onCommitRef = useRef(null); // fires on every speech_final (regardless of silenceMs)
+  const interimBufferRef = useRef('');
 
   const startListening = useCallback(async ({ silenceMs = 400, onSilence, onCommit } = {}) => {
     if (!sttSupported || isListening) return;
@@ -105,12 +107,21 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
           if (data.type !== 'Results') return;
 
           const text = data.channel?.alternatives?.[0]?.transcript;
-          if (text) setTranscript(text);
+          if (text) {
+            if (data.is_final) {
+              interimBufferRef.current += ' ' + text;
+              setTranscript(interimBufferRef.current.trim());
+            } else {
+              setTranscript((interimBufferRef.current + ' ' + text).trim());
+            }
+          }
 
           // speech_final = Deepgram detected end of utterance
           if (data.speech_final && text?.trim()) {
-            onCommitRef.current?.(text.trim()); // always fires — used for accumulation
-            onSilenceRef.current?.(text.trim()); // only fires if silenceMs was set
+            const full = interimBufferRef.current.trim() || text.trim();
+            interimBufferRef.current = '';
+            onCommitRef.current?.(full); // always fires — used for accumulation
+            onSilenceRef.current?.(full); // only fires if silenceMs was set
             setTranscript(''); // clear for next utterance
           }
         } catch { /* ignore parse errors */ }

@@ -66,29 +66,23 @@ export default function ProjectView() {
     document.body.style.userSelect = 'none';
   };
 
-  // Load project + conversation + profile on mount
+  // Load project + conversation + profile on mount (parallel)
   useEffect(() => {
-    fetchProject(projectId)
-      .then(p => {
-        if (!p) { navigate('/'); return; }
-        setProject(p);
-        setDocumentType(p.document_type || 'essay');
-        if (p.document_content) {
-          setInitialDocument(p.document_content);
-          setHasDocument(true);
-        }
-      })
-      .catch(() => navigate('/'));
-
-    fetchConversation(projectId)
-      .then(msgs => {
-        if (msgs.length > 0) setMessages(msgs.map(m => ({ ...m, animate: false })));
-      })
-      .catch(console.error);
-
-    fetchProfile()
-      .then(p => setProfile(p))
-      .catch(console.error);
+    Promise.all([
+      fetchProject(projectId),
+      fetchConversation(projectId),
+      fetchProfile(),
+    ]).then(([p, msgs, prof]) => {
+      if (!p) { navigate('/'); return; }
+      setProject(p);
+      setDocumentType(p.document_type || 'essay');
+      if (p.document_content) {
+        setInitialDocument(p.document_content);
+        setHasDocument(true);
+      }
+      if (msgs.length > 0) setMessages(msgs.map(m => ({ ...m, animate: false })));
+      setProfile(prof);
+    }).catch(() => navigate('/'));
   }, [projectId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Poll profile while AI is active

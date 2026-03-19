@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import Message from './Message';
 import TypingIndicator from './TypingIndicator';
-import { sendMessage, initChat } from '../api';
+import { sendMessageStream, initChat } from '../api';
 import { useVoice } from '../hooks/useVoice';
 
 export default function Chat({
@@ -27,6 +27,7 @@ export default function Chat({
 }) {
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const [isChatStreaming, setIsChatStreaming] = useState(false);
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
   const initializedRef = useRef(false);
@@ -105,7 +106,7 @@ export default function Chat({
   // ── Core send ──────────────────────────────────────────────────────────────
   const handleSend = useCallback(async (textOverride) => {
     const text = (typeof textOverride === 'string' ? textOverride : input).trim();
-    if (!text || isTyping || isStreaming) return;
+    if (!text || isTyping || isChatStreaming || isStreaming) return;
     hasInteractedRef.current = true;
     committedTextRef.current = '';
     setInput('');
@@ -113,22 +114,49 @@ export default function Chat({
     setIsTyping(true);
     onAITyping?.(true);
 
+    const aiMsgId = Date.now() + 1;
+    let firstToken = true;
+
     try {
-      const { message, shouldStartDocument } = await sendMessage(text, projectId);
-      onMessagesChange(prev => [...prev, { id: Date.now() + 1, role: 'assistant', content: message }]);
-      onAIResponse?.(message);
-      if (shouldStartDocument) onShouldStartDoc?.(documentType || 'essay');
+      await sendMessageStream(text, projectId, {
+        onToken: (token) => {
+          if (firstToken) {
+            firstToken = false;
+            setIsTyping(false);
+            setIsChatStreaming(true);
+            onAITyping?.(false);
+            onMessagesChange(prev => [...prev, { id: aiMsgId, role: 'assistant', content: token }]);
+          } else {
+            onMessagesChange(prev => prev.map(m =>
+              m.id === aiMsgId ? { ...m, content: m.content + token } : m
+            ));
+          }
+        },
+        onDone: ({ shouldStartDocument, message: cleanedMessage }) => {
+          if (cleanedMessage !== undefined) {
+            onMessagesChange(prev => prev.map(m =>
+              m.id === aiMsgId ? { ...m, content: cleanedMessage } : m
+            ));
+            onAIResponse?.(cleanedMessage);
+          }
+          if (shouldStartDocument) onShouldStartDoc?.(documentType || 'essay');
+        },
+        onError: (msg) => {
+          console.error('[chat stream error]', msg);
+        },
+      });
     } catch (err) {
       console.error('[chat send error]', err);
       const errMsg = "sorry, something went wrong on my end — want to try that again?";
-      onMessagesChange(prev => [...prev, { id: Date.now() + 1, role: 'assistant', content: errMsg }]);
+      onMessagesChange(prev => [...prev, { id: aiMsgId, role: 'assistant', content: errMsg }]);
       onAIResponse?.(errMsg);
     } finally {
       setIsTyping(false);
+      setIsChatStreaming(false);
       onAITyping?.(false);
       setTimeout(() => inputRef.current?.focus(), 50);
     }
-  }, [input, isTyping, isStreaming, documentType, onMessagesChange, onAITyping, onShouldStartDoc, onAIResponse]);
+  }, [input, isTyping, isChatStreaming, isStreaming, documentType, onMessagesChange, onAITyping, onShouldStartDoc, onAIResponse]);
 
   sendRef.current = handleSend;
 
@@ -161,7 +189,7 @@ export default function Chat({
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
   };
 
-  const disabled = isTyping || isStreaming;
+  const disabled = isTyping || isChatStreaming || isStreaming;
 
   return (
     <div className="flex flex-col flex-1 min-h-0">

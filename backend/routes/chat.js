@@ -34,27 +34,52 @@ router.post('/', async (req, res) => {
       systemPrompt = buildProjectSystemPrompt(profile, pid);
     }
 
-    const response = await anthropic.messages.create({
+    // SSE headers
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    res.flushHeaders();
+
+    let fullText = '';
+
+    const stream = await anthropic.messages.create({
       model: MODEL,
       max_tokens: 300,
       system: systemPrompt,
       messages,
+      stream: true,
     });
 
-    const aiText = response.content[0].text;
-    await insertMessage('assistant', aiText, uid, pid);
+    for await (const event of stream) {
+      if (event.type === 'content_block_delta' && event.delta?.type === 'text_delta') {
+        const token = event.delta.text;
+        fullText += token;
+        // Strip control token from streamed output
+        const streamToken = token.replace('__START_DOCUMENT__', '');
+        if (streamToken) {
+          res.write(`event: token\ndata: ${JSON.stringify({ text: streamToken })}\n\n`);
+        }
+      }
+    }
 
-    const shouldStartDocument = aiText.includes('__START_DOCUMENT__');
-    const cleanedText = aiText.replace('__START_DOCUMENT__', '').trimEnd();
+    await insertMessage('assistant', fullText, uid, pid);
+
+    const shouldStartDocument = fullText.includes('__START_DOCUMENT__');
+    const cleanedText = fullText.replace('__START_DOCUMENT__', '').trimEnd();
+
+    res.write(`event: done\ndata: ${JSON.stringify({ shouldStartDocument, message: cleanedText })}\n\n`);
+    res.end();
 
     extractAndSaveProfile(uid, pid).catch(err =>
       console.error('[profile extraction error]', err)
     );
-
-    return res.json({ message: cleanedText, shouldStartDocument });
   } catch (err) {
     console.error('[chat error]', err);
-    return res.status(500).json({ error: 'Failed to get AI response' });
+    if (!res.headersSent) {
+      return res.status(500).json({ error: 'Failed to get AI response' });
+    }
+    res.write(`event: error\ndata: ${JSON.stringify({ message: 'Failed to get AI response' })}\n\n`);
+    res.end();
   }
 });
 
