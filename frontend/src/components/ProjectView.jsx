@@ -116,7 +116,7 @@ export default function ProjectView() {
             </svg>
           </button>
           <span className="font-heading text-base text-[#f0ece4]">
-            {project?.title || 'verve'}
+            {project?.title || 'verova'}
           </span>
           {isSpeaking && (
             <span className="flex gap-0.5 items-end h-3">

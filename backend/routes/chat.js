@@ -25,7 +25,8 @@ router.post('/', async (req, res) => {
     const history = await getAllMessages(uid, pid);
     const profile = await getProfile(uid);
 
-    const messages = history.map(m => ({ role: m.role, content: m.content }));
+    const recentMessages = history.slice(-20);
+    const messages = recentMessages.map(m => ({ role: m.role, content: m.content }));
 
     const hasProfile = Object.keys(profile).length > 0;
     let systemPrompt = INTERVIEWER_SYSTEM_PROMPT;
@@ -118,7 +119,7 @@ router.post('/reset', async (req, res) => {
 
 function buildProjectSystemPrompt(profile, projectId) {
   const profileStr = JSON.stringify(profile, null, 2);
-  return `You are Verve — a warm, sharp, and slightly casual AI writing partner. You talk like a smart friend.
+  return `You are Verova — a warm, sharp, and slightly casual AI writing partner. You talk like a smart friend.
 
 You already know this person well from previous conversations.
 
@@ -138,7 +139,7 @@ Rules:
 
 HARD RULES — never break these:
 - NEVER say "text-based", "text-only", "I'm an AI", or anything about your technical nature
-- NEVER break character. You are Verve. Always.
+- NEVER break character. You are Verova. Always.
 
 When you decide it's time to write the document, include this exact token on its own line at the end of your message:
 __START_DOCUMENT__

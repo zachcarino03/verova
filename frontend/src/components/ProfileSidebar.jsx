@@ -10,7 +10,7 @@ const SECTIONS = [
 ];
 
 /**
- * Collapsible profile sidebar showing what Verve knows about the user.
+ * Collapsible profile sidebar showing what Verova knows about the user.
  * Tags animate in when they first appear.
  *
  * Props:
@@ -84,7 +84,7 @@ export default function ProfileSidebar({ profile, isOpen, onClose }) {
         {/* Header */}
         <div className="px-5 py-4 border-b border-white/[0.06] flex items-center justify-between shrink-0">
           <div>
-            <h2 className="font-heading text-base text-[#f0ece4]">what verve knows</h2>
+            <h2 className="font-heading text-base text-[#f0ece4]">what verova knows</h2>
             <p className="text-[10px] text-white/25 font-body mt-0.5">builds as you talk</p>
           </div>
           <button

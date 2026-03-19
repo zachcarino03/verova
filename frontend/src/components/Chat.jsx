@@ -112,7 +112,8 @@ export default function Chat({
     try {
       const { message, shouldStartDocument } = await sendMessage(text, projectId);
       onMessagesChange(prev => [...prev, { id: Date.now() + 1, role: 'assistant', content: message }]);
-      onAIResponse?.(message);
+      const firstSentence = message.match(/[^.!?]+[.!?]+/)?.[0] || message;
+      onAIResponse?.(firstSentence);
       if (shouldStartDocument) onShouldStartDoc?.(documentType || 'essay');
     } catch (err) {
       console.error('[chat send error]', err);
@@ -164,7 +165,7 @@ export default function Chat({
       {/* Header */}
       <div className="px-6 py-4 border-b border-white/[0.06] shrink-0 flex items-center justify-between">
         <div>
-          <h1 className="font-heading text-xl text-[#f0ece4] tracking-tight">verve</h1>
+          <h1 className="font-heading text-xl text-[#f0ece4] tracking-tight">verova</h1>
           <p className="text-xs text-white/30 mt-0.5 font-body">your writing partner</p>
         </div>
 
@@ -256,7 +257,7 @@ export default function Chat({
             disabled={disabled}
             placeholder={
               isListening ? 'listening...' :
-              isSpeaking ? 'verve is talking...' :
+              isSpeaking ? 'verova is talking...' :
               isStreaming ? 'writing your document...' :
               'say something...'
             }

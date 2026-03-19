@@ -230,7 +230,7 @@ export default function DocumentPanel({
     );
     const doc = new Document({ sections: [{ properties: {}, children: paragraphs }] });
     const blob = await Packer.toBlob(doc);
-    saveAs(blob, `verve-${documentType.replace(' ', '-')}.docx`);
+    saveAs(blob, `verova-${documentType.replace(' ', '-')}.docx`);
   };
 
   const handleDownloadPdf = async () => {
@@ -243,7 +243,7 @@ export default function DocumentPanel({
     doc.setFontSize(12);
     const lines = doc.splitTextToSize(document, maxWidth);
     doc.text(lines, margin, margin);
-    doc.save(`verve-${documentType.replace(' ', '-')}.pdf`);
+    doc.save(`verova-${documentType.replace(' ', '-')}.pdf`);
   };
 
   const handleDownload = () => {
@@ -252,7 +252,7 @@ export default function DocumentPanel({
     const url = URL.createObjectURL(blob);
     const a = window.document.createElement('a');
     a.href = url;
-    a.download = `verve-${documentType.replace(' ', '-')}.txt`;
+    a.download = `verova-${documentType.replace(' ', '-')}.txt`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -427,7 +427,7 @@ export default function DocumentPanel({
               your story will<br />appear here...
             </p>
             <p className="font-body text-xs text-white/15 mt-4 max-w-[200px] leading-relaxed pointer-events-none">
-              keep talking — verve is listening
+              keep talking — verova is listening
             </p>
             <div className="w-px h-16 bg-gradient-to-t from-transparent to-amber-400/20 mt-6 pointer-events-none" />
           </div>

@@ -28,7 +28,7 @@ export default function HomePage() {
       {/* Header */}
       <div className="px-8 pt-10 pb-6 shrink-0 border-b border-white/[0.04] flex items-center justify-between">
         <div>
-          <h1 className="font-heading text-2xl text-[#f0ece4] tracking-tight">verve</h1>
+          <h1 className="font-heading text-2xl text-[#f0ece4] tracking-tight">verova</h1>
           <p className="text-xs text-white/25 mt-1 font-body">your writing partner</p>
         </div>
         <UserButton appearance={{ elements: { avatarBox: 'w-8 h-8' } }} />

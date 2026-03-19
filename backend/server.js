@@ -76,7 +76,7 @@ app.use((err, _req, res, _next) => {
 init()
   .then(() => {
     app.listen(PORT, () => {
-      console.log(`Verve backend running on http://localhost:${PORT}`);
+      console.log(`Verova backend running on http://localhost:${PORT}`);
       if (!process.env.ANTHROPIC_API_KEY) console.warn('WARNING: ANTHROPIC_API_KEY not set.');
       if (!process.env.OPENAI_API_KEY)    console.warn('WARNING: OPENAI_API_KEY not set. TTS will fail.');
     });

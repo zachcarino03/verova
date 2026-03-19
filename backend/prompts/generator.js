@@ -29,7 +29,7 @@ ${JSON.stringify(profile, null, 2)}`
     : `User Profile: (still being built — use conversation context)`;
 
   const conversationBlock = conversation
-    .map(m => `${m.role === 'user' ? 'Person' : 'Verve'}: ${m.content}`)
+    .map(m => `${m.role === 'user' ? 'Person' : 'Verova'}: ${m.content}`)
     .join('\n\n');
 
   let userPrompt;
@@ -70,7 +70,7 @@ Write a ${documentType} for this person now. Output ONLY the document — no exp
  */
 function buildProfileExtractionPrompt(conversation, currentProfile) {
   const conversationBlock = conversation
-    .map(m => `${m.role === 'user' ? 'Person' : 'Verve'}: ${m.content}`)
+    .map(m => `${m.role === 'user' ? 'Person' : 'Verova'}: ${m.content}`)
     .join('\n\n');
 
   return `You are a profile extractor. Read this conversation and extract or update profile information about the person.

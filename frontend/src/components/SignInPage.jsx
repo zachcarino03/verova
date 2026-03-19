@@ -4,7 +4,7 @@ export default function SignInPage() {
   return (
     <div className="h-screen w-screen bg-[#0a0a0f] flex flex-col items-center justify-center font-body">
       <div className="mb-8 text-center">
-        <h1 className="font-heading text-4xl text-[#f0ece4] tracking-tight">verve</h1>
+        <h1 className="font-heading text-4xl text-[#f0ece4] tracking-tight">verova</h1>
         <p className="text-sm text-white/30 mt-2">your writing partner</p>
       </div>
 
