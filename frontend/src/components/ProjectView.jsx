@@ -27,7 +27,8 @@ export default function ProjectView() {
   const [voiceDocInstruction, setVoiceDocInstruction] = useState(null);
   const [transcribeMode, setTranscribeMode] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
-  const [voiceSpeed, setVoiceSpeed] = useState(1.0);
+  const [voiceSpeedDisplay, setVoiceSpeedDisplay] = useState(1.0); // display only
+  const speedRef = useRef(1.0); // actual speed used by TTS — ref so changes don't interrupt audio
   const [leftWidth, setLeftWidth] = useState(45); // percent
   const profilePollRef = useRef(null);
   const containerRef = useRef(null);
@@ -39,8 +40,8 @@ export default function ProjectView() {
   });
 
   const handleAIResponse = useCallback((text) => {
-    if (!isMuted) speak(text, voiceSpeed);
-  }, [speak, isMuted, voiceSpeed]);
+    if (!isMuted) speak(text, speedRef.current);
+  }, [speak, isMuted]);
 
   // Draggable divider
   useEffect(() => {
@@ -238,8 +239,8 @@ export default function ProjectView() {
             projectId={projectId}
             isMuted={isMuted}
             onToggleMute={() => { setIsMuted(v => !v); if (!isMuted) stopSpeaking(); }}
-            voiceSpeed={voiceSpeed}
-            onSpeedChange={setVoiceSpeed}
+            voiceSpeed={voiceSpeedDisplay}
+            onSpeedChange={(v) => { speedRef.current = v; setVoiceSpeedDisplay(v); }}
           />
         </div>
 
