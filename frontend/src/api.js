@@ -117,6 +117,16 @@ export async function deleteProject(id) {
 // Voice / TTS
 // ---------------------------------------------------------------------------
 
+export async function critiqueDocument(documentContent, documentType) {
+  const res = await fetch(`${BASE_URL}/api/critique-document`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...await authHeaders() },
+    body: JSON.stringify({ documentContent, documentType }),
+  });
+  if (!res.ok) throw new Error(`Critique failed: ${res.status}`);
+  return res.json();
+}
+
 export async function speakText(text) {
   if (!text?.trim()) return null;
   try {

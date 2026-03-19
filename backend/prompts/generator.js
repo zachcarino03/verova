@@ -8,7 +8,16 @@
  * @param {string} [currentDoc]  - optional existing document text (for updates)
  * @returns {{ system: string, user: string }}
  */
+const FORMAT_INSTRUCTIONS = {
+  essay: `Format: Strong opening hook that grabs attention immediately. 3-4 body paragraphs each with a clear topic sentence that advances the argument. Conclusion that calls back to the opening hook and leaves a lasting impression. No bullet points. Paragraphs separated by blank lines. Write in flowing prose.`,
+  'cover letter': `Format: Date on first line. "Dear [Hiring Team / specific name]," greeting. Paragraph 1: why this specific role and company excite you (be specific, not generic). Paragraph 2: the specific experience or moment that makes you the right fit. Paragraph 3: forward-looking — what you'll bring, and a clear call to action. Sign off with "Sincerely," or "Best," and their name. No bullet points. Professional letter format.`,
+  resume: `Format: Name at top. Then clear sections with headers in ALL CAPS: SUMMARY, EXPERIENCE, EDUCATION, SKILLS. Each EXPERIENCE entry: Role title | Company Name | Start – End dates (on one line). Followed by 2–3 bullet points starting with strong past-tense action verbs (Built, Led, Designed, Increased, etc.). SKILLS as a comma-separated list. Clean, scannable, no paragraphs.`,
+  bio: `Format: Written in third person throughout. 2–3 paragraphs. Paragraph 1: who they are and what they do. Paragraph 2: background or what shaped them. Paragraph 3: current focus, what they're building, or what drives them. Conversational but polished. Ends on something memorable.`,
+};
+
 function buildGeneratorPrompt({ documentType, profile, conversation, instruction, currentDoc }) {
+  const formatBlock = FORMAT_INSTRUCTIONS[documentType?.toLowerCase()];
+
   const system = `You are a world-class personal writer.
 
 Your only job is to write documents that sound like the specific person you've been given — not like an AI, not like a template.
@@ -21,7 +30,8 @@ Core rules:
 - Slightly imperfect and human > polished and generic
 - It should feel like THEY wrote it on their best day
 - Be specific. Specificity is what makes writing feel real.
-- Do not add a preamble, explanation, or sign-off — output ONLY the document itself`;
+- Do not add a preamble, explanation, or sign-off — output ONLY the document itself
+${formatBlock ? `\nDocument format:\n${formatBlock}` : ''}`;
 
   const profileBlock = Object.keys(profile).length > 0
     ? `User Profile:

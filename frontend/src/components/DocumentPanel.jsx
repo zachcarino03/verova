@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { streamDocument, updateDocument, updateProjectFields } from '../api';
+import { streamDocument, updateDocument, updateProjectFields, critiqueDocument } from '../api';
 import { useVoice } from '../hooks/useVoice';
 import { Document, Packer, Paragraph, TextRun } from 'docx';
 import { saveAs } from 'file-saver';
@@ -64,6 +64,9 @@ export default function DocumentPanel({
   const [updateInput, setUpdateInput] = useState('');
   const [showUpdateBox, setShowUpdateBox] = useState(false);
   const [diffView, setDiffView] = useState(null); // { segments, prevDoc } | null
+  const [critique, setCritique] = useState(null);
+  const [critiqueLoading, setCritiqueLoading] = useState(false);
+  const [critiqueOpen, setCritiqueOpen] = useState(true);
 
   const bottomRef = useRef(null);
   const savedTimerRef = useRef(null);
@@ -71,6 +74,7 @@ export default function DocumentPanel({
   const abortRef = useRef(null);
   const prevDocRef = useRef('');
   const newDocRef = useRef('');
+  const generatedDocRef = useRef('');
 
   // Separate useVoice instance for transcribe mode
   const { isListening: isTranscribing, startListening: startTranscribeSTT, stopListening: stopTranscribeSTT } = useVoice();
@@ -113,10 +117,27 @@ export default function DocumentPanel({
     savedTimerRef.current = setTimeout(() => setStatus('idle'), 2500);
   }, []);
 
+  const fetchCritique = useCallback(async (text) => {
+    if (!text?.trim()) return;
+    setCritique(null);
+    setCritiqueLoading(true);
+    setCritiqueOpen(true);
+    try {
+      const result = await critiqueDocument(text, documentType);
+      setCritique(result);
+    } catch (err) {
+      console.error('[critique error]', err);
+    } finally {
+      setCritiqueLoading(false);
+    }
+  }, [documentType]);
+
   const startGeneration = useCallback(async () => {
     if (isStreaming) return;
     setDiffView(null);
     setDocument('');
+    setCritique(null);
+    generatedDocRef.current = '';
     setStreamingState(true);
     setStatus('streaming');
 
@@ -124,8 +145,15 @@ export default function DocumentPanel({
       await streamDocument({
         projectId,
         documentType,
-        onToken: (text) => setDocument(prev => prev + text),
-        onDone: () => { setStreamingState(false); markSaved(); },
+        onToken: (text) => {
+          generatedDocRef.current += text;
+          setDocument(prev => prev + text);
+        },
+        onDone: () => {
+          setStreamingState(false);
+          markSaved();
+          fetchCritique(generatedDocRef.current);
+        },
         onError: (msg) => {
           console.error('[stream error]', msg);
           setStreamingState(false);
@@ -137,7 +165,7 @@ export default function DocumentPanel({
       setStreamingState(false);
       setStatus('error');
     }
-  }, [isStreaming, documentType, setStreamingState, markSaved]);
+  }, [isStreaming, documentType, setStreamingState, markSaved, fetchCritique]);
 
   // Report doc presence to App
   useEffect(() => {
@@ -475,6 +503,74 @@ export default function DocumentPanel({
             {isStreaming && (
               <span className="inline-block w-[2px] h-[1.1em] bg-amber-400 ml-[1px] align-middle animate-blink" />
             )}
+
+            {/* Verova's take — critique section */}
+            {(critique || critiqueLoading) && !isStreaming && (
+              <div className="mt-10 border-l-2 border-amber-400/30 pl-5">
+                <button
+                  onClick={() => setCritiqueOpen(v => !v)}
+                  className="flex items-center gap-2 text-amber-400/60 text-[10px] font-body uppercase tracking-widest hover:text-amber-400 transition-colors"
+                >
+                  verova's take
+                  <svg
+                    width="10" height="10" viewBox="0 0 10 10" fill="none"
+                    className={`transition-transform duration-200 ${critiqueOpen ? 'rotate-180' : ''}`}
+                  >
+                    <path d="M2 3.5l3 3 3-3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </button>
+
+                {critiqueOpen && (
+                  <div className="mt-4">
+                    {critiqueLoading ? (
+                      <p className="text-white/25 text-xs font-body italic">analyzing your writing...</p>
+                    ) : critique && (
+                      <>
+                        {/* Score + verdict */}
+                        <div className="flex items-baseline gap-2 mb-3">
+                          <span className="font-heading text-5xl text-[#f0ece4] leading-none">{critique.score}</span>
+                          <span className="text-white/25 text-sm font-body">/10</span>
+                        </div>
+                        {critique.verdict && (
+                          <p className="text-white/60 text-sm font-body leading-relaxed mb-5">{critique.verdict}</p>
+                        )}
+
+                        {/* Strengths */}
+                        {critique.strengths?.length > 0 && (
+                          <div className="mb-4">
+                            <div className="text-green-400/50 text-[9px] uppercase tracking-widest font-body mb-2">what's working</div>
+                            <ul className="space-y-1.5">
+                              {critique.strengths.map((s, i) => (
+                                <li key={i} className="flex gap-2 text-xs text-green-300/60 font-body leading-relaxed">
+                                  <span className="text-green-400/40 shrink-0 mt-px">+</span>
+                                  {s}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        {/* Weaknesses */}
+                        {critique.weaknesses?.length > 0 && (
+                          <div>
+                            <div className="text-amber-400/50 text-[9px] uppercase tracking-widest font-body mb-2">what to strengthen</div>
+                            <ul className="space-y-1.5">
+                              {critique.weaknesses.map((w, i) => (
+                                <li key={i} className="flex gap-2 text-xs text-amber-300/60 font-body leading-relaxed">
+                                  <span className="text-amber-400/40 shrink-0 mt-px">→</span>
+                                  {w}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
             <div ref={bottomRef} className="h-16" />
           </div>
         )}

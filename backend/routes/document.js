@@ -133,4 +133,52 @@ router.post('/update-document', async (req, res) => {
   }
 });
 
+// POST /api/critique-document
+router.post('/critique-document', async (req, res) => {
+  const { documentContent, documentType = 'essay' } = req.body;
+
+  if (!documentContent || typeof documentContent !== 'string' || !documentContent.trim()) {
+    return res.status(400).json({ error: 'documentContent is required' });
+  }
+
+  try {
+    const response = await anthropic.messages.create({
+      model: FAST_MODEL,
+      max_tokens: 512,
+      system: `You are a tough but fair writing coach. Give honest, specific feedback — not generic praise.
+
+Analyze the writing and return ONLY a valid JSON object with this exact structure:
+{
+  "strengths": ["specific thing working well", "another strength"],
+  "weaknesses": ["specific thing that could be stronger", "another weakness"],
+  "verdict": "one sentence overall take",
+  "score": 7
+}
+
+Score is out of 10. Be honest — 8 or above should be genuinely excellent writing.
+Focus on: voice authenticity, specificity, structure, and emotional impact.
+Return ONLY the JSON. No explanation, no markdown fences.`,
+      messages: [{
+        role: 'user',
+        content: `Document type: ${documentType}\n\nDocument:\n${documentContent.trim()}`,
+      }],
+    });
+
+    const raw = response.content[0].text.trim();
+    const jsonText = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+
+    let critique;
+    try {
+      critique = JSON.parse(jsonText);
+    } catch {
+      return res.status(500).json({ error: 'Failed to parse critique response' });
+    }
+
+    return res.json(critique);
+  } catch (err) {
+    console.error('[critique-document error]', err);
+    return res.status(500).json({ error: 'Failed to generate critique' });
+  }
+});
+
 module.exports = router;
