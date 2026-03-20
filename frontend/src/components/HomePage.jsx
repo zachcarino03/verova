@@ -1,9 +1,16 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UserButton } from '@clerk/clerk-react';
-import { fetchProjects, createProject } from '../api';
+import { fetchProjects, createProject, deleteProject } from '../api';
 import ProjectCard from './ProjectCard';
 import NewProjectModal from './NewProjectModal';
+
+function getLocalPrice() {
+  const locale = navigator.language;
+  if (locale.startsWith('vi')) return '299.000 ₫/tháng';
+  if (locale.startsWith('ph') || locale === 'en-PH') return '₱680/month';
+  return '$12/month';
+}
 
 export default function HomePage() {
   const [projects, setProjects] = useState([]);
@@ -11,6 +18,16 @@ export default function HomePage() {
   const [showModal, setShowModal] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const navigate = useNavigate();
+
+  const handleDelete = async (id) => {
+    if (!window.confirm('delete this project? this can\'t be undone')) return;
+    try {
+      await deleteProject(id);
+      setProjects(prev => prev.filter(p => p.id !== id));
+    } catch (err) {
+      console.error('[delete project error]', err);
+    }
+  };
 
   useEffect(() => {
     fetchProjects()
@@ -74,6 +91,7 @@ export default function HomePage() {
                 key={p.id}
                 project={p}
                 onClick={() => navigate(`/project/${p.id}`)}
+                onDelete={(e) => { e.stopPropagation(); handleDelete(p.id); }}
               />
             ))}
           </div>
@@ -129,8 +147,8 @@ export default function HomePage() {
               <div className="bg-[#141420] border border-amber-400/30 rounded-xl p-6 relative overflow-hidden">
                 <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-amber-400 to-transparent" />
                 <div className="text-amber-400 text-xs font-body uppercase tracking-widest mb-3">Pro</div>
-                <div className="font-heading text-4xl text-[#f0ece4] mb-1">$12</div>
-                <div className="text-white/30 text-xs font-body mb-6">per month</div>
+                <div className="font-heading text-4xl text-[#f0ece4] mb-1">{getLocalPrice().split('/')[0]}</div>
+                <div className="text-white/30 text-xs font-body mb-6">{'/' + getLocalPrice().split('/').slice(1).join('/')}</div>
                 <ul className="space-y-3 mb-6">
                   {['unlimited projects', 'full voice on everything', 'verova remembers you always', 'priority responses', 'all future pro features'].map(f => (
                     <li key={f} className="flex items-center gap-2 text-sm text-white/70 font-body">

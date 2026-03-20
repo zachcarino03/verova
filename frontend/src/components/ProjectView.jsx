@@ -22,7 +22,6 @@ export default function ProjectView() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState('chat');
   const [isSpeaking, setIsSpeaking] = useState(false);
-  const [handsFreeMode, setHandsFreeMode] = useState(false);
   const [hasDocument, setHasDocument] = useState(false);
   const [voiceDocInstruction, setVoiceDocInstruction] = useState(null);
   const [transcribeMode, setTranscribeMode] = useState(false);
@@ -38,7 +37,7 @@ export default function ProjectView() {
   const touchStartXRef = useRef(null);
   const touchStartYRef = useRef(null);
 
-  const { speak, stopSpeaking, speed, setSpeed, supported } = useVoice({
+  const { speak, stopSpeaking, speed, setSpeed } = useVoice({
     onSpeakStart: () => setIsSpeaking(true),
     onSpeakEnd: () => setIsSpeaking(false),
   });
@@ -155,7 +154,17 @@ export default function ProjectView() {
   };
 
   return (
-    <div className="w-screen overflow-hidden bg-[#0a0a0f] flex flex-col font-body" style={{ height: '100dvh' }}>
+    <div
+      className="w-screen overflow-hidden bg-[#0a0a0f] flex flex-col font-body"
+      style={{ height: '100dvh' }}
+      onClick={() => {
+        if (!window._audioUnlocked) {
+          const audio = new Audio();
+          audio.play().catch(() => {});
+          window._audioUnlocked = true;
+        }
+      }}
+    >
 
       {/* ── Mobile header ─────────────────────────────────────────── */}
       <div className="md:hidden flex items-center justify-between px-4 py-3 border-b border-white/[0.06] shrink-0">
@@ -214,7 +223,7 @@ export default function ProjectView() {
           style={{ width: isMobile ? '50%' : `${leftWidth}%` }}
         >
           {/* Desktop header */}
-          <div className="hidden md:flex items-center justify-between px-4 py-2 shrink-0">
+          <div className="hidden md:flex items-center px-4 py-2 shrink-0">
             <button
               onClick={() => navigate('/')}
               className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-body text-white/25 hover:text-white/55 hover:bg-white/[0.05] transition-all duration-200"
@@ -224,24 +233,6 @@ export default function ProjectView() {
               </svg>
               projects
             </button>
-            <div className="flex items-center gap-1">
-              <button
-                onClick={() => setSidebarOpen(v => !v)}
-                className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-body text-white/25 hover:text-white/50 hover:bg-white/[0.05] transition-all duration-200"
-              >
-                <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
-                  <circle cx="7" cy="4.5" r="2.5" stroke="currentColor" strokeWidth="1.3" />
-                  <path d="M1.5 12c0-2.485 2.462-4.5 5.5-4.5s5.5 2.015 5.5 4.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-                </svg>
-                profile
-              </button>
-              <button
-                onClick={handleReset}
-                className="px-3 py-1 rounded-full text-xs font-body text-white/15 hover:text-white/40 hover:bg-white/[0.04] transition-all duration-200"
-              >
-                reset
-              </button>
-            </div>
           </div>
 
           <Chat
@@ -254,8 +245,6 @@ export default function ProjectView() {
             onAIResponse={handleAIResponse}
             stopSpeaking={stopSpeaking}
             isSpeaking={isSpeaking}
-            handsFreeMode={handsFreeMode}
-            onToggleHandsFree={() => setHandsFreeMode(v => !v)}
             hasDocument={hasDocument}
             transcribeMode={transcribeMode}
             onVoiceDocInstruction={(text) => setVoiceDocInstruction({ text, ts: Date.now() })}
@@ -264,6 +253,8 @@ export default function ProjectView() {
             onToggleMute={() => { setIsMuted(v => !v); if (!isMuted) stopSpeaking(); }}
             voiceSpeed={speed}
             onSpeedChange={setSpeed}
+            onProfile={() => setSidebarOpen(v => !v)}
+            onReset={handleReset}
           />
         </div>
 
@@ -356,24 +347,6 @@ export default function ProjectView() {
                 {isMuted ? 'muted' : 'on'}
               </button>
             </div>
-
-            {/* Hands-free */}
-            {supported.stt && (
-              <div className="flex items-center justify-between py-4 border-t border-white/[0.04]">
-                <span className="text-sm text-white/50 font-body">hands-free</span>
-                <button
-                  onClick={() => setHandsFreeMode(v => !v)}
-                  className={[
-                    'px-5 py-2 rounded-full text-sm font-body transition-all',
-                    handsFreeMode
-                      ? 'bg-amber-400/15 border border-amber-400/40 text-amber-400'
-                      : 'bg-white/[0.06] text-white/40',
-                  ].join(' ')}
-                >
-                  {handsFreeMode ? 'on' : 'off'}
-                </button>
-              </div>
-            )}
 
             <button
               onClick={() => setMobileSettingsOpen(false)}

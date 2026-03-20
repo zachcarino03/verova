@@ -143,12 +143,13 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
   const audioUrlRef = useRef(null);
   const speakAbortRef = useRef(null);
   const speedRef = useRef(1.0);
-  const [speed, setSpeedState] = useState(1.0);
+  const [speedDisplay, setSpeedDisplay] = useState(1.0);
+  const iosUnlockedRef = useRef(false);
 
   const setSpeed = useCallback((newSpeed) => {
     const clamped = Math.min(2.0, Math.max(0.5, newSpeed));
     speedRef.current = clamped;
-    setSpeedState(clamped);
+    setSpeedDisplay(clamped);
     if (audioRef.current) audioRef.current.playbackRate = clamped;
   }, []);
 
@@ -172,6 +173,14 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
 
   const speak = useCallback(async (text) => {
     if (!text?.trim()) return;
+
+    // iOS requires a user-gesture-unlocked audio context before playing
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    if (isIOS && !iosUnlockedRef.current) {
+      const silent = new Audio();
+      silent.play().catch(() => {});
+      iosUnlockedRef.current = true;
+    }
 
     // Cancel any in-progress speech
     speakAbortRef.current?.abort();
@@ -236,7 +245,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
     stopListening,
     speak,
     stopSpeaking,
-    speed,
+    speed: speedDisplay,
     setSpeed,
     supported: { stt: sttSupported, tts: true },
   };
