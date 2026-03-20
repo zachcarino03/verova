@@ -21,6 +21,13 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [transcript, setTranscript] = useState('');
 
+  // Keep callbacks in refs so speak/stopSpeaking are stable across renders
+  // even if the caller passes new inline arrow functions each render.
+  const onSpeakStartRef = useRef(onSpeakStart);
+  const onSpeakEndRef = useRef(onSpeakEnd);
+  useEffect(() => { onSpeakStartRef.current = onSpeakStart; }, [onSpeakStart]);
+  useEffect(() => { onSpeakEndRef.current = onSpeakEnd; }, [onSpeakEnd]);
+
   const wsRef = useRef(null);
   const mediaRecorderRef = useRef(null);
   const micStreamRef = useRef(null);
@@ -168,8 +175,8 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
     }
     revokeAudioUrl();
     setIsSpeaking(false);
-    onSpeakEnd?.();
-  }, [revokeAudioUrl, onSpeakEnd]);
+    onSpeakEndRef.current?.();
+  }, [revokeAudioUrl]); // stable — uses ref for callback
 
   const speak = useCallback(async (text) => {
     if (!text?.trim()) return;
@@ -191,7 +198,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
 
     try {
       setIsSpeaking(true);
-      onSpeakStart?.();
+      onSpeakStartRef.current?.();
 
       const token = await _getToken();
       const res = await fetch(`${BASE_URL}/api/speak`, {
@@ -211,7 +218,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
       }
 
       const blob = await res.blob();
-      if (controller.signal.aborted) { setIsSpeaking(false); onSpeakEnd?.(); return; }
+      if (controller.signal.aborted) { setIsSpeaking(false); onSpeakEndRef.current?.(); return; }
 
       const url = URL.createObjectURL(blob);
       audioUrlRef.current = url;
@@ -219,15 +226,15 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
       const audio = new Audio(url);
       audioRef.current = audio;
       audio.playbackRate = speedRef.current;
-      audio.onended = () => { revokeAudioUrl(); setIsSpeaking(false); onSpeakEnd?.(); };
-      audio.onerror = () => { revokeAudioUrl(); setIsSpeaking(false); onSpeakEnd?.(); };
-      audio.play().catch(() => { revokeAudioUrl(); setIsSpeaking(false); onSpeakEnd?.(); });
+      audio.onended = () => { revokeAudioUrl(); setIsSpeaking(false); onSpeakEndRef.current?.(); };
+      audio.onerror = () => { revokeAudioUrl(); setIsSpeaking(false); onSpeakEndRef.current?.(); };
+      audio.play().catch(() => { revokeAudioUrl(); setIsSpeaking(false); onSpeakEndRef.current?.(); });
     } catch (err) {
       if (err.name === 'AbortError') return;
       setIsSpeaking(false);
-      onSpeakEnd?.();
+      onSpeakEndRef.current?.();
     }
-  }, [stopSpeaking, revokeAudioUrl, onSpeakStart, onSpeakEnd]);
+  }, [stopSpeaking, revokeAudioUrl]); // stable — callbacks accessed via refs
 
   // Cleanup on unmount
   useEffect(() => {

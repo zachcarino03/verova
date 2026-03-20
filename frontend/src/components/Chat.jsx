@@ -237,7 +237,7 @@ export default function Chat({
           </div>
 
           {/* Divider */}
-          <div className="w-px h-4 bg-white/10" />
+          <span className="text-white/20 text-xs font-body select-none">|</span>
 
           {/* Group 2: actions */}
           <div className="flex items-center gap-1">
@@ -263,13 +263,16 @@ export default function Chat({
 
       {/* Usage progress bar — shown after first few messages */}
       {messages.length > 3 && (
-        <div className="px-6 py-1 shrink-0">
+        <div className="relative group px-6 py-1 shrink-0 cursor-default">
           <div className="w-full bg-white/[0.04] rounded-full h-0.5">
             <div
               className="h-0.5 bg-amber-400/40 rounded-full transition-all duration-500"
               style={{ width: `${Math.min(100, (messages.length / FREE_MSG_LIMIT) * 100)}%` }}
             />
           </div>
+          <span className="absolute left-1/2 -translate-x-1/2 top-4 text-[10px] text-white/30 font-body whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
+            {Math.round(Math.min(100, (messages.length / FREE_MSG_LIMIT) * 100))}% of free limit used
+          </span>
         </div>
       )}
 
