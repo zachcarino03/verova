@@ -7,7 +7,6 @@ import { sendMessageStream, initChat } from '../api';
 const _initializedProjects = new Set();
 import { useVoice } from '../hooks/useVoice';
 
-const FREE_MSG_LIMIT = 30;
 
 export default function Chat({
   messages,
@@ -261,20 +260,6 @@ export default function Chat({
         </div>
       </div>
 
-      {/* Usage progress bar — shown after first few messages */}
-      {messages.length > 3 && (
-        <div className="relative group px-6 py-1 shrink-0 cursor-default">
-          <div className="w-full bg-white/[0.04] rounded-full h-0.5">
-            <div
-              className="h-0.5 bg-amber-400/40 rounded-full transition-all duration-500"
-              style={{ width: `${Math.min(100, (messages.length / FREE_MSG_LIMIT) * 100)}%` }}
-            />
-          </div>
-          <span className="absolute left-1/2 -translate-x-1/2 top-4 text-[10px] text-white/30 font-body whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
-            {Math.round(Math.min(100, (messages.length / FREE_MSG_LIMIT) * 100))}% of free limit used
-          </span>
-        </div>
-      )}
 
       {/* Messages */}
       <div id="tour-chat" className="flex-1 overflow-y-auto py-4 scrollbar-hide">
