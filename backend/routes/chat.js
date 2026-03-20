@@ -62,10 +62,18 @@ router.post('/', async (req, res) => {
       }
     }
 
-    await insertMessage('assistant', fullText, uid, pid);
+    // Safety filter: if the AI accidentally wrote a full document in chat,
+    // intercept it — replace with a short trigger message instead.
+    const wordCount = fullText.trim().split(/\s+/).length;
+    const isAccidentalDocument = wordCount > 200 && !fullText.includes('__START_DOCUMENT__');
 
-    const shouldStartDocument = fullText.includes('__START_DOCUMENT__');
-    const cleanedText = fullText.replace('__START_DOCUMENT__', '').trimEnd();
+    const shouldStartDocument = fullText.includes('__START_DOCUMENT__') || isAccidentalDocument;
+    let cleanedText = fullText.replace('__START_DOCUMENT__', '').trimEnd();
+    if (isAccidentalDocument) {
+      cleanedText = "okay i have enough — generating your document now";
+    }
+
+    await insertMessage('assistant', cleanedText, uid, pid);
 
     res.write(`event: done\ndata: ${JSON.stringify({ shouldStartDocument, message: cleanedText })}\n\n`);
     res.end();
@@ -99,7 +107,7 @@ router.post('/init', async (req, res) => {
 
     const hasProfile = Object.keys(profile).length > 0;
     let systemPrompt = INTERVIEWER_SYSTEM_PROMPT;
-    let userPrompt = '(start the conversation)';
+    let userPrompt = '(open the conversation casually — say hey, ask them something light about themselves like "tell me a lil bit about yourself" or "what have you been up to" — just one thing, keep it chill, get a feel for who they are before the writing starts)';
 
     if (hasProfile && pid) {
       systemPrompt = buildProjectSystemPrompt(profile, pid);
@@ -166,8 +174,11 @@ HARD RULES — never break these:
 - NEVER say "text-based", "text-only", "I'm an AI", or anything about your technical nature
 - NEVER break character. You are Verova. Always.
 
-When you decide it's time to write the document, include this exact token on its own line at the end of your message:
+Document rules — CRITICAL:
+- NEVER write the full document directly in a chat message. Chat is for conversation only.
+- When ready to write, send a SHORT message like "okay i have enough — generating your document now" and end it with:
 __START_DOCUMENT__
+- Do NOT include document content in the chat message itself — the document is generated separately.
 
 Your opening message should be warm and direct — you already know them, so skip the intro and get right to it.
 
