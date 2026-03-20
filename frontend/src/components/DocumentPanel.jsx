@@ -67,6 +67,22 @@ export default function DocumentPanel({
   const [critique, setCritique] = useState(null);
   const [critiqueLoading, setCritiqueLoading] = useState(false);
   const [critiqueOpen, setCritiqueOpen] = useState(true);
+  const [critiqueDocSnapshot, setCritiqueDocSnapshot] = useState(''); // doc when critique was last generated
+  const [copied, setCopied] = useState(false);
+
+  // Load persisted critique from localStorage on mount
+  useEffect(() => {
+    if (!projectId) return;
+    try {
+      const saved = localStorage.getItem(`critique_${projectId}`);
+      if (saved) {
+        const { critique: c, snapshot } = JSON.parse(saved);
+        setCritique(c);
+        setCritiqueDocSnapshot(snapshot);
+        setCritiqueOpen(true);
+      }
+    } catch {}
+  }, [projectId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const bottomRef = useRef(null);
   const savedTimerRef = useRef(null);
@@ -125,12 +141,16 @@ export default function DocumentPanel({
     try {
       const result = await critiqueDocument(text, documentType);
       setCritique(result);
+      setCritiqueDocSnapshot(text);
+      if (projectId) {
+        localStorage.setItem(`critique_${projectId}`, JSON.stringify({ critique: result, snapshot: text }));
+      }
     } catch (err) {
       console.error('[critique error]', err);
     } finally {
       setCritiqueLoading(false);
     }
-  }, [documentType]);
+  }, [documentType, projectId]);
 
   const startGeneration = useCallback(async () => {
     if (isStreaming) return;
@@ -249,6 +269,8 @@ export default function DocumentPanel({
   const handleCopy = () => {
     if (!document) return;
     navigator.clipboard.writeText(document);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   const handleDownloadDocx = async () => {
@@ -362,12 +384,19 @@ export default function DocumentPanel({
               >
                 refine
               </button>
-              <button
-                onClick={handleCopy}
-                className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
-              >
-                copy
-              </button>
+              <div className="relative">
+                <button
+                  onClick={handleCopy}
+                  className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
+                >
+                  {copied ? 'copied!' : 'copy'}
+                </button>
+                {copied && (
+                  <span className="absolute -bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] font-body text-white/40 bg-[#1a1a2e] px-2 py-1 rounded-lg pointer-events-none animate-fade-in">
+                    copied to clipboard
+                  </span>
+                )}
+              </div>
               <button
                 onClick={handleDownloadDocx}
                 className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
@@ -507,18 +536,32 @@ export default function DocumentPanel({
             {/* Verova's take — critique section */}
             {(critique || critiqueLoading) && !isStreaming && (
               <div className="mt-10 border-l-2 border-amber-400/30 pl-5">
-                <button
-                  onClick={() => setCritiqueOpen(v => !v)}
-                  className="flex items-center gap-2 text-amber-400/60 text-[10px] font-body uppercase tracking-widest hover:text-amber-400 transition-colors"
-                >
-                  verova's take
-                  <svg
-                    width="10" height="10" viewBox="0 0 10 10" fill="none"
-                    className={`transition-transform duration-200 ${critiqueOpen ? 'rotate-180' : ''}`}
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setCritiqueOpen(v => !v)}
+                    className="flex items-center gap-2 text-amber-400/60 text-[10px] font-body uppercase tracking-widest hover:text-amber-400 transition-colors"
                   >
-                    <path d="M2 3.5l3 3 3-3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </button>
+                    verova's take
+                    <svg
+                      width="10" height="10" viewBox="0 0 10 10" fill="none"
+                      className={`transition-transform duration-200 ${critiqueOpen ? 'rotate-180' : ''}`}
+                    >
+                      <path d="M2 3.5l3 3 3-3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </button>
+                  {critique && document && document.trim() !== critiqueDocSnapshot.trim() && (
+                    <button
+                      onClick={() => fetchCritique(document)}
+                      title="document changed — refresh verova's take"
+                      className="text-amber-400/40 hover:text-amber-400 transition-colors"
+                    >
+                      <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+                        <path d="M9.5 5.5A4 4 0 1 1 5.5 1.5a4 4 0 0 1 3.2 1.6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+                        <path d="M7 1l2 2-2 2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+                      </svg>
+                    </button>
+                  )}
+                </div>
 
                 {critiqueOpen && (
                   <div className="mt-4">
