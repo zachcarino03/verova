@@ -1,6 +1,18 @@
 import { SignIn } from '@clerk/clerk-react';
 
 export default function SignInPage() {
+  const isInAppBrowser = /Instagram|FBAN|FBAV/i.test(navigator.userAgent);
+
+  if (isInAppBrowser) {
+    return (
+      <div className="h-screen bg-[#0a0a0f] flex flex-col items-center justify-center text-center p-8">
+        <h1 className="font-heading text-3xl text-[#f0ece4] mb-4">open in safari</h1>
+        <p className="text-white/40 font-body text-sm mb-6">verova doesn't work in Instagram's browser. tap the three dots and choose "open in safari" or "open in browser"</p>
+        <div className="text-amber-400 text-xs font-body">verova.co</div>
+      </div>
+    );
+  }
+
   return (
     <div className="h-screen w-screen bg-[#0a0a0f] flex flex-col items-center justify-center font-body">
       <div className="mb-8 text-center">
