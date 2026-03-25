@@ -331,119 +331,141 @@ export default function Chat({
 
       {/* Input */}
       <div className="px-4 pb-5 pt-2 shrink-0 border-t border-white/[0.06]">
-        <div
-          className={[
-            'flex items-end gap-2 px-4 py-3 rounded-2xl',
-            'bg-[#141420] border transition-colors duration-200',
-            isListening
-              ? 'border-amber-400/60 shadow-[0_0_20px_rgba(245,166,35,0.12)]'
-              : disabled
-                ? 'border-white/[0.04] opacity-60'
-                : 'border-white/[0.08] focus-within:border-amber-400/40',
-          ].join(' ')}
-        >
-          {/* Mic button */}
-          {supported.stt && (
-            <Tooltip text={isListening ? 'tap to stop' : 'tap to speak'} position="top">
+
+        {voiceMode ? (
+          /* ── Voice conversation UI (replaces text input) ── */
+          <div className="flex flex-col items-center py-3 gap-2 animate-fade-in">
+            {/* Orb */}
             <button
-              id="tour-mic"
-              onClick={handleMicClick}
-              disabled={(disabled && !isListening) || (isSpeaking && !isListening)}
-              aria-label={isListening ? 'Stop listening' : 'Start voice input'}
+              onClick={() => isSpeaking && stopSpeaking()}
               className={[
-                'shrink-0 w-7 h-7 rounded-full flex items-center justify-center',
-                'transition-all duration-200',
-                isListening
-                  ? 'bg-amber-400 text-[#0a0a0f] animate-pulse-mic'
-                  : disabled
-                    ? 'text-white/15 cursor-not-allowed'
-                    : 'text-white/30 hover:text-amber-400/80 hover:bg-white/[0.05]',
+                'w-16 h-16 rounded-full transition-all duration-500 focus:outline-none flex items-center justify-center',
+                isSpeaking
+                  ? 'bg-amber-400 animate-orb-speak cursor-pointer'
+                  : isTyping
+                    ? 'bg-white/[0.06] cursor-default'
+                    : 'bg-amber-400/75 animate-orb-listen cursor-default',
               ].join(' ')}
+              aria-label={isSpeaking ? 'tap to interrupt' : undefined}
             >
-              {isListening ? (
-                <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
-                  <rect x="1.5" y="1.5" width="8" height="8" rx="1.5" fill="currentColor" />
-                </svg>
+              {isSpeaking ? (
+                <span className="flex gap-[3px] items-end h-5">
+                  {[
+                    { delay: '0ms', h: '40%' }, { delay: '120ms', h: '100%' },
+                    { delay: '60ms', h: '65%' }, { delay: '200ms', h: '80%' },
+                    { delay: '150ms', h: '50%' },
+                  ].map(({ delay, h }, i) => (
+                    <span key={i} className="w-[3px] bg-[#0a0a0f] rounded-full animate-soundbar" style={{ animationDelay: delay, height: h }} />
+                  ))}
+                </span>
+              ) : isTyping ? (
+                <span className="w-2 h-2 rounded-full bg-white/30 animate-pulse" />
               ) : (
-                <svg width="11" height="13" viewBox="0 0 11 13" fill="none">
-                  <rect x="3.5" y="0.5" width="4" height="7" rx="2" stroke="currentColor" strokeWidth="1.3" />
-                  <path d="M1 6.5c0 2.485 2.015 4.5 4.5 4.5s4.5-2.015 4.5-4.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-                  <line x1="5.5" y1="11" x2="5.5" y2="12.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+                <svg width="18" height="22" viewBox="0 0 11 13" fill="none" className="text-[#0a0a0f]">
+                  <rect x="3.5" y="0.5" width="4" height="7" rx="2" stroke="currentColor" strokeWidth="1.3" fill="currentColor" fillOpacity="0.2"/>
+                  <path d="M1 6.5c0 2.485 2.015 4.5 4.5 4.5s4.5-2.015 4.5-4.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+                  <line x1="5.5" y1="11" x2="5.5" y2="12.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
                 </svg>
               )}
             </button>
-            </Tooltip>
-          )}
 
-          {/* Voice conversation mode button */}
-          {supported.stt && !isListening && (
-            <Tooltip text="start voice conversation" position="top">
-              <button
-                onClick={onEnterVoiceMode}
+            {/* State label */}
+            <p className="text-white/35 text-xs font-body">
+              {isSpeaking ? 'tap to interrupt' : isTyping ? 'thinking...' : 'listening...'}
+            </p>
+
+            {/* Live transcript */}
+            {transcript && !isSpeaking && (
+              <p className="text-amber-400/70 text-xs font-body text-center max-w-[240px] leading-relaxed line-clamp-2">
+                {transcript}
+              </p>
+            )}
+
+            {/* End conversation */}
+            <button
+              onClick={onExitVoiceMode}
+              className="mt-1 px-5 py-1.5 rounded-full border border-white/[0.10] text-white/25 text-xs font-body hover:border-white/25 hover:text-white/50 transition-all duration-200"
+            >
+              end conversation
+            </button>
+          </div>
+        ) : (
+          /* ── Normal text input ── */
+          <>
+            <div
+              className={[
+                'flex items-end gap-2 px-4 py-3 rounded-2xl',
+                'bg-[#141420] border transition-colors duration-200',
+                disabled
+                  ? 'border-white/[0.04] opacity-60'
+                  : 'border-white/[0.08] focus-within:border-amber-400/40',
+              ].join(' ')}
+            >
+              <textarea
+                ref={inputRef}
+                value={input}
+                onChange={e => setInput(e.target.value)}
+                onKeyDown={handleKeyDown}
                 disabled={disabled}
-                aria-label="Start voice conversation"
+                placeholder={
+                  isSpeaking ? 'verova is talking...' :
+                  isStreaming ? 'writing your document...' :
+                  'say something...'
+                }
+                rows={2}
+                className={[
+                  'flex-1 bg-transparent text-sm placeholder-white/20',
+                  'resize-none outline-none leading-relaxed font-body',
+                  'max-h-56 overflow-y-auto scrollbar-hide text-[#f0ece4]',
+                ].join(' ')}
+                style={{ fieldSizing: 'content' }}
+              />
+
+              <button
+                onClick={handleSend}
+                disabled={disabled || !input.trim()}
                 className={[
                   'shrink-0 w-7 h-7 rounded-full flex items-center justify-center',
                   'transition-all duration-200',
+                  disabled || !input.trim()
+                    ? 'bg-white/[0.05] text-white/20 cursor-not-allowed'
+                    : 'bg-amber-400 text-[#0a0a0f] hover:bg-amber-300 hover:shadow-[0_0_12px_rgba(245,166,35,0.4)]',
+                ].join(' ')}
+                aria-label="Send"
+              >
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                  <path d="M6 10V2M2 6l4-4 4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Voice conversation button — prominent row below input */}
+            {supported.stt && (
+              <button
+                id="tour-mic"
+                onClick={onEnterVoiceMode}
+                disabled={disabled}
+                className={[
+                  'mt-2 w-full flex items-center justify-center gap-2 py-2 rounded-xl',
+                  'border transition-all duration-200 font-body text-xs',
                   disabled
-                    ? 'text-white/10 cursor-not-allowed'
-                    : 'text-white/25 hover:text-amber-400/70 hover:bg-white/[0.05]',
+                    ? 'border-white/[0.04] text-white/15 cursor-not-allowed'
+                    : 'border-white/[0.06] text-white/30 hover:border-amber-400/30 hover:text-amber-400/70 hover:bg-amber-400/[0.04]',
                 ].join(' ')}
               >
-                {/* Two overlapping chat bubbles = conversation icon */}
-                <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
+                <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
                   <path d="M2 2h7a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5l-2 2V3a1 1 0 0 1 1-1z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/>
                   <path d="M11 5h1a1 1 0 0 1 1 1v3.5L11.5 11H8.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
                 </svg>
+                voice conversation
               </button>
-            </Tooltip>
-          )}
+            )}
 
-          <textarea
-            ref={inputRef}
-            value={input}
-            onChange={e => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            disabled={disabled}
-            placeholder={
-              isListening ? 'listening...' :
-              isSpeaking ? 'verova is talking...' :
-              isStreaming ? 'writing your document...' :
-              'say something...'
-            }
-            rows={2}
-            className={[
-              'flex-1 bg-transparent text-sm placeholder-white/20',
-              'resize-none outline-none leading-relaxed font-body',
-              'max-h-56 overflow-y-auto scrollbar-hide',
-              isListening ? 'text-amber-400/90' : 'text-[#f0ece4]',
-            ].join(' ')}
-            style={{ fieldSizing: 'content' }}
-          />
-
-          <button
-            onClick={handleSend}
-            disabled={disabled || !input.trim()}
-            className={[
-              'shrink-0 w-7 h-7 rounded-full flex items-center justify-center',
-              'transition-all duration-200',
-              disabled || !input.trim()
-                ? 'bg-white/[0.05] text-white/20 cursor-not-allowed'
-                : 'bg-amber-400 text-[#0a0a0f] hover:bg-amber-300 hover:shadow-[0_0_12px_rgba(245,166,35,0.4)]',
-            ].join(' ')}
-            aria-label="Send"
-          >
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-              <path d="M6 10V2M2 6l4-4 4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
-        </div>
-
-        <p className="text-center text-white/15 text-[10px] mt-2 font-body">
-          {supported.stt
-            ? 'tap mic · enter to send · shift+enter for new line'
-            : 'enter to send · shift+enter for new line'}
-        </p>
+            <p className="text-center text-white/15 text-[10px] mt-2 font-body">
+              enter to send · shift+enter for new line
+            </p>
+          </>
+        )}
       </div>
     </div>
   );

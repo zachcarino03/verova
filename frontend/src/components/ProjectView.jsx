@@ -4,7 +4,6 @@ import Chat from './Chat';
 import DocumentPanel from './DocumentPanel';
 import ProfileSidebar from './ProfileSidebar';
 import ProjectTour from './ProjectTour';
-import VoiceConversationOverlay from './VoiceConversationOverlay';
 import { fetchConversation, fetchProfile, fetchProject, resetChat } from '../api';
 import { useVoice } from '../hooks/useVoice';
 
@@ -29,9 +28,6 @@ export default function ProjectView() {
   const [transcribeMode, setTranscribeMode] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [voiceMode, setVoiceMode] = useState(false);
-  const [voiceTranscript, setVoiceTranscript] = useState('');
-  const [lastAIMessage, setLastAIMessage] = useState('');
-  const [isListeningVoice, setIsListeningVoice] = useState(false);
   const voiceModeRef = useRef(false);
   const autoListenRef = useRef(null);
   const [leftWidth, setLeftWidth] = useState(45); // percent — desktop only
@@ -61,7 +57,6 @@ export default function ProjectView() {
   });
 
   const handleAIResponse = useCallback((text) => {
-    setLastAIMessage(text);
     if (!isMuted) speak(text);
   }, [speak, isMuted]);
 
@@ -304,8 +299,6 @@ export default function ProjectView() {
             onRegisterAutoListen={(fn) => { autoListenRef.current = fn; }}
             onEnterVoiceMode={handleEnterVoiceMode}
             onExitVoiceMode={handleExitVoiceMode}
-            onVoiceTranscript={setVoiceTranscript}
-            onListeningChange={setIsListeningVoice}
           />
         </div>
 
@@ -423,18 +416,6 @@ export default function ProjectView() {
         <ProjectTour phase="document" onComplete={() => setShowDocTour(false)} />
       )}
 
-      {/* Voice conversation overlay */}
-      {voiceMode && (
-        <VoiceConversationOverlay
-          isSpeaking={isSpeaking}
-          isListening={isListeningVoice}
-          isAITyping={isAITyping}
-          transcript={voiceTranscript}
-          lastAIMessage={lastAIMessage}
-          stopSpeaking={stopSpeaking}
-          onEnd={handleExitVoiceMode}
-        />
-      )}
     </div>
   );
 }
