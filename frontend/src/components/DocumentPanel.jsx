@@ -4,8 +4,10 @@ import { useVoice } from '../hooks/useVoice';
 import { Document, Packer, Paragraph, TextRun } from 'docx';
 import { saveAs } from 'file-saver';
 import Tooltip from './Tooltip';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import { useEditor, EditorContent } from '@tiptap/react';
+import StarterKit from '@tiptap/starter-kit';
+import TextAlign from '@tiptap/extension-text-align';
+import { marked } from 'marked';
 
 const DOC_TYPES = ['essay', 'cover letter', 'resume', 'bio'];
 
@@ -76,9 +78,26 @@ export default function DocumentPanel({
   const [showHistory, setShowHistory] = useState(false);
 
   // Formatting toolbar state
-  const [editMode, setEditMode] = useState(false);   // false = rendered markdown view
   const [fontSize, setFontSize] = useState(15);
-  const [textAlign, setTextAlign] = useState('left');
+
+  // Tiptap WYSIWYG editor
+  const editor = useEditor({
+    extensions: [
+      StarterKit,
+      TextAlign.configure({ types: ['heading', 'paragraph'] }),
+    ],
+    editable: true,
+    editorProps: {
+      attributes: {
+        class: 'tiptap-doc outline-none min-h-[60vh] w-full',
+        spellcheck: 'false',
+      },
+    },
+    onUpdate({ editor }) {
+      if (loadingEditorRef.current) return; // don't echo back programmatic loads
+      setDocument(editor.getText());
+    },
+  });
 
   // Load persisted critique from localStorage on mount
   useEffect(() => {
@@ -115,12 +134,29 @@ export default function DocumentPanel({
 
   const bottomRef = useRef(null);
   const textareaRef = useRef(null);
+  const loadingEditorRef = useRef(false); // guard against onUpdate echo during programmatic loads
   const savedTimerRef = useRef(null);
   const autoSaveTimerRef = useRef(null);
   const abortRef = useRef(null);
   const prevDocRef = useRef('');
   const newDocRef = useRef('');
   const generatedDocRef = useRef('');
+
+  // Load document into Tiptap when streaming finishes or externally set (version restore)
+  const loadIntoEditor = useCallback((text) => {
+    if (!editor || !text?.trim()) return;
+    loadingEditorRef.current = true;
+    const html = marked.parse(text);
+    editor.commands.setContent(html, false);
+    loadingEditorRef.current = false;
+  }, [editor]);
+
+  // After streaming ends, load the generated markdown into the WYSIWYG editor
+  useEffect(() => {
+    if (!isStreaming && document && editor) {
+      loadIntoEditor(document);
+    }
+  }, [isStreaming]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Separate useVoice instance for transcribe mode
   const { isListening: isTranscribing, startListening: startTranscribeSTT, stopListening: stopTranscribeSTT } = useVoice();
@@ -185,7 +221,6 @@ export default function DocumentPanel({
   const startGeneration = useCallback(async () => {
     if (isStreaming) return;
     setDiffView(null);
-    setEditMode(false);
     setDocument('');
     setCritique(null);
     generatedDocRef.current = '';
@@ -298,41 +333,6 @@ export default function DocumentPanel({
     setUpdateInput('');
     await handleUpdateWithText(instruction);
   }, [updateInput, handleUpdateWithText]);
-
-  // ── Toolbar formatting helpers ──────────────────────────────────────────────
-  // Wrap selected text in the textarea with a markdown marker (e.g. **bold**)
-  const applyInline = useCallback((marker) => {
-    if (!editMode) { setEditMode(true); return; }
-    const ta = textareaRef.current;
-    if (!ta) return;
-    const start = ta.selectionStart;
-    const end   = ta.selectionEnd;
-    const sel   = document.slice(start, end) || 'text';
-    const next  = document.slice(0, start) + marker + sel + marker + document.slice(end);
-    setDocument(next);
-    setTimeout(() => {
-      ta.focus();
-      ta.setSelectionRange(start + marker.length, start + marker.length + sel.length);
-    }, 0);
-  }, [editMode, document]);
-
-  // Prepend a block marker to the current line (e.g. ## for headings)
-  const applyBlock = useCallback((prefix) => {
-    if (!editMode) { setEditMode(true); return; }
-    const ta = textareaRef.current;
-    if (!ta) return;
-    const pos       = ta.selectionStart;
-    const lineStart = document.lastIndexOf('\n', pos - 1) + 1;
-    // Remove any existing heading/blockquote prefix first
-    const stripped  = document.slice(lineStart).replace(/^(#{1,3} |> |- )/, '');
-    const next      = document.slice(0, lineStart) + prefix + stripped;
-    // Replace only the current line (everything after lineStart)
-    const lineEnd   = document.indexOf('\n', pos);
-    const full      = document.slice(0, lineStart) + prefix + stripped +
-                      (lineEnd === -1 ? '' : document.slice(lineEnd));
-    setDocument(full);
-    setTimeout(() => { ta.focus(); ta.setSelectionRange(lineStart + prefix.length, lineStart + prefix.length); }, 0);
-  }, [editMode, document]);
 
   const handleCopy = () => {
     if (!document) return;
@@ -565,51 +565,91 @@ export default function DocumentPanel({
         <div className="px-5 py-2 border-b border-white/[0.04] shrink-0 flex items-center gap-0.5 bg-[#0a0a0f]/60 overflow-x-auto scrollbar-hide animate-fade-in">
 
           {/* Bold */}
-          <Tooltip text={editMode ? 'bold' : 'switch to edit to format'} position="bottom">
+          <Tooltip text="bold" position="bottom">
             <button
-              onClick={() => applyInline('**')}
-              className="w-7 h-7 rounded flex items-center justify-center text-xs font-bold text-white/40 hover:text-white/80 hover:bg-white/[0.06] transition-all"
+              onClick={() => editor?.chain().focus().toggleBold().run()}
+              className={['w-7 h-7 rounded flex items-center justify-center text-xs font-bold transition-all',
+                editor?.isActive('bold') ? 'bg-amber-400/15 text-amber-400' : 'text-white/40 hover:text-white/80 hover:bg-white/[0.06]'
+              ].join(' ')}
             >B</button>
           </Tooltip>
 
           {/* Italic */}
-          <Tooltip text={editMode ? 'italic' : 'switch to edit to format'} position="bottom">
+          <Tooltip text="italic" position="bottom">
             <button
-              onClick={() => applyInline('*')}
-              className="w-7 h-7 rounded flex items-center justify-center text-xs italic text-white/40 hover:text-white/80 hover:bg-white/[0.06] transition-all"
+              onClick={() => editor?.chain().focus().toggleItalic().run()}
+              className={['w-7 h-7 rounded flex items-center justify-center text-xs italic transition-all',
+                editor?.isActive('italic') ? 'bg-amber-400/15 text-amber-400' : 'text-white/40 hover:text-white/80 hover:bg-white/[0.06]'
+              ].join(' ')}
             >I</button>
+          </Tooltip>
+
+          {/* Strikethrough */}
+          <Tooltip text="strikethrough" position="bottom">
+            <button
+              onClick={() => editor?.chain().focus().toggleStrike().run()}
+              className={['w-7 h-7 rounded flex items-center justify-center text-xs line-through transition-all',
+                editor?.isActive('strike') ? 'bg-amber-400/15 text-amber-400' : 'text-white/40 hover:text-white/80 hover:bg-white/[0.06]'
+              ].join(' ')}
+            >S</button>
           </Tooltip>
 
           <span className="w-px h-4 bg-white/[0.08] mx-1.5 shrink-0" />
 
           {/* Headings */}
-          {['H1','H2','H3'].map((h, i) => (
-            <Tooltip key={h} text={`heading ${i + 1}`} position="bottom">
+          {[1, 2, 3].map((level) => (
+            <Tooltip key={level} text={`heading ${level}`} position="bottom">
               <button
-                onClick={() => applyBlock('#'.repeat(i + 1) + ' ')}
-                className="w-7 h-7 rounded flex items-center justify-center text-[10px] font-semibold text-white/40 hover:text-white/80 hover:bg-white/[0.06] transition-all"
-              >{h}</button>
+                onClick={() => editor?.chain().focus().toggleHeading({ level }).run()}
+                className={['w-7 h-7 rounded flex items-center justify-center text-[10px] font-semibold transition-all',
+                  editor?.isActive('heading', { level }) ? 'bg-amber-400/15 text-amber-400' : 'text-white/40 hover:text-white/80 hover:bg-white/[0.06]'
+                ].join(' ')}
+              >H{level}</button>
             </Tooltip>
           ))}
 
           <span className="w-px h-4 bg-white/[0.08] mx-1.5 shrink-0" />
 
+          {/* Lists */}
+          <Tooltip text="bullet list" position="bottom">
+            <button
+              onClick={() => editor?.chain().focus().toggleBulletList().run()}
+              className={['w-7 h-7 rounded flex items-center justify-center transition-all',
+                editor?.isActive('bulletList') ? 'bg-amber-400/15 text-amber-400' : 'text-white/40 hover:text-white/80 hover:bg-white/[0.06]'
+              ].join(' ')}
+            >
+              <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><circle cx="2" cy="4" r="1.2" fill="currentColor"/><circle cx="2" cy="8" r="1.2" fill="currentColor"/><circle cx="2" cy="12" r="1.2" fill="currentColor"/><path d="M5 4h7M5 8h7M5 12h7" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
+            </button>
+          </Tooltip>
+          <Tooltip text="numbered list" position="bottom">
+            <button
+              onClick={() => editor?.chain().focus().toggleOrderedList().run()}
+              className={['w-7 h-7 rounded flex items-center justify-center transition-all',
+                editor?.isActive('orderedList') ? 'bg-amber-400/15 text-amber-400' : 'text-white/40 hover:text-white/80 hover:bg-white/[0.06]'
+              ].join(' ')}
+            >
+              <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><text x="0.5" y="5.5" fontSize="4.5" fill="currentColor" fontFamily="sans-serif">1.</text><text x="0.5" y="9.5" fontSize="4.5" fill="currentColor" fontFamily="sans-serif">2.</text><text x="0" y="13.5" fontSize="4.5" fill="currentColor" fontFamily="sans-serif">3.</text><path d="M6 4h6M6 8h6M6 12h6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
+            </button>
+          </Tooltip>
+
+          <span className="w-px h-4 bg-white/[0.08] mx-1.5 shrink-0" />
+
           {/* Alignment */}
           {[
-            { align: 'left',   icon: 'M3 5h10M3 8h7M3 11h10M3 14h7' },
-            { align: 'center', icon: 'M3 5h10M4.5 8h7M3 11h10M4.5 14h7' },
-            { align: 'right',  icon: 'M3 5h10M6 8h7M3 11h10M6 14h7' },
+            { align: 'left',    icon: 'M2 4h10M2 7h7M2 10h10M2 13h7' },
+            { align: 'center',  icon: 'M2 4h10M3.5 7h7M2 10h10M3.5 13h7' },
+            { align: 'right',   icon: 'M2 4h10M5 7h7M2 10h10M5 13h7' },
+            { align: 'justify', icon: 'M2 4h10M2 7h10M2 10h10M2 13h8' },
           ].map(({ align, icon }) => (
             <Tooltip key={align} text={`align ${align}`} position="bottom">
               <button
-                onClick={() => setTextAlign(align)}
-                className={[
-                  'w-7 h-7 rounded flex items-center justify-center transition-all',
-                  textAlign === align ? 'text-amber-400 bg-amber-400/10' : 'text-white/40 hover:text-white/80 hover:bg-white/[0.06]',
+                onClick={() => editor?.chain().focus().setTextAlign(align).run()}
+                className={['w-7 h-7 rounded flex items-center justify-center transition-all',
+                  editor?.isActive({ textAlign: align }) ? 'bg-amber-400/15 text-amber-400' : 'text-white/40 hover:text-white/80 hover:bg-white/[0.06]'
                 ].join(' ')}
               >
-                <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
-                  <path d={icon} stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+                <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
+                  <path d={icon} stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
                 </svg>
               </button>
             </Tooltip>
@@ -628,31 +668,6 @@ export default function DocumentPanel({
                 <option key={s} value={s}>{s}px</option>
               ))}
             </select>
-          </Tooltip>
-
-          {/* Edit / Preview toggle — pushed to far right */}
-          <Tooltip text={editMode ? 'switch to formatted preview' : 'switch to edit mode'} position="bottom">
-            <button
-              onClick={() => setEditMode(v => !v)}
-              className={[
-                'ml-auto flex items-center gap-1.5 px-2.5 py-1 rounded text-[10px] font-body transition-all',
-                editMode
-                  ? 'bg-amber-400/10 text-amber-400 border border-amber-400/20'
-                  : 'bg-white/[0.04] text-white/35 border border-white/[0.06] hover:text-white/60 hover:bg-white/[0.07]',
-              ].join(' ')}
-            >
-              {editMode ? (
-                <>
-                  <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M1 6s2-4 5-4 5 4 5 4-2 4-5 4-5-4-5-4z" stroke="currentColor" strokeWidth="1.2"/><circle cx="6" cy="6" r="1.5" fill="currentColor"/></svg>
-                  preview
-                </>
-              ) : (
-                <>
-                  <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2 9.5L9.5 2M7 2h2.5v2.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                  edit
-                </>
-              )}
-            </button>
           </Tooltip>
         </div>
       )}
@@ -677,6 +692,7 @@ export default function DocumentPanel({
                         <button
                           onClick={() => {
                             setDocument(v.content);
+                            loadIntoEditor(v.content);
                             setDiffView(null);
                             setShowHistory(false);
                           }}
@@ -744,10 +760,9 @@ export default function DocumentPanel({
 
             {/* Diff view — shown after AI edits, until user accepts/undoes */}
             {diffView && !isStreaming ? (
-              /* Diff view — shown after AI edits */
               <div
                 className="w-full font-body leading-[1.85] whitespace-pre-wrap select-text cursor-pointer"
-                style={{ fontSize: `${fontSize}px`, textAlign }}
+                style={{ fontSize: `${fontSize}px` }}
                 onClick={() => setDiffView(null)}
                 title="Click to accept changes"
               >
@@ -767,56 +782,21 @@ export default function DocumentPanel({
                 ))}
               </div>
 
-            ) : isStreaming || editMode ? (
-              /* Edit mode — plain textarea (also used while streaming) */
-              <textarea
-                ref={textareaRef}
-                value={document}
-                onChange={e => !isStreaming && setDocument(e.target.value)}
-                readOnly={isStreaming}
-                spellCheck={false}
-                className={[
-                  'w-full bg-transparent font-body text-[#f0ece4]/90',
-                  'leading-[1.85] resize-none outline-none scrollbar-hide',
-                  isStreaming ? 'cursor-default select-none' : 'cursor-text',
-                ].join(' ')}
-                style={{ minHeight: '60vh', fieldSizing: 'content', fontSize: `${fontSize}px`, textAlign }}
-              />
+            ) : isStreaming ? (
+              /* Streaming — plain text with blink cursor */
+              <div
+                className="w-full font-body text-[#f0ece4]/85 leading-[1.85] whitespace-pre-wrap"
+                style={{ fontSize: `${fontSize}px`, minHeight: '60vh' }}
+              >
+                {document}
+                <span className="inline-block w-[2px] h-[1.1em] bg-amber-400 ml-[1px] align-middle animate-blink" />
+              </div>
 
             ) : (
-              /* Preview mode — rendered markdown, like ChatGPT output */
-              <div
-                className="w-full cursor-text"
-                style={{ fontSize: `${fontSize}px`, textAlign }}
-                onClick={() => setEditMode(true)}
-              >
-                <ReactMarkdown
-                  remarkPlugins={[remarkGfm]}
-                  components={{
-                    h1: ({node, ...p}) => <h1 className="font-heading text-[1.75em] font-bold text-[#f0ece4] mb-4 mt-8 leading-tight" {...p} />,
-                    h2: ({node, ...p}) => <h2 className="font-heading text-[1.35em] font-semibold text-[#f0ece4] mb-3 mt-6 leading-snug" {...p} />,
-                    h3: ({node, ...p}) => <h3 className="font-heading text-[1.1em] font-semibold text-[#f0ece4]/90 mb-2 mt-5 leading-snug" {...p} />,
-                    p: ({node, ...p}) => <p className="text-[#f0ece4]/85 leading-[1.85] mb-4" {...p} />,
-                    strong: ({node, ...p}) => <strong className="font-semibold text-[#f0ece4]" {...p} />,
-                    em: ({node, ...p}) => <em className="italic text-[#f0ece4]/85" {...p} />,
-                    ul: ({node, ...p}) => <ul className="list-disc list-outside pl-5 mb-4 space-y-1 text-[#f0ece4]/85" {...p} />,
-                    ol: ({node, ...p}) => <ol className="list-decimal list-outside pl-5 mb-4 space-y-1 text-[#f0ece4]/85" {...p} />,
-                    li: ({node, ...p}) => <li className="leading-[1.75]" {...p} />,
-                    blockquote: ({node, ...p}) => <blockquote className="border-l-2 border-amber-400/40 pl-4 my-4 text-[#f0ece4]/55 italic" {...p} />,
-                    hr: ({node, ...p}) => <hr className="border-white/[0.08] my-8" {...p} />,
-                    a: ({node, ...p}) => <a className="text-amber-400/80 underline underline-offset-2 hover:text-amber-400" {...p} />,
-                    code: ({node, inline, ...p}) => inline
-                      ? <code className="bg-white/[0.07] text-amber-300/80 px-1 py-0.5 rounded text-[0.9em] font-mono" {...p} />
-                      : <code className="block bg-white/[0.05] text-[#f0ece4]/70 p-4 rounded-lg my-4 text-[0.85em] font-mono overflow-x-auto" {...p} />,
-                  }}
-                >
-                  {document}
-                </ReactMarkdown>
+              /* WYSIWYG Tiptap editor — always formatted, click to edit inline */
+              <div style={{ fontSize: `${fontSize}px` }}>
+                <EditorContent editor={editor} />
               </div>
-            )}
-
-            {isStreaming && (
-              <span className="inline-block w-[2px] h-[1.1em] bg-amber-400 ml-[1px] align-middle animate-blink" />
             )}
 
             {/* Verova's take — critique section */}
