@@ -48,6 +48,7 @@ export default function Chat({
   const hasInteractedRef = useRef(false);
   const committedTextRef = useRef(''); // text from completed utterances — accumulates across pauses
   const sentenceBufferRef = useRef(''); // accumulates tokens until a sentence boundary is detected
+  const isSpeakingRef = useRef(isSpeaking); // stable ref for use inside startListening closures
 
   const { isListening, transcript, startListening, stopListening, supported } = useVoice();
 
@@ -68,8 +69,11 @@ export default function Chat({
     if (!isListening) committedTextRef.current = '';
   }, [isListening]);
 
-  // Stop mic immediately when AI starts speaking — but NOT in voice mode
-  // (voice mode auto-restarts listening via onSpeakEnd in ProjectView)
+  // Keep isSpeakingRef in sync for use inside startListening closures
+  useEffect(() => { isSpeakingRef.current = isSpeaking; }, [isSpeaking]);
+
+  // Stop mic when AI starts speaking in text mode only
+  // In voice mode the mic stays open — echo cancellation handles the speaker audio
   useEffect(() => {
     if (isSpeaking && isListening && !voiceMode) {
       stopListening();
@@ -87,16 +91,20 @@ export default function Chat({
     if (voiceMode) onVoiceTranscript?.(transcript);
   }, [transcript, voiceMode]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Register auto-listen function with ProjectView for voice mode turn-taking
+  // Register auto-listen function with ProjectView for voice mode.
+  // Mic stays open for the entire conversation — echo cancellation filters
+  // verova's own voice. onSpeech fires the moment the user speaks, which
+  // interrupts verova if she's talking. onSilence sends without closing mic.
   useEffect(() => {
     onRegisterAutoListen?.(() => {
       startListening({
-        silenceMs: 1200,
+        silenceMs: 1500,
+        onSpeech: () => {
+          if (isSpeakingRef.current) stopSpeaking?.();
+        },
         onSilence: (text) => {
-          // Stop the mic immediately so startListening can be called again
-          // after verova finishes speaking (avoids the isListening guard)
-          stopListening();
           if (text?.trim()) sendRef.current?.(text.trim());
+          // mic intentionally left open — verova is about to respond
         },
       });
     });

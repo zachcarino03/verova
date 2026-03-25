@@ -51,8 +51,7 @@ export default function ProjectView() {
     onSpeakStart: () => setIsSpeaking(true),
     onSpeakEnd: () => {
       setIsSpeaking(false);
-      // In voice mode, auto-restart listening as soon as verova finishes speaking
-      if (voiceModeRef.current) autoListenRef.current?.();
+      // Mic stays open in voice mode — no restart needed
     },
   });
 

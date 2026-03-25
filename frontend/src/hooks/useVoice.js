@@ -62,16 +62,21 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
   }, []);
 
   const onCommitRef = useRef(null); // fires on every speech_final (regardless of silenceMs)
+  const onSpeechRef = useRef(null);  // fires on any detected speech (for interruption)
   const interimBufferRef = useRef('');
 
-  const startListening = useCallback(async ({ silenceMs = 400, onSilence, onCommit } = {}) => {
+  const startListening = useCallback(async ({ silenceMs = 400, onSilence, onCommit, onSpeech } = {}) => {
     if (!sttSupported || isListening) return;
 
     onSilenceRef.current = onSilence;
     onCommitRef.current = onCommit;
+    onSpeechRef.current = onSpeech;
 
     try {
-      const micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // echoCancellation filters out audio playing through speakers (e.g. verova's own voice)
+      const micStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true },
+      });
       micStreamRef.current = micStream;
 
       const params = new URLSearchParams({
@@ -115,6 +120,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
 
           const text = data.channel?.alternatives?.[0]?.transcript;
           if (text) {
+            onSpeechRef.current?.(); // user's voice detected — caller can interrupt TTS
             if (data.is_final) {
               interimBufferRef.current += ' ' + text;
               setTranscript(interimBufferRef.current.trim());
