@@ -4,6 +4,7 @@ import Chat from './Chat';
 import DocumentPanel from './DocumentPanel';
 import ProfileSidebar from './ProfileSidebar';
 import ProjectTour from './ProjectTour';
+import VoiceConversationOverlay from './VoiceConversationOverlay';
 import { fetchConversation, fetchProfile, fetchProject, resetChat } from '../api';
 import { useVoice } from '../hooks/useVoice';
 
@@ -27,6 +28,12 @@ export default function ProjectView() {
   const [voiceDocInstruction, setVoiceDocInstruction] = useState(null);
   const [transcribeMode, setTranscribeMode] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
+  const [voiceMode, setVoiceMode] = useState(false);
+  const [voiceTranscript, setVoiceTranscript] = useState('');
+  const [lastAIMessage, setLastAIMessage] = useState('');
+  const [isListeningVoice, setIsListeningVoice] = useState(false);
+  const voiceModeRef = useRef(false);
+  const autoListenRef = useRef(null);
   const [leftWidth, setLeftWidth] = useState(45); // percent — desktop only
   // Mobile-specific
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
@@ -41,14 +48,34 @@ export default function ProjectView() {
   const touchStartXRef = useRef(null);
   const touchStartYRef = useRef(null);
 
+  // Keep voiceModeRef in sync so onSpeakEnd closure always reads the latest value
+  useEffect(() => { voiceModeRef.current = voiceMode; }, [voiceMode]);
+
   const { speak, stopSpeaking, speed, setSpeed } = useVoice({
     onSpeakStart: () => setIsSpeaking(true),
-    onSpeakEnd: () => setIsSpeaking(false),
+    onSpeakEnd: () => {
+      setIsSpeaking(false);
+      // In voice mode, auto-restart listening as soon as verova finishes speaking
+      if (voiceModeRef.current) autoListenRef.current?.();
+    },
   });
 
   const handleAIResponse = useCallback((text) => {
+    setLastAIMessage(text);
     if (!isMuted) speak(text);
   }, [speak, isMuted]);
+
+  const handleEnterVoiceMode = useCallback(() => {
+    setVoiceMode(true);
+    // Kick off first listen after a short delay (overlay needs to mount)
+    setTimeout(() => autoListenRef.current?.(), 150);
+  }, []);
+
+  const handleExitVoiceMode = useCallback(() => {
+    setVoiceMode(false);
+    stopSpeaking();
+    // stopListening is handled inside Chat via the voiceMode prop changing
+  }, [stopSpeaking]);
 
   // Track mobile breakpoint
   useEffect(() => {
@@ -273,6 +300,12 @@ export default function ProjectView() {
               localStorage.removeItem('verova_doc_tour_done');
               setShowEntryTour(true);
             }}
+            voiceMode={voiceMode}
+            onRegisterAutoListen={(fn) => { autoListenRef.current = fn; }}
+            onEnterVoiceMode={handleEnterVoiceMode}
+            onExitVoiceMode={handleExitVoiceMode}
+            onVoiceTranscript={setVoiceTranscript}
+            onListeningChange={setIsListeningVoice}
           />
         </div>
 
@@ -388,6 +421,19 @@ export default function ProjectView() {
       )}
       {showDocTour && !showEntryTour && (
         <ProjectTour phase="document" onComplete={() => setShowDocTour(false)} />
+      )}
+
+      {/* Voice conversation overlay */}
+      {voiceMode && (
+        <VoiceConversationOverlay
+          isSpeaking={isSpeaking}
+          isListening={isListeningVoice}
+          isAITyping={isAITyping}
+          transcript={voiceTranscript}
+          lastAIMessage={lastAIMessage}
+          stopSpeaking={stopSpeaking}
+          onEnd={handleExitVoiceMode}
+        />
       )}
     </div>
   );

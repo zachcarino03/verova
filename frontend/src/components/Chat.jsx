@@ -30,6 +30,12 @@ export default function Chat({
   onProfile,
   onReset,
   onTour,
+  voiceMode,
+  onRegisterAutoListen,
+  onEnterVoiceMode,
+  onExitVoiceMode,
+  onVoiceTranscript,
+  onListeningChange,
 }) {
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
@@ -60,13 +66,41 @@ export default function Chat({
     if (!isListening) committedTextRef.current = '';
   }, [isListening]);
 
-  // Stop mic immediately when AI starts speaking
+  // Stop mic immediately when AI starts speaking — but NOT in voice mode
+  // (voice mode auto-restarts listening via onSpeakEnd in ProjectView)
   useEffect(() => {
-    if (isSpeaking && isListening) {
+    if (isSpeaking && isListening && !voiceMode) {
       stopListening();
       setInput('');
     }
   }, [isSpeaking]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Report isListening state up to ProjectView for overlay
+  useEffect(() => {
+    onListeningChange?.(isListening);
+  }, [isListening]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Report live transcript up to ProjectView for overlay
+  useEffect(() => {
+    if (voiceMode) onVoiceTranscript?.(transcript);
+  }, [transcript, voiceMode]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Register auto-listen function with ProjectView for voice mode turn-taking
+  useEffect(() => {
+    onRegisterAutoListen?.(() => {
+      startListening({
+        silenceMs: 1200,
+        onSilence: (text) => {
+          if (text?.trim()) sendRef.current?.(text.trim());
+        },
+      });
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Exit voice mode cleanly if we navigate away or mic stops
+  useEffect(() => {
+    if (!voiceMode) stopListening();
+  }, [voiceMode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Init opening message — module-level Set prevents double-fire on StrictMode remount
   useEffect(() => {
@@ -338,6 +372,30 @@ export default function Chat({
                 </svg>
               )}
             </button>
+            </Tooltip>
+          )}
+
+          {/* Voice conversation mode button */}
+          {supported.stt && !isListening && (
+            <Tooltip text="start voice conversation" position="top">
+              <button
+                onClick={onEnterVoiceMode}
+                disabled={disabled}
+                aria-label="Start voice conversation"
+                className={[
+                  'shrink-0 w-7 h-7 rounded-full flex items-center justify-center',
+                  'transition-all duration-200',
+                  disabled
+                    ? 'text-white/10 cursor-not-allowed'
+                    : 'text-white/25 hover:text-amber-400/70 hover:bg-white/[0.05]',
+                ].join(' ')}
+              >
+                {/* Two overlapping chat bubbles = conversation icon */}
+                <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
+                  <path d="M2 2h7a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5l-2 2V3a1 1 0 0 1 1-1z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/>
+                  <path d="M11 5h1a1 1 0 0 1 1 1v3.5L11.5 11H8.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </button>
             </Tooltip>
           )}
 
