@@ -102,7 +102,8 @@ export default function OnboardingTour({ onComplete }) {
             width: targetRect.width + PAD * 2,
             height: targetRect.height + PAD * 2,
             borderRadius: 12,
-            boxShadow: '0 0 0 9999px rgba(0,0,0,0.65), 0 0 0 2px rgba(245,166,35,0.7), 0 0 24px rgba(245,166,35,0.35)',
+            transition: 'left 0.25s cubic-bezier(0.16,1,0.3,1), top 0.25s cubic-bezier(0.16,1,0.3,1), width 0.25s cubic-bezier(0.16,1,0.3,1), height 0.25s cubic-bezier(0.16,1,0.3,1)',
+            boxShadow: '0 0 0 9999px rgba(0,0,0,0.65), 0 0 0 2px rgba(245,166,35,0.7), 0 0 32px rgba(245,166,35,0.45)',
           }}
         />
       )}
@@ -113,7 +114,7 @@ export default function OnboardingTour({ onComplete }) {
         style={cardStyle}
         onClick={e => e.stopPropagation()}
       >
-        <div className="bg-[#141420] border border-amber-400/30 rounded-2xl p-6 shadow-[0_20px_60px_rgba(0,0,0,0.8)]">
+        <div className="bg-[#141420] border border-amber-400/30 rounded-2xl p-6 shadow-[0_20px_60px_rgba(0,0,0,0.8)] animate-tour-card">
           <h2 className="font-heading text-xl text-[#f0ece4]">{current.title}</h2>
           <p className="text-white/50 text-sm font-body mt-2 leading-relaxed">{current.description}</p>
 

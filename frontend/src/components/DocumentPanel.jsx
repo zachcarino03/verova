@@ -3,6 +3,7 @@ import { streamDocument, updateDocument, updateProjectFields, critiqueDocument }
 import { useVoice } from '../hooks/useVoice';
 import { Document, Packer, Paragraph, TextRun } from 'docx';
 import { saveAs } from 'file-saver';
+import Tooltip from './Tooltip';
 
 const DOC_TYPES = ['essay', 'cover letter', 'resume', 'bio'];
 
@@ -69,6 +70,8 @@ export default function DocumentPanel({
   const [critiqueOpen, setCritiqueOpen] = useState(true);
   const [critiqueDocSnapshot, setCritiqueDocSnapshot] = useState(''); // doc when critique was last generated
   const [copied, setCopied] = useState(false);
+  const [versions, setVersions] = useState([]);
+  const [showHistory, setShowHistory] = useState(false);
 
   // Load persisted critique from localStorage on mount
   useEffect(() => {
@@ -83,6 +86,25 @@ export default function DocumentPanel({
       }
     } catch {}
   }, [projectId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Load version history from localStorage
+  useEffect(() => {
+    if (!projectId) return;
+    try {
+      const saved = localStorage.getItem(`versions_${projectId}`);
+      if (saved) setVersions(JSON.parse(saved));
+    } catch {}
+  }, [projectId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const saveVersion = useCallback((text, label) => {
+    if (!text?.trim() || !projectId) return;
+    const snapshot = { id: Date.now(), label: label || 'version', content: text, savedAt: new Date().toISOString() };
+    setVersions(prev => {
+      const next = [snapshot, ...prev].slice(0, 20); // keep latest 20
+      localStorage.setItem(`versions_${projectId}`, JSON.stringify(next));
+      return next;
+    });
+  }, [projectId]);
 
   const bottomRef = useRef(null);
   const savedTimerRef = useRef(null);
@@ -172,6 +194,7 @@ export default function DocumentPanel({
         onDone: () => {
           setStreamingState(false);
           markSaved();
+          saveVersion(generatedDocRef.current, 'generated');
           fetchCritique(generatedDocRef.current);
         },
         onError: (msg) => {
@@ -185,7 +208,7 @@ export default function DocumentPanel({
       setStreamingState(false);
       setStatus('error');
     }
-  }, [isStreaming, documentType, setStreamingState, markSaved, fetchCritique]);
+  }, [isStreaming, documentType, setStreamingState, markSaved, fetchCritique, saveVersion]);
 
   // Report doc presence to App
   useEffect(() => {
@@ -239,6 +262,7 @@ export default function DocumentPanel({
         onDone: () => {
           setStreamingState(false);
           markSaved();
+          saveVersion(newDocRef.current, `refined: ${instruction.slice(0, 40)}`);
           // Compute and show diff
           const segments = computeWordDiff(prevDocRef.current, newDocRef.current);
           const hasChanges = segments.some(s => s.type !== 'equal');
@@ -257,7 +281,7 @@ export default function DocumentPanel({
       setStreamingState(false);
       setStatus('error');
     }
-  }, [document, documentType, setStreamingState, markSaved]);
+  }, [document, documentType, setStreamingState, markSaved, saveVersion]);
 
   const handleUpdate = useCallback(async () => {
     const instruction = updateInput.trim();
@@ -318,20 +342,21 @@ export default function DocumentPanel({
         {/* Doc type pills */}
         <div id="tour-doc-types" className="flex gap-1.5 flex-nowrap shrink-0">
           {DOC_TYPES.map(type => (
-            <button
-              key={type}
-              onClick={() => !isStreaming && onDocumentTypeChange?.(type)}
-              disabled={isStreaming}
-              className={[
-                'px-3 py-1 rounded-full text-xs font-body capitalize transition-all duration-200',
-                documentType === type
-                  ? 'bg-amber-400 text-[#0a0a0f] font-medium'
-                  : 'bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08]',
-                isStreaming ? 'cursor-not-allowed' : 'cursor-pointer',
-              ].join(' ')}
-            >
-              {type}
-            </button>
+            <Tooltip key={type} text={`write a ${type}`} position="bottom">
+              <button
+                onClick={() => !isStreaming && onDocumentTypeChange?.(type)}
+                disabled={isStreaming}
+                className={[
+                  'px-3 py-1 rounded-full text-xs font-body capitalize transition-all duration-200',
+                  documentType === type
+                    ? 'bg-amber-400 text-[#0a0a0f] font-medium'
+                    : 'bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08]',
+                  isStreaming ? 'cursor-not-allowed' : 'cursor-pointer',
+                ].join(' ')}
+              >
+                {type}
+              </button>
+            </Tooltip>
           ))}
         </div>
 
@@ -361,69 +386,83 @@ export default function DocumentPanel({
           {/* Diff accept/undo */}
           {diffView && !isStreaming && (
             <>
-              <button
-                onClick={() => setDiffView(null)}
-                className="px-3 py-1 rounded-full text-xs font-body bg-green-500/15 text-green-400 hover:bg-green-500/25 transition-all duration-200"
-              >
-                accept
-              </button>
-              <button
-                onClick={() => { setDocument(diffView.prevDoc); setDiffView(null); }}
-                className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
-              >
-                undo
-              </button>
+              <Tooltip text="keep these changes" position="bottom">
+                <button
+                  onClick={() => setDiffView(null)}
+                  className="px-3 py-1 rounded-full text-xs font-body bg-green-500/15 text-green-400 hover:bg-green-500/25 transition-all duration-200"
+                >
+                  accept
+                </button>
+              </Tooltip>
+              <Tooltip text="revert to previous version" position="bottom">
+                <button
+                  onClick={() => { setDocument(diffView.prevDoc); setDiffView(null); }}
+                  className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
+                >
+                  undo
+                </button>
+              </Tooltip>
             </>
           )}
 
           {document && !isStreaming && !diffView && (
             <>
-              {/* Edit actions */}
+              {/* Edit group */}
               <div className="flex items-center gap-1">
-                <button
-                  id="tour-refine"
-                  onClick={() => setShowUpdateBox(v => !v)}
-                  className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
-                >
-                  refine
-                </button>
+                <Tooltip text="give an edit instruction" position="bottom">
+                  <button
+                    id="tour-refine"
+                    onClick={() => setShowUpdateBox(v => !v)}
+                    className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
+                  >
+                    refine
+                  </button>
+                </Tooltip>
               </div>
 
               <span className="text-white/[0.12] text-xs select-none">|</span>
 
-              {/* Export actions */}
+              {/* Export group */}
               <div id="tour-export" className="flex items-center gap-1">
                 <div className="relative">
-                  <button
-                    onClick={handleCopy}
-                    className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
-                  >
-                    {copied ? 'copied!' : 'copy'}
-                  </button>
+                  <Tooltip text="copy text to clipboard" position="bottom">
+                    <button
+                      onClick={handleCopy}
+                      className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
+                    >
+                      {copied ? 'copied!' : 'copy'}
+                    </button>
+                  </Tooltip>
                   {copied && (
                     <span className="absolute -bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] font-body text-white/40 bg-[#1a1a2e] px-2 py-1 rounded-lg pointer-events-none animate-fade-in">
                       copied to clipboard
                     </span>
                   )}
                 </div>
-                <button
-                  onClick={handleDownloadDocx}
-                  className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
-                >
-                  .docx
-                </button>
-                <button
-                  onClick={handleDownloadPdf}
-                  className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
-                >
-                  .pdf
-                </button>
-                <button
-                  onClick={handleDownload}
-                  className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
-                >
-                  .txt
-                </button>
+                <Tooltip text="download as Word doc" position="bottom">
+                  <button
+                    onClick={handleDownloadDocx}
+                    className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
+                  >
+                    .docx
+                  </button>
+                </Tooltip>
+                <Tooltip text="download as PDF" position="bottom">
+                  <button
+                    onClick={handleDownloadPdf}
+                    className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
+                  >
+                    .pdf
+                  </button>
+                </Tooltip>
+                <Tooltip text="download as plain text" position="bottom">
+                  <button
+                    onClick={handleDownload}
+                    className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
+                  >
+                    .txt
+                  </button>
+                </Tooltip>
               </div>
 
               <span className="text-white/[0.12] text-xs select-none">|</span>
@@ -431,31 +470,95 @@ export default function DocumentPanel({
           )}
 
           {document && !isStreaming && (
-            <button
-              id="tour-transcribe"
-              onClick={() => onTranscribeModeChange?.(!transcribeMode)}
-              className={[
-                'px-3 py-1 rounded-full text-xs font-body transition-all duration-200 border',
-                transcribeMode
-                  ? 'bg-blue-400/15 border-blue-400/40 text-blue-400'
-                  : 'bg-white/[0.05] border-white/[0.06] text-white/40 hover:text-white/70 hover:bg-white/[0.08]',
-              ].join(' ')}
-            >
-              transcribe
-            </button>
+            <Tooltip text="speak your edits out loud" position="bottom">
+              <button
+                id="tour-transcribe"
+                onClick={() => onTranscribeModeChange?.(!transcribeMode)}
+                className={[
+                  'px-3 py-1 rounded-full text-xs font-body transition-all duration-200 border',
+                  transcribeMode
+                    ? 'bg-blue-400/15 border-blue-400/40 text-blue-400'
+                    : 'bg-white/[0.05] border-white/[0.06] text-white/40 hover:text-white/70 hover:bg-white/[0.08]',
+                ].join(' ')}
+              >
+                transcribe
+              </button>
+            </Tooltip>
           )}
 
           {!isStreaming && (
-            <button
-              id="tour-regenerate"
-              onClick={startGeneration}
-              className="px-3 py-1 rounded-full text-xs font-body bg-amber-400/10 text-amber-400/80 hover:bg-amber-400/20 hover:text-amber-400 transition-all duration-200 border border-amber-400/20"
-            >
-              {document ? 'regenerate' : 'generate'}
-            </button>
+            <Tooltip text={document ? 'rewrite from scratch' : 'generate your document'} position="bottom">
+              <button
+                id="tour-regenerate"
+                onClick={startGeneration}
+                className="px-3 py-1 rounded-full text-xs font-body bg-amber-400/10 text-amber-400/80 hover:bg-amber-400/20 hover:text-amber-400 transition-all duration-200 border border-amber-400/20"
+              >
+                {document ? 'regenerate' : 'generate'}
+              </button>
+            </Tooltip>
+          )}
+
+          {versions.length > 0 && (
+            <>
+              <span className="text-white/[0.12] text-xs select-none">|</span>
+              <Tooltip text="browse saved versions" position="bottom">
+                <button
+                  onClick={() => setShowHistory(v => !v)}
+                  className={[
+                    'flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-body transition-all duration-200',
+                    showHistory
+                      ? 'bg-white/[0.08] text-white/60'
+                      : 'bg-white/[0.05] text-white/30 hover:text-white/55 hover:bg-white/[0.07]',
+                  ].join(' ')}
+                >
+                  <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
+                    <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.3"/>
+                    <path d="M6 3.5v2.75l1.5 1.25" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                  history
+                </button>
+              </Tooltip>
+            </>
           )}
         </div>
       </div>
+
+      {/* Version history panel */}
+      {showHistory && versions.length > 0 && (
+        <div className="border-b border-white/[0.06] shrink-0 bg-[#0a0a0f] max-h-56 overflow-y-auto scrollbar-hide animate-fade-in">
+          <div className="px-6 py-3">
+            <div className="text-[10px] text-white/25 uppercase tracking-widest font-body mb-3">version history</div>
+            <div className="space-y-1">
+              {versions.map((v) => {
+                const d = new Date(v.savedAt);
+                const timeStr = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+                return (
+                  <div key={v.id} className="flex items-center justify-between gap-3 py-1.5 px-3 rounded-lg hover:bg-white/[0.04] transition-colors group">
+                    <div className="min-w-0">
+                      <p className="text-xs text-white/50 font-body truncate">{v.label}</p>
+                      <p className="text-[10px] text-white/20 font-body">{timeStr}</p>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Tooltip text="preview this version" position="bottom">
+                        <button
+                          onClick={() => {
+                            setDocument(v.content);
+                            setDiffView(null);
+                            setShowHistory(false);
+                          }}
+                          className="px-2.5 py-1 rounded-full text-[10px] font-body bg-white/[0.06] text-white/40 hover:text-white/70 hover:bg-white/[0.10] transition-all"
+                        >
+                          restore
+                        </button>
+                      </Tooltip>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Refine input */}
       {showUpdateBox && (

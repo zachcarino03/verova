@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import Message from './Message';
 import TypingIndicator from './TypingIndicator';
+import Tooltip from './Tooltip';
 import { sendMessageStream, initChat } from '../api';
 
 // Module-level guard — survives StrictMode double-mount within a session
@@ -197,43 +198,45 @@ export default function Chat({
           {/* Group 1: voice controls */}
           <div className="flex items-center gap-1">
             <div id="tour-voice-speed" className="flex items-center gap-0.5 bg-white/[0.04] rounded-full p-0.5">
-              {[{ label: '0.75×', value: 0.75 }, { label: '1×', value: 1.0 }, { label: '1.25×', value: 1.25 }].map(({ label, value }) => (
-                <button
-                  key={value}
-                  onClick={() => onSpeedChange?.(value)}
-                  className={[
-                    'px-2 py-1 rounded-full text-[10px] font-body transition-all duration-150',
-                    voiceSpeed === value
-                      ? 'bg-white/[0.10] text-white/70'
-                      : 'text-white/20 hover:text-white/40',
-                  ].join(' ')}
-                >
-                  {label}
-                </button>
+              {[{ label: '0.75×', value: 0.75, tip: 'slow voice playback' }, { label: '1×', value: 1.0, tip: 'normal speed' }, { label: '1.25×', value: 1.25, tip: 'fast voice playback' }].map(({ label, value, tip }) => (
+                <Tooltip key={value} text={tip} position="bottom">
+                  <button
+                    onClick={() => onSpeedChange?.(value)}
+                    className={[
+                      'px-2 py-1 rounded-full text-[10px] font-body transition-all duration-150',
+                      voiceSpeed === value
+                        ? 'bg-white/[0.10] text-white/70'
+                        : 'text-white/20 hover:text-white/40',
+                    ].join(' ')}
+                  >
+                    {label}
+                  </button>
+                </Tooltip>
               ))}
             </div>
-            <button
-              onClick={onToggleMute}
-              title={isMuted ? 'unmute voice' : 'mute voice'}
-              className={[
-                'flex items-center justify-center w-7 h-7 rounded-full transition-all duration-200',
-                isMuted
-                  ? 'bg-white/[0.08] text-white/30'
-                  : 'text-white/30 hover:text-white/60 hover:bg-white/[0.05]',
-              ].join(' ')}
-            >
-              {isMuted ? (
-                <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
-                  <path d="M6.5 2L3.5 5H1.5v3h2l3 3V2z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/>
-                  <path d="M10 4l-4 5M10 9L6 4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
-                </svg>
-              ) : (
-                <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
-                  <path d="M6.5 2L3.5 5H1.5v3h2l3 3V2z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/>
-                  <path d="M9 5c.6.5 1 1.2 1 2s-.4 1.5-1 2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
-                </svg>
-              )}
-            </button>
+            <Tooltip text={isMuted ? 'unmute voice' : 'mute voice'} position="bottom">
+              <button
+                onClick={onToggleMute}
+                className={[
+                  'flex items-center justify-center w-7 h-7 rounded-full transition-all duration-200',
+                  isMuted
+                    ? 'bg-white/[0.08] text-white/30'
+                    : 'text-white/30 hover:text-white/60 hover:bg-white/[0.05]',
+                ].join(' ')}
+              >
+                {isMuted ? (
+                  <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+                    <path d="M6.5 2L3.5 5H1.5v3h2l3 3V2z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/>
+                    <path d="M10 4l-4 5M10 9L6 4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
+                  </svg>
+                ) : (
+                  <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+                    <path d="M6.5 2L3.5 5H1.5v3h2l3 3V2z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/>
+                    <path d="M9 5c.6.5 1 1.2 1 2s-.4 1.5-1 2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
+                  </svg>
+                )}
+              </button>
+            </Tooltip>
           </div>
 
           {/* Divider */}
@@ -241,33 +244,38 @@ export default function Chat({
 
           {/* Group 2: actions */}
           <div className="flex items-center gap-1">
-            <button
-              id="tour-profile"
-              onClick={onProfile}
-              className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-body text-white/25 hover:text-white/50 hover:bg-white/[0.05] transition-all duration-200"
-            >
-              <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
-                <circle cx="7" cy="4.5" r="2.5" stroke="currentColor" strokeWidth="1.3" />
-                <path d="M1.5 12c0-2.485 2.462-4.5 5.5-4.5s5.5 2.015 5.5 4.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-              </svg>
-              profile
-            </button>
-            <button
-              onClick={onReset}
-              className="px-3 py-1 rounded-full text-xs font-body text-white/15 hover:text-white/40 hover:bg-white/[0.04] transition-all duration-200"
-            >
-              reset
-            </button>
-            <button
-              onClick={onTour}
-              title="replay tutorial"
-              className="flex items-center justify-center w-7 h-7 rounded-full text-white/15 hover:text-white/40 hover:bg-white/[0.04] transition-all duration-200"
-            >
-              <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
-                <circle cx="7" cy="7" r="5.5" stroke="currentColor" strokeWidth="1.3"/>
-                <path d="M7 4v3.5l2 1.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            </button>
+            <Tooltip text="see what verova knows about you" position="bottom">
+              <button
+                id="tour-profile"
+                onClick={onProfile}
+                className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-body text-white/25 hover:text-white/50 hover:bg-white/[0.05] transition-all duration-200"
+              >
+                <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
+                  <circle cx="7" cy="4.5" r="2.5" stroke="currentColor" strokeWidth="1.3" />
+                  <path d="M1.5 12c0-2.485 2.462-4.5 5.5-4.5s5.5 2.015 5.5 4.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+                </svg>
+                profile
+              </button>
+            </Tooltip>
+            <Tooltip text="clear chat and start over" position="bottom">
+              <button
+                onClick={onReset}
+                className="px-3 py-1 rounded-full text-xs font-body text-white/15 hover:text-white/40 hover:bg-white/[0.04] transition-all duration-200"
+              >
+                reset
+              </button>
+            </Tooltip>
+            <Tooltip text="replay tutorial" position="bottom">
+              <button
+                onClick={onTour}
+                className="flex items-center justify-center w-7 h-7 rounded-full text-white/15 hover:text-white/40 hover:bg-white/[0.04] transition-all duration-200"
+              >
+                <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
+                  <circle cx="7" cy="7" r="5.5" stroke="currentColor" strokeWidth="1.3"/>
+                  <path d="M7 4v3.5l2 1.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </button>
+            </Tooltip>
           </div>
         </div>
       </div>
@@ -302,6 +310,7 @@ export default function Chat({
         >
           {/* Mic button */}
           {supported.stt && (
+            <Tooltip text={isListening ? 'tap to stop' : 'tap to speak'} position="top">
             <button
               id="tour-mic"
               onClick={handleMicClick}
@@ -329,6 +338,7 @@ export default function Chat({
                 </svg>
               )}
             </button>
+            </Tooltip>
           )}
 
           <textarea

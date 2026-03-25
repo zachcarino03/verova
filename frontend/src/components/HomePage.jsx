@@ -5,6 +5,18 @@ import { fetchProjects, createProject, deleteProject } from '../api';
 import ProjectCard from './ProjectCard';
 import NewProjectModal from './NewProjectModal';
 import OnboardingTour from './OnboardingTour';
+import Tooltip from './Tooltip';
+
+function useTheme() {
+  const [isLight, setIsLight] = useState(() => document.documentElement.classList.contains('light'));
+  const toggle = () => {
+    const next = !document.documentElement.classList.contains('light');
+    document.documentElement.classList.toggle('light', next);
+    localStorage.setItem('verova_theme', next ? 'light' : 'dark');
+    setIsLight(next);
+  };
+  return { isLight, toggle };
+}
 
 function getLocalPrice() {
   const locale = navigator.language;
@@ -20,6 +32,7 @@ export default function HomePage() {
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [showTour, setShowTour] = useState(() => !localStorage.getItem('verova_tour_done'));
   const navigate = useNavigate();
+  const { isLight, toggle: toggleTheme } = useTheme();
 
   const handleDelete = async (id) => {
     if (!window.confirm('delete this project? this can\'t be undone')) return;
@@ -61,17 +74,35 @@ export default function HomePage() {
           <p className="text-xs text-white/25 mt-1 font-body">your writing partner</p>
         </div>
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => { localStorage.removeItem('verova_tour_done'); setShowTour(true); }}
-            title="replay onboarding tour"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-body text-white/25 hover:text-white/55 hover:bg-white/[0.05] transition-all duration-200"
-          >
-            <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
-              <circle cx="7" cy="7" r="5.5" stroke="currentColor" strokeWidth="1.3"/>
-              <path d="M7 4.5v2.75l1.5 1.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-            how it works
-          </button>
+          <Tooltip text={isLight ? 'switch to dark mode' : 'switch to light mode'} position="bottom">
+            <button
+              onClick={toggleTheme}
+              className="flex items-center justify-center w-8 h-8 rounded-full text-white/25 hover:text-white/55 hover:bg-white/[0.05] transition-all duration-200"
+            >
+              {isLight ? (
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                  <circle cx="8" cy="8" r="3" stroke="currentColor" strokeWidth="1.4"/>
+                  <path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3.05 3.05l1.06 1.06M11.89 11.89l1.06 1.06M3.05 12.95l1.06-1.06M11.89 4.11l1.06-1.06" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+                </svg>
+              ) : (
+                <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
+                  <path d="M13 8.5A6 6 0 1 1 5.5 1a4.5 4.5 0 0 0 7.5 7.5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
+                </svg>
+              )}
+            </button>
+          </Tooltip>
+          <Tooltip text="replay how-it-works tour" position="bottom">
+            <button
+              onClick={() => { localStorage.removeItem('verova_tour_done'); setShowTour(true); }}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-body text-white/25 hover:text-white/55 hover:bg-white/[0.05] transition-all duration-200"
+            >
+              <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
+                <circle cx="7" cy="7" r="5.5" stroke="currentColor" strokeWidth="1.3"/>
+                <path d="M7 4.5v2.75l1.5 1.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+              how it works
+            </button>
+          </Tooltip>
           <UserButton appearance={{ elements: { avatarBox: 'w-8 h-8' } }} />
         </div>
       </div>

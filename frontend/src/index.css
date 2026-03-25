@@ -1,6 +1,7 @@
 /* ─────────────────────────────────────────────────────────────
    Verova — Global Styles
    Dark, warm, intimate. Late-night writing session energy.
+   Light mode: warm parchment, same amber accent.
 ───────────────────────────────────────────────────────────── */
 
 @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300;1,9..40,400&display=swap');
@@ -179,3 +180,104 @@ textarea {
   outline-offset: 2px;
   border-radius: 4px;
 }
+
+/* ── Tooltip pop-in ──────────────────────────────────────── */
+@keyframes tooltip-in {
+  from { opacity: 0; transform: translateX(-50%) scale(0.92) translateY(-2px); }
+  to   { opacity: 1; transform: translateX(-50%) scale(1)    translateY(0);    }
+}
+@keyframes tooltip-in-top {
+  from { opacity: 0; transform: translateX(-50%) scale(0.92) translateY(2px); }
+  to   { opacity: 1; transform: translateX(-50%) scale(1)    translateY(0);   }
+}
+.animate-tooltip-in {
+  animation: tooltip-in 0.12s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ── Tour card slide-up ──────────────────────────────────── */
+@keyframes tour-card-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0)    scale(1);    }
+}
+.animate-tour-card {
+  animation: tour-card-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ── Generic fade-in ─────────────────────────────────────── */
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.animate-fade-in {
+  animation: fade-in 0.2s ease-out both;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Light mode — applied when <html class="light">
+   Overrides hardcoded dark Tailwind arbitrary-value classes.
+───────────────────────────────────────────────────────────── */
+
+html.light {
+  color-scheme: light;
+}
+
+/* Main background colours */
+html.light body                              { background-color: #f5f1ea; color: #1c1714; }
+html.light .bg-\[\#0a0a0f\]                 { background-color: #f5f1ea !important; }
+html.light .bg-\[\#0f0f1a\]                 { background-color: #ece8df !important; }
+html.light .bg-\[\#141420\]                 { background-color: #e2ddd4 !important; }
+html.light .bg-\[\#1a1a2e\]                 { background-color: #d6d0c6 !important; }
+
+/* Primary text */
+html.light .text-\[\#f0ece4\]               { color: #1c1714 !important; }
+html.light .text-\[\#0a0a0f\]              { color: #f5f1ea !important; } /* text on amber buttons */
+
+/* White opacity text → dark opacity text */
+html.light .text-white\/10                  { color: rgba(28, 23, 20, 0.12) !important; }
+html.light .text-white\/15                  { color: rgba(28, 23, 20, 0.20) !important; }
+html.light .text-white\/20                  { color: rgba(28, 23, 20, 0.28) !important; }
+html.light .text-white\/25                  { color: rgba(28, 23, 20, 0.38) !important; }
+html.light .text-white\/30                  { color: rgba(28, 23, 20, 0.45) !important; }
+html.light .text-white\/40                  { color: rgba(28, 23, 20, 0.55) !important; }
+html.light .text-white\/50                  { color: rgba(28, 23, 20, 0.65) !important; }
+html.light .text-white\/60                  { color: rgba(28, 23, 20, 0.72) !important; }
+html.light .text-white\/70                  { color: rgba(28, 23, 20, 0.80) !important; }
+html.light .text-white\/75                  { color: rgba(28, 23, 20, 0.85) !important; }
+html.light .text-white\/80                  { color: rgba(28, 23, 20, 0.90) !important; }
+
+/* Hover: white opacity text */
+html.light .hover\:text-white\/40:hover     { color: rgba(28, 23, 20, 0.55) !important; }
+html.light .hover\:text-white\/50:hover     { color: rgba(28, 23, 20, 0.65) !important; }
+html.light .hover\:text-white\/55:hover     { color: rgba(28, 23, 20, 0.70) !important; }
+html.light .hover\:text-white\/60:hover     { color: rgba(28, 23, 20, 0.72) !important; }
+html.light .hover\:text-white\/70:hover     { color: rgba(28, 23, 20, 0.80) !important; }
+
+/* White opacity backgrounds */
+html.light .bg-white\/\[0\.03\]             { background-color: rgba(28, 23, 20, 0.04) !important; }
+html.light .bg-white\/\[0\.04\]             { background-color: rgba(28, 23, 20, 0.05) !important; }
+html.light .bg-white\/\[0\.05\]             { background-color: rgba(28, 23, 20, 0.06) !important; }
+html.light .bg-white\/\[0\.06\]             { background-color: rgba(28, 23, 20, 0.07) !important; }
+html.light .bg-white\/\[0\.08\]             { background-color: rgba(28, 23, 20, 0.09) !important; }
+html.light .bg-white\/\[0\.10\]             { background-color: rgba(28, 23, 20, 0.11) !important; }
+
+/* Hover: white opacity backgrounds */
+html.light .hover\:bg-white\/\[0\.04\]:hover { background-color: rgba(28, 23, 20, 0.06) !important; }
+html.light .hover\:bg-white\/\[0\.05\]:hover { background-color: rgba(28, 23, 20, 0.07) !important; }
+html.light .hover\:bg-white\/\[0\.06\]:hover { background-color: rgba(28, 23, 20, 0.08) !important; }
+html.light .hover\:bg-white\/\[0\.08\]:hover { background-color: rgba(28, 23, 20, 0.10) !important; }
+
+/* White opacity borders */
+html.light .border-white\/\[0\.04\]         { border-color: rgba(28, 23, 20, 0.06) !important; }
+html.light .border-white\/\[0\.06\]         { border-color: rgba(28, 23, 20, 0.09) !important; }
+html.light .border-white\/\[0\.08\]         { border-color: rgba(28, 23, 20, 0.12) !important; }
+html.light .border-white\/\[0\.12\]         { border-color: rgba(28, 23, 20, 0.16) !important; }
+html.light .border-white\/20                { border-color: rgba(28, 23, 20, 0.22) !important; }
+
+/* Focus-within light adaptation */
+html.light .focus-within\:border-amber-400\/40:focus-within { border-color: rgba(245, 166, 35, 0.5) !important; }
+
+/* Grain overlay — darken slightly in light mode */
+html.light body::before { opacity: 0.018; }
+
+/* Selection in light mode */
+html.light ::selection { color: #1c1714; }

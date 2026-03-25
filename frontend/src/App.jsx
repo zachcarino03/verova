@@ -6,6 +6,11 @@ import SignInPage from './components/SignInPage';
 import { setGetToken } from './api';
 import { setVoiceGetToken } from './hooks/useVoice';
 
+// Apply saved theme before first render
+if (localStorage.getItem('verova_theme') === 'light') {
+  document.documentElement.classList.add('light');
+}
+
 export default function App() {
   const { isSignedIn, isLoaded, getToken } = useAuth();
 

@@ -144,7 +144,8 @@ export default function ProjectTour({ phase, onComplete }) {
             width: targetRect.width + PAD * 2,
             height: targetRect.height + PAD * 2,
             borderRadius: 12,
-            boxShadow: '0 0 0 9999px rgba(0,0,0,0.65), 0 0 0 2px rgba(245,166,35,0.7), 0 0 24px rgba(245,166,35,0.35)',
+            transition: 'left 0.25s cubic-bezier(0.16,1,0.3,1), top 0.25s cubic-bezier(0.16,1,0.3,1), width 0.25s cubic-bezier(0.16,1,0.3,1), height 0.25s cubic-bezier(0.16,1,0.3,1)',
+            boxShadow: '0 0 0 9999px rgba(0,0,0,0.65), 0 0 0 2px rgba(245,166,35,0.7), 0 0 32px rgba(245,166,35,0.45)',
           }}
         />
       )}
@@ -154,7 +155,7 @@ export default function ProjectTour({ phase, onComplete }) {
         style={cardStyle}
         onClick={e => e.stopPropagation()}
       >
-        <div className="bg-[#141420] border border-amber-400/30 rounded-2xl p-6 shadow-[0_20px_60px_rgba(0,0,0,0.8)]">
+        <div className="bg-[#141420] border border-amber-400/30 rounded-2xl p-6 shadow-[0_20px_60px_rgba(0,0,0,0.8)] animate-tour-card">
           <div className="flex items-center gap-2 mb-1">
             <span className="text-[10px] font-body text-amber-400/50 uppercase tracking-widest">
               {phase === 'document' ? 'document tools' : 'getting started'} · {step + 1}/{steps.length}
