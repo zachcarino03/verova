@@ -107,6 +107,7 @@ export default function HomePage() {
                 project={p}
                 onClick={() => navigate(`/project/${p.id}`)}
                 onDelete={(e) => { e.stopPropagation(); handleDelete(p.id); }}
+                isPro={projects.length > 1}
               />
             ))}
           </div>
