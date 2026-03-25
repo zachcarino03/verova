@@ -129,13 +129,17 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
             }
           }
 
-          // speech_final = Deepgram detected end of utterance
-          if (data.speech_final && text?.trim()) {
-            const full = interimBufferRef.current.trim() || text.trim();
+          // speech_final = Deepgram detected end of utterance.
+          // Note: the final result sometimes has an empty transcript — use
+          // interimBufferRef as fallback so we never silently drop a send.
+          if (data.speech_final) {
+            const full = (interimBufferRef.current + ' ' + (text || '')).trim();
             interimBufferRef.current = '';
-            onCommitRef.current?.(full); // always fires — used for accumulation
-            onSilenceRef.current?.(full); // only fires if silenceMs was set
-            setTranscript(''); // clear for next utterance
+            setTranscript('');
+            if (full) {
+              onCommitRef.current?.(full); // always fires — used for accumulation
+              onSilenceRef.current?.(full); // only fires if silenceMs was set
+            }
           }
         } catch { /* ignore parse errors */ }
       };

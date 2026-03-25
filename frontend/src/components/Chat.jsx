@@ -98,7 +98,7 @@ export default function Chat({
   useEffect(() => {
     onRegisterAutoListen?.(() => {
       startListening({
-        silenceMs: 1500,
+        silenceMs: 800,
         onSpeech: () => {
           if (isSpeakingRef.current) stopSpeaking?.();
         },
