@@ -1,0 +1,13 @@
+{
+  "name": "voice-demo",
+  "version": "1.0.0",
+  "description": "ChatGPT-style voice interaction — VAD + Whisper transcription",
+  "main": "main.js",
+  "scripts": {
+    "start": "node main.js"
+  },
+  "dependencies": {
+    "mic": "^2.1.2",
+    "openai": "^4.0.0"
+  }
+}
