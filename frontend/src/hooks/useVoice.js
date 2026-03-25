@@ -152,6 +152,8 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
   const speedRef = useRef(1.0);
   const [speedDisplay, setSpeedDisplay] = useState(1.0);
   const iosUnlockedRef = useRef(false);
+  const speechQueueRef = useRef([]);   // queued sentence strings
+  const isPlayingRef = useRef(false);  // true while a sentence is fetching/playing
 
   const setSpeed = useCallback((newSpeed) => {
     const clamped = Math.min(2.0, Math.max(0.5, newSpeed));
@@ -167,39 +169,15 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
     }
   }, []);
 
-  const stopSpeaking = useCallback(() => {
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.src = '';
-      audioRef.current = null;
-    }
-    revokeAudioUrl();
-    setIsSpeaking(false);
-    onSpeakEndRef.current?.();
-  }, [revokeAudioUrl]); // stable — uses ref for callback
+  // Forward declaration so _playNext can reference _drainQueue
+  const _drainQueueRef = useRef(null);
 
-  const speak = useCallback(async (text) => {
-    if (!text?.trim()) return;
-
-    // iOS requires a user-gesture-unlocked audio context before playing
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-    if (isIOS && !iosUnlockedRef.current) {
-      const silent = new Audio();
-      silent.play().catch(() => {});
-      iosUnlockedRef.current = true;
-    }
-
-    // Cancel any in-progress speech
+  const _playNext = useCallback(async (text) => {
     speakAbortRef.current?.abort();
     const controller = new AbortController();
     speakAbortRef.current = controller;
 
-    stopSpeaking();
-
     try {
-      setIsSpeaking(true);
-      onSpeakStartRef.current?.();
-
       const token = await _getToken();
       const res = await fetch(`${BASE_URL}/api/speak`, {
         method: 'POST',
@@ -207,18 +185,14 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
           'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        body: JSON.stringify({ text: text.trim() }),
+        body: JSON.stringify({ text }),
         signal: controller.signal,
       });
 
-      if (!res.ok || controller.signal.aborted) {
-        setIsSpeaking(false);
-        onSpeakEnd?.();
-        return;
-      }
+      if (!res.ok || controller.signal.aborted) { _drainQueueRef.current?.(); return; }
 
       const blob = await res.blob();
-      if (controller.signal.aborted) { setIsSpeaking(false); onSpeakEndRef.current?.(); return; }
+      if (controller.signal.aborted) { _drainQueueRef.current?.(); return; }
 
       const url = URL.createObjectURL(blob);
       audioUrlRef.current = url;
@@ -226,15 +200,62 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
       const audio = new Audio(url);
       audioRef.current = audio;
       audio.playbackRate = speedRef.current;
-      audio.onended = () => { revokeAudioUrl(); setIsSpeaking(false); onSpeakEndRef.current?.(); };
-      audio.onerror = () => { revokeAudioUrl(); setIsSpeaking(false); onSpeakEndRef.current?.(); };
-      audio.play().catch(() => { revokeAudioUrl(); setIsSpeaking(false); onSpeakEndRef.current?.(); });
+      const onDone = () => { revokeAudioUrl(); _drainQueueRef.current?.(); };
+      audio.onended = onDone;
+      audio.onerror = onDone;
+      audio.play().catch(onDone);
     } catch (err) {
-      if (err.name === 'AbortError') return;
+      if (err.name !== 'AbortError') _drainQueueRef.current?.();
+    }
+  }, [revokeAudioUrl]);
+
+  const _drainQueue = useCallback(() => {
+    if (speechQueueRef.current.length === 0) {
+      isPlayingRef.current = false;
       setIsSpeaking(false);
       onSpeakEndRef.current?.();
+      return;
     }
-  }, [stopSpeaking, revokeAudioUrl]); // stable — callbacks accessed via refs
+    const next = speechQueueRef.current.shift();
+    _playNext(next);
+  }, [_playNext]);
+
+  // Keep the ref in sync so _playNext can call _drainQueue without a circular dep
+  useEffect(() => { _drainQueueRef.current = _drainQueue; }, [_drainQueue]);
+
+  const stopSpeaking = useCallback(() => {
+    speechQueueRef.current = [];
+    speakAbortRef.current?.abort();
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.src = '';
+      audioRef.current = null;
+    }
+    revokeAudioUrl();
+    isPlayingRef.current = false;
+    setIsSpeaking(false);
+    onSpeakEndRef.current?.();
+  }, [revokeAudioUrl]);
+
+  const speak = useCallback((text) => {
+    if (!text?.trim()) return;
+
+    // iOS audio context unlock
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    if (isIOS && !iosUnlockedRef.current) {
+      new Audio().play().catch(() => {});
+      iosUnlockedRef.current = true;
+    }
+
+    speechQueueRef.current.push(text.trim());
+
+    if (!isPlayingRef.current) {
+      isPlayingRef.current = true;
+      setIsSpeaking(true);
+      onSpeakStartRef.current?.();
+      _drainQueue();
+    }
+  }, [_drainQueue]);
 
   // Cleanup on unmount
   useEffect(() => {

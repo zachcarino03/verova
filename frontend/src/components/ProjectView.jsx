@@ -56,9 +56,15 @@ export default function ProjectView() {
     },
   });
 
-  const handleAIResponse = useCallback((text) => {
-    if (!isMuted) speak(text);
+  // Called per sentence during streaming — starts TTS immediately as text arrives
+  const handleAISentence = useCallback((sentence) => {
+    if (!isMuted) speak(sentence);
   }, [speak, isMuted]);
+
+  // Called with full cleaned message when stream ends — used for voice mode turn-taking
+  const handleAIResponse = useCallback((_text) => {
+    // TTS is handled sentence-by-sentence via handleAISentence
+  }, []);
 
   const handleEnterVoiceMode = useCallback(() => {
     setVoiceMode(true);
@@ -278,6 +284,7 @@ export default function ProjectView() {
             isStreaming={isStreaming}
             documentType={documentType}
             onAIResponse={handleAIResponse}
+            onAISentence={handleAISentence}
             stopSpeaking={stopSpeaking}
             isSpeaking={isSpeaking}
             hasDocument={hasDocument}

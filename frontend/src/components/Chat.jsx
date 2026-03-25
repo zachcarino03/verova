@@ -36,6 +36,7 @@ export default function Chat({
   onExitVoiceMode,
   onVoiceTranscript,
   onListeningChange,
+  onAISentence,
 }) {
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
@@ -46,6 +47,7 @@ export default function Chat({
   const sendRef = useRef(null);
   const hasInteractedRef = useRef(false);
   const committedTextRef = useRef(''); // text from completed utterances — accumulates across pauses
+  const sentenceBufferRef = useRef(''); // accumulates tokens until a sentence boundary is detected
 
   const { isListening, transcript, startListening, stopListening, supported } = useVoice();
 
@@ -133,6 +135,15 @@ export default function Chat({
 
     const aiMsgId = Date.now() + 1;
     let firstToken = true;
+    sentenceBufferRef.current = '';
+
+    // Flush a complete sentence to TTS immediately
+    const flushSentence = (sentence) => {
+      if (sentence?.trim()) onAISentence?.(sentence.trim());
+    };
+
+    // Detect sentence boundary: text ending with .!?… followed by whitespace
+    const SENTENCE_END = /^(.*?[.!?…]+)\s+/s;
 
     try {
       await sendMessageStream(text, projectId, {
@@ -148,13 +159,25 @@ export default function Chat({
               m.id === aiMsgId ? { ...m, content: m.content + token } : m
             ));
           }
+          // Accumulate and detect sentence boundaries for streaming TTS
+          sentenceBufferRef.current += token;
+          let match;
+          while ((match = SENTENCE_END.exec(sentenceBufferRef.current))) {
+            flushSentence(match[1]);
+            sentenceBufferRef.current = sentenceBufferRef.current.slice(match[0].length);
+          }
         },
         onDone: ({ shouldStartDocument, message: cleanedMessage }) => {
+          // Flush any remaining partial sentence to TTS
+          const tail = sentenceBufferRef.current.trim();
+          if (tail) flushSentence(tail);
+          sentenceBufferRef.current = '';
+
           if (cleanedMessage !== undefined) {
             onMessagesChange(prev => prev.map(m =>
               m.id === aiMsgId ? { ...m, content: cleanedMessage } : m
             ));
-            onAIResponse?.(cleanedMessage);
+            onAIResponse?.(cleanedMessage); // notifies voice mode (no longer triggers TTS)
           }
           if (shouldStartDocument) onShouldStartDoc?.(documentType || 'essay');
         },
