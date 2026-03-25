@@ -4,7 +4,28 @@ let _getToken = async () => null;
 export function setVoiceGetToken(fn) { _getToken = fn; }
 
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
-const WS_URL   = BASE_URL.replace(/^http/, 'ws'); // https → wss, http → ws
+
+// Module-level token cache — one 60s token shared across all hook instances.
+// Refreshed automatically when it expires so voice sessions feel seamless.
+let _dgToken = null;
+let _dgTokenExpiry = 0;
+
+async function getDeepgramToken() {
+  if (_dgToken && Date.now() < _dgTokenExpiry) return _dgToken;
+  try {
+    const clerkToken = await _getToken();
+    const res = await fetch(`${BASE_URL}/api/deepgram-token`, {
+      headers: clerkToken ? { Authorization: `Bearer ${clerkToken}` } : {},
+    });
+    if (!res.ok) return null;
+    const { token } = await res.json();
+    _dgToken = token;
+    _dgTokenExpiry = Date.now() + 55_000; // refresh 5s before server-side expiry
+    return token;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * useVoice — Deepgram streaming STT + ElevenLabs TTS.
@@ -87,8 +108,12 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
         endpointing: String(silenceMs),
       });
 
-      // Connect to our backend WebSocket proxy — Deepgram key stays server-side
-      const ws = new WebSocket(`${WS_URL}/api/stt?${params}`);
+      // Fetch a short-lived token from our backend, then connect directly to Deepgram
+      const dgToken = await getDeepgramToken();
+      const ws = new WebSocket(
+        `wss://api.deepgram.com/v1/listen?${params}`,
+        ['token', dgToken]
+      );
       wsRef.current = ws;
 
       ws.onopen = () => {
@@ -186,17 +211,17 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
     speakAbortRef.current = controller;
 
     try {
-      // Route TTS through the backend — Deepgram/OpenAI key never touches the browser
-      const token = await _getToken();
-      const res = await fetch(`${BASE_URL}/api/speak`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({ text }),
-        signal: controller.signal,
-      });
+      // Use a short-lived Deepgram token — direct call, no backend hop, key stays server-side
+      const dgToken = await getDeepgramToken();
+      const res = await fetch(
+        'https://api.deepgram.com/v1/speak?model=aura-asteria-en&encoding=mp3',
+        {
+          method: 'POST',
+          headers: { Authorization: `Token ${dgToken}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text }),
+          signal: controller.signal,
+        }
+      );
 
       if (!res.ok || controller.signal.aborted) { _drainQueueRef.current?.(); return; }
 
