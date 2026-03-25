@@ -1,23 +1,36 @@
 const express = require('express');
+const { z } = require('zod');
 const Anthropic = require('@anthropic-ai/sdk');
 const { insertMessage, getAllMessages, getProfile, upsertProfileKey, clearConversation, clearProfile } = require('../db');
 const { INTERVIEWER_SYSTEM_PROMPT } = require('../prompts/interviewer');
 const { buildProfileExtractionPrompt } = require('../prompts/generator');
+const { chatLimiter } = require('../middleware/rateLimiter');
+const { validate } = require('../middleware/validate');
 
 const router = express.Router();
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
+// ---------------------------------------------------------------------------
+// Validation schemas
+// ---------------------------------------------------------------------------
+const projectIdField = z.number().int().positive().nullable().optional();
+
+const chatSchema = z.object({
+  message: z.string().min(1, 'message is required').max(4000, 'message too long (max 4000 chars)'),
+  projectId: projectIdField,
+});
+
+const projectOnlySchema = z.object({
+  projectId: projectIdField,
+});
+
 const MODEL = 'claude-haiku-4-5-20251001';
 
 // POST /api/chat
-router.post('/', async (req, res) => {
+router.post('/', chatLimiter, validate(chatSchema), async (req, res) => {
   const { message, projectId } = req.body;
   const pid = projectId ? Number(projectId) : null;
   const uid = req.userId;
-
-  if (!message || typeof message !== 'string' || !message.trim()) {
-    return res.status(400).json({ error: 'message is required' });
-  }
 
   try {
     await insertMessage('user', message.trim(), uid, pid);
@@ -92,7 +105,7 @@ router.post('/', async (req, res) => {
 });
 
 // POST /api/chat/init
-router.post('/init', async (req, res) => {
+router.post('/init', chatLimiter, validate(projectOnlySchema), async (req, res) => {
   const { projectId } = req.body;
   const pid = projectId ? Number(projectId) : null;
   const uid = req.userId;
@@ -132,7 +145,7 @@ router.post('/init', async (req, res) => {
 });
 
 // POST /api/chat/reset
-router.post('/reset', async (req, res) => {
+router.post('/reset', validate(projectOnlySchema), async (req, res) => {
   const { projectId } = req.body;
   const pid = projectId ? Number(projectId) : null;
   const uid = req.userId;
@@ -208,7 +221,7 @@ async function extractAndSaveProfile(userId, projectId = null) {
 
   const response = await anthropic.messages.create({
     model: MODEL,
-    max_tokens: 512,
+    max_tokens: 1500,
     messages: [{ role: 'user', content: prompt }],
   });
 
@@ -219,7 +232,7 @@ async function extractAndSaveProfile(userId, projectId = null) {
   try {
     extracted = JSON.parse(jsonText);
   } catch {
-    console.warn('[profile extraction] could not parse JSON:', raw);
+    console.warn('[profile extraction] could not parse JSON — response may have been truncated');
     return;
   }
 

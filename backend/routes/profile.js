@@ -1,7 +1,17 @@
 const express = require('express');
+const { z } = require('zod');
 const { getProfile, upsertProfileKey, clearProfile, VALID_PROFILE_KEYS } = require('../db');
+const { validate } = require('../middleware/validate');
 
 const router = express.Router();
+
+// Profile PATCH accepts either { key, value } or { updates: { key: value } }
+// Key whitelist enforcement is handled in db.upsertProfileKey (second layer).
+const profilePatchSchema = z.object({
+  key: z.string().max(100).optional(),
+  value: z.unknown().optional(),
+  updates: z.record(z.string().max(100), z.unknown()).optional(),
+});
 
 // GET /api/profile
 router.get('/', async (req, res) => {
@@ -15,7 +25,7 @@ router.get('/', async (req, res) => {
 });
 
 // PATCH /api/profile
-router.patch('/', async (req, res) => {
+router.patch('/', validate(profilePatchSchema), async (req, res) => {
   const { key, value, updates } = req.body;
   const uid = req.userId;
 

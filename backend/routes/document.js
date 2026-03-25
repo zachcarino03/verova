@@ -1,9 +1,35 @@
 const express = require('express');
+const { z } = require('zod');
 const Anthropic = require('@anthropic-ai/sdk');
 const { getAllMessages, getProfile } = require('../db');
 const { buildGeneratorPrompt } = require('../prompts/generator');
+const { docLimiter } = require('../middleware/rateLimiter');
+const { validate } = require('../middleware/validate');
 
 const router = express.Router();
+
+// ---------------------------------------------------------------------------
+// Validation schemas
+// ---------------------------------------------------------------------------
+const projectIdField = z.number().int().positive().nullable().optional();
+const docTypeField = z.string().max(100).optional();
+
+const streamDocSchema = z.object({
+  documentType: docTypeField,
+  projectId: projectIdField,
+});
+
+const updateDocSchema = z.object({
+  instruction: z.string().min(1, 'instruction is required').max(2000, 'instruction too long (max 2000 chars)'),
+  currentDocument: z.string().min(1, 'currentDocument is required').max(100000, 'currentDocument too long'),
+  documentType: docTypeField,
+  projectId: projectIdField,
+});
+
+const critiqueDocSchema = z.object({
+  documentContent: z.string().min(1, 'documentContent is required').max(100000, 'documentContent too long'),
+  documentType: docTypeField,
+});
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
 const MODEL = 'claude-sonnet-4-20250514';
@@ -14,7 +40,7 @@ function sendSSE(res, event, data) {
 }
 
 // POST /api/stream-document
-router.post('/stream-document', async (req, res) => {
+router.post('/stream-document', docLimiter, validate(streamDocSchema), async (req, res) => {
   const { documentType = 'essay', projectId = null } = req.body;
   const pid = projectId ? Number(projectId) : null;
 
@@ -66,16 +92,9 @@ router.post('/stream-document', async (req, res) => {
 });
 
 // POST /api/update-document
-router.post('/update-document', async (req, res) => {
+router.post('/update-document', docLimiter, validate(updateDocSchema), async (req, res) => {
   const { instruction, currentDocument, documentType = 'essay', projectId = null } = req.body;
   const pid = projectId ? Number(projectId) : null;
-
-  if (!instruction || typeof instruction !== 'string' || !instruction.trim()) {
-    return res.status(400).json({ error: 'instruction is required' });
-  }
-  if (!currentDocument || typeof currentDocument !== 'string') {
-    return res.status(400).json({ error: 'currentDocument is required' });
-  }
 
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache');
@@ -134,12 +153,8 @@ router.post('/update-document', async (req, res) => {
 });
 
 // POST /api/critique-document
-router.post('/critique-document', async (req, res) => {
+router.post('/critique-document', docLimiter, validate(critiqueDocSchema), async (req, res) => {
   const { documentContent, documentType = 'essay' } = req.body;
-
-  if (!documentContent || typeof documentContent !== 'string' || !documentContent.trim()) {
-    return res.status(400).json({ error: 'documentContent is required' });
-  }
 
   try {
     const response = await anthropic.messages.create({

@@ -1,6 +1,20 @@
 const express = require('express');
+const { z } = require('zod');
 const router = express.Router();
 const { db, createProject, getAllProjects, getProjectById, updateProject, deleteProject } = require('../db');
+const { validate } = require('../middleware/validate');
+
+const createProjectSchema = z.object({
+  title: z.string().min(1).max(200).optional(),
+  document_type: z.string().max(100).optional(),
+});
+
+const updateProjectSchema = z.object({
+  title: z.string().min(1).max(200).optional(),
+  status: z.string().max(50).optional(),
+  document_content: z.string().max(500000).optional(),
+  document_type: z.string().max(100).optional(),
+});
 
 // GET /api/projects — all projects for user
 router.get('/', async (req, res) => {
@@ -20,7 +34,7 @@ router.get('/', async (req, res) => {
 });
 
 // POST /api/projects — create new project
-router.post('/', async (req, res) => {
+router.post('/', validate(createProjectSchema), async (req, res) => {
   try {
     const existingProjects = await db.all('SELECT id FROM projects WHERE user_id = ?', [req.userId]);
     if (existingProjects.length >= 1) {
@@ -48,7 +62,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // PATCH /api/projects/:id — update title, status, or document
-router.patch('/:id', async (req, res) => {
+router.patch('/:id', validate(updateProjectSchema), async (req, res) => {
   try {
     const { title, status, document_content, document_type } = req.body;
     const fields = {};

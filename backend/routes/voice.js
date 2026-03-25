@@ -1,15 +1,19 @@
 const express = require('express');
+const { z } = require('zod');
+const { voiceLimiter } = require('../middleware/rateLimiter');
+const { validate } = require('../middleware/validate');
+
 const router = express.Router();
+
+const speakSchema = z.object({
+  text: z.string().min(1, 'text is required').max(1000, 'text too long (max 1000 chars)'),
+});
 
 // POST /api/speak
 // Uses OpenAI TTS to synthesize speech and streams audio/mpeg back to the client.
 // Voice: "nova" — warm, natural, conversational.
-router.post('/speak', async (req, res) => {
+router.post('/speak', voiceLimiter, validate(speakSchema), async (req, res) => {
   const { text } = req.body;
-
-  if (!text || typeof text !== 'string' || !text.trim()) {
-    return res.status(400).json({ error: 'text is required' });
-  }
 
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
