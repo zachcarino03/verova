@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { streamDocument, updateDocument, updateProjectFields, critiqueDocument } from '../api';
 import { useVoice } from '../hooks/useVoice';
-import { Document, Packer, Paragraph, TextRun } from 'docx';
+import { Document, Packer, Paragraph, TextRun, HeadingLevel } from 'docx';
 import { saveAs } from 'file-saver';
 import Tooltip from './Tooltip';
 import { useEditor, EditorContent } from '@tiptap/react';
@@ -342,26 +342,85 @@ export default function DocumentPanel({
   };
 
   const handleDownloadDocx = async () => {
-    if (!document) return;
-    const paragraphs = document.split('\n').map(line =>
-      new Paragraph({ children: [new TextRun({ text: line, size: 24, font: 'Georgia' })] })
-    );
-    const doc = new Document({ sections: [{ properties: {}, children: paragraphs }] });
+    if (!editor) return;
+    const html = editor.getHTML();
+    const parsed = new DOMParser().parseFromString(html, 'text/html');
+
+    // Recursively walk inline nodes, collecting TextRuns with bold/italic/strike
+    const parseInline = (el, bold = false, italics = false, strike = false) => {
+      const runs = [];
+      for (const node of el.childNodes) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          if (node.textContent) runs.push(new TextRun({ text: node.textContent, bold, italics, strike, size: 24, font: 'Georgia' }));
+        } else if (node.nodeType === Node.ELEMENT_NODE) {
+          const t = node.tagName;
+          runs.push(...parseInline(node, bold || t === 'STRONG', italics || t === 'EM', strike || t === 'S'));
+        }
+      }
+      return runs;
+    };
+
+    const children = [];
+    let orderedIndex = 1;
+    for (const node of parsed.body.childNodes) {
+      if (node.nodeType !== Node.ELEMENT_NODE) continue;
+      const t = node.tagName;
+      if (t === 'H1') {
+        children.push(new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun({ text: node.textContent, bold: true, size: 40, font: 'Georgia' })] }));
+      } else if (t === 'H2') {
+        children.push(new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun({ text: node.textContent, bold: true, size: 32, font: 'Georgia' })] }));
+      } else if (t === 'H3') {
+        children.push(new Paragraph({ heading: HeadingLevel.HEADING_3, children: [new TextRun({ text: node.textContent, bold: true, size: 26, font: 'Georgia' })] }));
+      } else if (t === 'P') {
+        const runs = parseInline(node);
+        children.push(new Paragraph({ children: runs.length ? runs : [new TextRun('')] }));
+      } else if (t === 'UL') {
+        for (const li of node.querySelectorAll('li')) {
+          children.push(new Paragraph({ children: [new TextRun({ text: '• ', size: 24 }), ...parseInline(li)], indent: { left: 360 } }));
+        }
+      } else if (t === 'OL') {
+        for (const li of node.querySelectorAll('li')) {
+          children.push(new Paragraph({ children: [new TextRun({ text: `${orderedIndex++}. `, size: 24 }), ...parseInline(li)], indent: { left: 360 } }));
+        }
+      } else if (t === 'BLOCKQUOTE') {
+        children.push(new Paragraph({ children: [new TextRun({ text: node.textContent, italics: true, size: 22, font: 'Georgia', color: '666666' })], indent: { left: 720 } }));
+      } else if (t === 'HR') {
+        children.push(new Paragraph({ thematicBreak: true }));
+      }
+    }
+
+    const doc = new Document({ sections: [{ properties: {}, children }] });
     const blob = await Packer.toBlob(doc);
     saveAs(blob, `verova-${documentType.replace(' ', '-')}.docx`);
   };
 
-  const handleDownloadPdf = async () => {
-    if (!document) return;
-    const { jsPDF } = await import('jspdf');
-    const doc = new jsPDF({ unit: 'pt', format: 'letter' });
-    const margin = 72;
-    const maxWidth = doc.internal.pageSize.getWidth() - margin * 2;
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(12);
-    const lines = doc.splitTextToSize(document, maxWidth);
-    doc.text(lines, margin, margin);
-    doc.save(`verova-${documentType.replace(' ', '-')}.pdf`);
+  const handleDownloadPdf = () => {
+    if (!editor) return;
+    const html = editor.getHTML();
+    const win = window.open('', '_blank');
+    win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8">
+      <title>verova — ${documentType}</title>
+      <style>
+        @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap');
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'DM Sans', Georgia, serif; font-size: 12pt; line-height: 1.8; color: #111; padding: 1in; max-width: 8.5in; }
+        h1 { font-family: 'Instrument Serif', Georgia, serif; font-size: 24pt; font-weight: bold; margin: 24pt 0 12pt; }
+        h2 { font-family: 'Instrument Serif', Georgia, serif; font-size: 18pt; font-weight: bold; margin: 20pt 0 10pt; }
+        h3 { font-family: 'Instrument Serif', Georgia, serif; font-size: 14pt; font-weight: bold; margin: 16pt 0 8pt; }
+        p { margin-bottom: 12pt; }
+        strong { font-weight: 600; }
+        em { font-style: italic; }
+        s { text-decoration: line-through; }
+        ul { margin: 0 0 12pt 20pt; list-style-type: disc; }
+        ol { margin: 0 0 12pt 20pt; list-style-type: decimal; }
+        li { margin-bottom: 4pt; }
+        blockquote { border-left: 3px solid #ccc; padding-left: 14pt; margin: 12pt 0; color: #555; font-style: italic; }
+        hr { border: none; border-top: 1px solid #ddd; margin: 24pt 0; }
+        @media print { body { padding: 0; } }
+      </style>
+    </head><body>${html}</body></html>`);
+    win.document.close();
+    setTimeout(() => { win.focus(); win.print(); }, 250);
   };
 
   const handleDownload = () => {
