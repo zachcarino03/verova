@@ -4,6 +4,7 @@ import { UserButton } from '@clerk/clerk-react';
 import { fetchProjects, createProject, deleteProject } from '../api';
 import ProjectCard from './ProjectCard';
 import NewProjectModal from './NewProjectModal';
+import OnboardingTour from './OnboardingTour';
 
 function getLocalPrice() {
   const locale = navigator.language;
@@ -12,11 +13,12 @@ function getLocalPrice() {
   return '$12/month';
 }
 
-export default function HomePage({ onShowTour }) {
+export default function HomePage() {
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [showTour, setShowTour] = useState(() => !localStorage.getItem('verova_tour_done'));
   const navigate = useNavigate();
 
   const handleDelete = async (id) => {
@@ -60,7 +62,7 @@ export default function HomePage({ onShowTour }) {
         </div>
         <div className="flex items-center gap-3">
           <button
-            onClick={onShowTour}
+            onClick={() => { localStorage.removeItem('verova_tour_done'); setShowTour(true); }}
             title="replay onboarding tour"
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-body text-white/25 hover:text-white/55 hover:bg-white/[0.05] transition-all duration-200"
           >
@@ -180,6 +182,8 @@ export default function HomePage({ onShowTour }) {
           </div>
         </div>
       )}
+
+      {showTour && <OnboardingTour onComplete={() => setShowTour(false)} />}
     </div>
   );
 }
