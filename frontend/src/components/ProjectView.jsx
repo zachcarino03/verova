@@ -268,6 +268,11 @@ export default function ProjectView() {
             onSpeedChange={setSpeed}
             onProfile={() => setSidebarOpen(v => !v)}
             onReset={handleReset}
+            onTour={() => {
+              localStorage.removeItem('verova_project_tour_done');
+              localStorage.removeItem('verova_doc_tour_done');
+              setShowEntryTour(true);
+            }}
           />
         </div>
 
