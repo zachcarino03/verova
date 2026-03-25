@@ -93,6 +93,9 @@ export default function Chat({
       startListening({
         silenceMs: 1200,
         onSilence: (text) => {
+          // Stop the mic immediately so startListening can be called again
+          // after verova finishes speaking (avoids the isListening guard)
+          stopListening();
           if (text?.trim()) sendRef.current?.(text.trim());
         },
       });
