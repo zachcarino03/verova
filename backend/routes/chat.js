@@ -10,14 +10,32 @@ const { validate } = require('../middleware/validate');
 const router = express.Router();
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
+// PDF parser — loaded lazily so startup isn't blocked
+let _pdfParse;
+async function pdfParse(buf) {
+  if (!_pdfParse) _pdfParse = (await import('pdf-parse/lib/pdf-parse.js')).default;
+  return _pdfParse(buf);
+}
+
 // ---------------------------------------------------------------------------
 // Validation schemas
 // ---------------------------------------------------------------------------
 const projectIdField = z.number().int().positive().nullable().optional();
 
+const attachmentSchema = z.object({
+  type:      z.enum(['image', 'text', 'pdf']),
+  name:      z.string().max(255),
+  mediaType: z.string().max(100).optional(),
+  base64:    z.string().max(14_000_000).optional(), // ~10MB binary
+  content:   z.string().max(100_000).optional(),
+}).optional();
+
 const chatSchema = z.object({
-  message: z.string().min(1, 'message is required').max(4000, 'message too long (max 4000 chars)'),
-  projectId: projectIdField,
+  message:    z.string().max(4000).default(''),
+  projectId:  projectIdField,
+  attachment: attachmentSchema,
+}).refine(d => d.message.trim().length > 0 || d.attachment, {
+  message: 'message or attachment is required',
 });
 
 const projectOnlySchema = z.object({
@@ -28,18 +46,63 @@ const MODEL = 'claude-haiku-4-5-20251001';
 
 // POST /api/chat
 router.post('/', chatLimiter, validate(chatSchema), async (req, res) => {
-  const { message, projectId } = req.body;
+  const { message, projectId, attachment } = req.body;
   const pid = projectId ? Number(projectId) : null;
   const uid = req.userId;
 
   try {
-    await insertMessage('user', message.trim(), uid, pid);
+    // ── Build what Claude will see (may be multimodal) ──────────────────────
+    let claudeContent;   // string | array (multimodal)
+    let dbContent;       // always plain text — never store raw binary in DB
+
+    const userText = message.trim();
+
+    if (attachment?.type === 'image') {
+      // Image: pass base64 directly to Claude Vision — store only a label in DB
+      claudeContent = [
+        { type: 'image', source: { type: 'base64', media_type: attachment.mediaType, data: attachment.base64 } },
+        { type: 'text',  text: userText || 'What can you see in this image? How can it help with my writing?' },
+      ];
+      dbContent = `[Image: ${attachment.name}]${userText ? '\n' + userText : ''}`;
+
+    } else if (attachment?.type === 'pdf') {
+      // PDF: extract text server-side — never store base64 in DB
+      const buf  = Buffer.from(attachment.base64, 'base64');
+      const data = await pdfParse(buf);
+      const MAX  = 50_000;
+      const text = data.text.length > MAX
+        ? data.text.slice(0, MAX) + '\n\n[content truncated — showing first 50 000 chars]'
+        : data.text;
+      claudeContent = `[Attached PDF: ${attachment.name}]\n---\n${text}\n---\n\n${userText || 'Please read this and help me with my writing.'}`;
+      dbContent     = claudeContent;
+
+    } else if (attachment?.type === 'text') {
+      // Plain text / CSV / JSON — already extracted client-side
+      const MAX  = 50_000;
+      const text = (attachment.content || '').length > MAX
+        ? attachment.content.slice(0, MAX) + '\n\n[content truncated]'
+        : attachment.content || '';
+      claudeContent = `[Attached file: ${attachment.name}]\n---\n${text}\n---\n\n${userText || 'Please read this and help me with my writing.'}`;
+      dbContent     = claudeContent;
+
+    } else {
+      claudeContent = userText;
+      dbContent     = userText;
+    }
+
+    await insertMessage('user', dbContent, uid, pid);
 
     const history = await getAllMessages(uid, pid);
     const profile = await getProfile(uid);
 
     const recentMessages = history.slice(-20);
-    const messages = recentMessages.map(m => ({ role: m.role, content: m.content }));
+    // Replace the last message's content with the (possibly multimodal) claudeContent
+    const messages = recentMessages.map((m, i) => {
+      if (i === recentMessages.length - 1 && m.role === 'user') {
+        return { role: 'user', content: claudeContent };
+      }
+      return { role: m.role, content: m.content };
+    });
 
     const hasProfile = Object.keys(profile).length > 0;
     let systemPrompt = INTERVIEWER_SYSTEM_PROMPT;
@@ -57,7 +120,7 @@ router.post('/', chatLimiter, validate(chatSchema), async (req, res) => {
 
     const stream = await anthropic.messages.create({
       model: MODEL,
-      max_tokens: 300,
+      max_tokens: attachment ? 800 : 300,
       system: systemPrompt,
       messages,
       stream: true,

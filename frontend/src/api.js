@@ -29,10 +29,10 @@ export async function initChat(projectId = null) {
   return res.json();
 }
 
-export async function sendMessageStream(message, projectId = null, { onToken, onDone, onError } = {}) {
+export async function sendMessageStream(message, projectId = null, { onToken, onDone, onError, attachment } = {}) {
   await _streamSSE({
     url: `${BASE_URL}/api/chat`,
-    body: { message, projectId },
+    body: { message, projectId, ...(attachment ? { attachment } : {}) },
     onToken,
     onDone,
     onError,

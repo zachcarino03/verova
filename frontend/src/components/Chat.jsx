@@ -41,14 +41,64 @@ export default function Chat({
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [isChatStreaming, setIsChatStreaming] = useState(false);
+  const [attachment, setAttachment] = useState(null); // { type, name, size, preview?, base64?, content?, mediaType? }
+  const [fileError, setFileError] = useState('');
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
+  const fileInputRef = useRef(null);
   const initializedRef = useRef(false);
   const sendRef = useRef(null);
   const hasInteractedRef = useRef(false);
   const committedTextRef = useRef(''); // text from completed utterances — accumulates across pauses
   const sentenceBufferRef = useRef(''); // accumulates tokens until a sentence boundary is detected
   const isSpeakingRef = useRef(isSpeaking); // stable ref for use inside startListening closures
+
+  // File type → category
+  const FILE_CATEGORIES = {
+    'image/jpeg': 'image', 'image/png': 'image', 'image/gif': 'image', 'image/webp': 'image',
+    'text/plain': 'text', 'text/markdown': 'text', 'text/csv': 'text', 'application/json': 'text',
+    'application/pdf': 'pdf',
+  };
+  const FILE_LIMITS = { image: 5 * 1024 * 1024, text: 2 * 1024 * 1024, pdf: 10 * 1024 * 1024 };
+  const FILE_LIMIT_LABELS = { image: '5 MB', text: '2 MB', pdf: '10 MB' };
+
+  const handleFileSelect = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = ''; // reset so same file can be re-selected
+
+    const category = FILE_CATEGORIES[file.type]
+      ?? (file.name.endsWith('.md') ? 'text' : null);
+
+    if (!category) {
+      setFileError('Unsupported type. Try images (jpg/png/webp), PDFs, or text files.');
+      return;
+    }
+    if (file.size > FILE_LIMITS[category]) {
+      setFileError(`File too large — max ${FILE_LIMIT_LABELS[category]} for ${category} files.`);
+      return;
+    }
+    setFileError('');
+
+    const reader = new FileReader();
+    if (category === 'image') {
+      reader.onload = (ev) => {
+        const dataUrl = ev.target.result;
+        setAttachment({ type: 'image', name: file.name, size: file.size, mediaType: file.type, base64: dataUrl.split(',')[1], preview: dataUrl });
+      };
+      reader.readAsDataURL(file);
+    } else if (category === 'text') {
+      reader.onload = (ev) => {
+        setAttachment({ type: 'text', name: file.name, size: file.size, content: ev.target.result });
+      };
+      reader.readAsText(file);
+    } else if (category === 'pdf') {
+      reader.onload = (ev) => {
+        setAttachment({ type: 'pdf', name: file.name, size: file.size, base64: ev.target.result.split(',')[1] });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   const { isListening, transcript, startListening, stopListening, supported } = useVoice();
 
@@ -136,10 +186,12 @@ export default function Chat({
   // ── Core send ──────────────────────────────────────────────────────────────
   const handleSend = useCallback(async (textOverride) => {
     const text = (typeof textOverride === 'string' ? textOverride : input).trim();
-    if (!text || isTyping || isChatStreaming || isStreaming) return;
+    if ((!text && !attachment) || isTyping || isChatStreaming || isStreaming) return;
     hasInteractedRef.current = true;
     committedTextRef.current = '';
     setInput('');
+    const pendingAttachment = attachment;
+    setAttachment(null);
     onMessagesChange(prev => [...prev, { id: Date.now(), role: 'user', content: text }]);
     setIsTyping(true);
     onAITyping?.(true);
@@ -160,6 +212,7 @@ export default function Chat({
 
     try {
       await sendMessageStream(text, projectId, {
+        attachment: pendingAttachment || undefined,
         onToken: (token) => {
           if (firstToken) {
             firstToken = false;
@@ -225,7 +278,7 @@ export default function Chat({
       onAITyping?.(false);
       setTimeout(() => inputRef.current?.focus(), 50);
     }
-  }, [input, isTyping, isChatStreaming, isStreaming, documentType, voiceMode, onMessagesChange, onAITyping, onShouldStartDoc, onAIResponse]);
+  }, [input, attachment, isTyping, isChatStreaming, isStreaming, documentType, voiceMode, onMessagesChange, onAITyping, onShouldStartDoc, onAIResponse]);
 
   sendRef.current = handleSend;
 
@@ -383,6 +436,52 @@ export default function Chat({
 
       {/* Input */}
       <div className="px-4 pb-5 pt-2 shrink-0 border-t border-white/[0.06]">
+        {/* Hidden file input */}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".jpg,.jpeg,.png,.gif,.webp,.txt,.md,.csv,.json,.pdf"
+          onChange={handleFileSelect}
+          className="hidden"
+        />
+
+        {/* File error */}
+        {fileError && (
+          <p className="text-xs text-red-400/70 font-body mb-2 px-1">{fileError}</p>
+        )}
+
+        {/* Attachment chip */}
+        {attachment && (
+          <div className="mb-2 flex items-center gap-2.5 px-3 py-2 rounded-xl bg-white/[0.04] border border-white/[0.07]">
+            {attachment.type === 'image' ? (
+              <img src={attachment.preview} alt={attachment.name} className="w-9 h-9 rounded-lg object-cover shrink-0" />
+            ) : (
+              <div className="w-9 h-9 rounded-lg bg-white/[0.08] flex items-center justify-center shrink-0">
+                <span className="text-[9px] font-body font-medium text-white/40 uppercase tracking-wide">
+                  {attachment.type === 'pdf' ? 'PDF' : 'TXT'}
+                </span>
+              </div>
+            )}
+            <div className="flex-1 min-w-0">
+              <p className="text-xs text-white/60 font-body truncate">{attachment.name}</p>
+              <p className="text-[10px] text-white/25 font-body">
+                {attachment.size < 1024 * 1024
+                  ? `${(attachment.size / 1024).toFixed(0)} KB`
+                  : `${(attachment.size / 1024 / 1024).toFixed(1)} MB`}
+                {' · '}verova will read this
+              </p>
+            </div>
+            <button
+              onClick={() => setAttachment(null)}
+              className="shrink-0 text-white/25 hover:text-white/60 transition-colors p-1"
+              aria-label="Remove attachment"
+            >
+              <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                <path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+              </svg>
+            </button>
+          </div>
+        )}
 
         {voiceMode ? (
           /* ── Voice mode: ChatGPT-style minimal bar ── */
@@ -464,13 +563,32 @@ export default function Chat({
                 style={{ fieldSizing: 'content' }}
               />
 
+              {/* Paperclip / attach button */}
+              <Tooltip text="attach a file, image, or PDF" position="top">
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={disabled}
+                  className={[
+                    'shrink-0 w-7 h-7 rounded-full flex items-center justify-center transition-all duration-200',
+                    attachment ? 'text-amber-400/80 bg-amber-400/10' : 'text-white/25 hover:text-white/50 hover:bg-white/[0.05]',
+                    disabled ? 'opacity-40 cursor-not-allowed' : '',
+                  ].join(' ')}
+                  aria-label="Attach file"
+                >
+                  <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
+                    <path d="M12 6.5L6.5 12a3.5 3.5 0 0 1-5-5L7 1.5a2 2 0 0 1 2.83 2.83L4.33 9.83a.5.5 0 0 1-.71-.71L9 3.75" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                </button>
+              </Tooltip>
+
+              {/* Send button */}
               <button
                 onClick={handleSend}
-                disabled={disabled || !input.trim()}
+                disabled={disabled || (!input.trim() && !attachment)}
                 className={[
                   'shrink-0 w-7 h-7 rounded-full flex items-center justify-center',
                   'transition-all duration-200',
-                  disabled || !input.trim()
+                  disabled || (!input.trim() && !attachment)
                     ? 'bg-white/[0.05] text-white/20 cursor-not-allowed'
                     : 'bg-amber-400 text-[#0a0a0f] hover:bg-amber-300 hover:shadow-[0_0_12px_rgba(245,166,35,0.4)]',
                 ].join(' ')}
