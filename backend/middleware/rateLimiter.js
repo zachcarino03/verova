@@ -40,11 +40,12 @@ const skip = () => isTest;
 const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 200,
-  standardHeaders: true, // Return RateLimit-* headers (RFC 6585)
+  standardHeaders: true,
   legacyHeaders: false,
+  validate: { xForwardedForHeader: false },
   skip,
   handler,
-  message: undefined, // handled by `handler`
+  message: undefined,
 });
 
 // ---------------------------------------------------------------------------
@@ -52,51 +53,44 @@ const generalLimiter = rateLimit({
 // Claude calls are expensive; 20 messages/min is generous for normal use.
 // ---------------------------------------------------------------------------
 const chatLimiter = rateLimit({
-  windowMs: 60 * 1000, // 1 minute
+  windowMs: 60 * 1000,
   max: 20,
   standardHeaders: true,
   legacyHeaders: false,
-  // Key by userId after auth — fallback to IP for unauthenticated requests
+  validate: { xForwardedForHeader: false },
   keyGenerator: (req) => req.userId || req.ip,
   skip,
   handler,
 });
 
-// ---------------------------------------------------------------------------
-// Document limiter — stream/update/critique endpoints (per authenticated user)
-// Generation is the heaviest operation; 10/min is still comfortable.
-// ---------------------------------------------------------------------------
 const docLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 10,
   standardHeaders: true,
   legacyHeaders: false,
+  validate: { xForwardedForHeader: false },
   keyGenerator: (req) => req.userId || req.ip,
   skip,
   handler,
 });
 
-// ---------------------------------------------------------------------------
-// Voice limiter — POST /api/speak (per authenticated user)
-// ---------------------------------------------------------------------------
 const voiceLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 15,
   standardHeaders: true,
   legacyHeaders: false,
+  validate: { xForwardedForHeader: false },
   keyGenerator: (req) => req.userId || req.ip,
   skip,
   handler,
 });
 
-// ---------------------------------------------------------------------------
-// Health limiter — GET /api/health (IP-based, public endpoint)
-// ---------------------------------------------------------------------------
 const healthLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 60,
   standardHeaders: true,
   legacyHeaders: false,
+  validate: { xForwardedForHeader: false },
   skip,
   handler,
 });

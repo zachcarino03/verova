@@ -20,6 +20,10 @@ const app    = express();
 const server = http.createServer(app);
 const PORT   = process.env.PORT || 3001;
 
+// Railway (and most PaaS) sit behind a load balancer — trust the first proxy
+// so req.ip resolves to the real client IP instead of the internal forwarder.
+app.set('trust proxy', 1);
+
 // ---------------------------------------------------------------------------
 // Middleware
 // ---------------------------------------------------------------------------
