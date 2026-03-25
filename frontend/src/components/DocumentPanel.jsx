@@ -688,12 +688,14 @@ export default function DocumentPanel({
                       <p className="text-[10px] text-white/20 font-body">{timeStr}</p>
                     </div>
                     <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Tooltip text="preview this version" position="bottom">
+                      <Tooltip text="compare with current version" position="bottom">
                         <button
                           onClick={() => {
+                            const currentText = document;
+                            const segments = computeWordDiff(currentText, v.content);
+                            setDiffView({ segments, prevDoc: currentText });
                             setDocument(v.content);
                             loadIntoEditor(v.content);
-                            setDiffView(null);
                             setShowHistory(false);
                           }}
                           className="px-2.5 py-1 rounded-full text-[10px] font-body bg-white/[0.06] text-white/40 hover:text-white/70 hover:bg-white/[0.10] transition-all"
