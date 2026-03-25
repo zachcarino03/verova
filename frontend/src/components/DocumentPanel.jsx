@@ -424,21 +424,14 @@ export default function DocumentPanel({
 
               {/* Export group */}
               <div id="tour-export" className="flex items-center gap-1">
-                <div className="relative">
-                  <Tooltip text="copy text to clipboard" position="bottom">
-                    <button
-                      onClick={handleCopy}
-                      className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
-                    >
-                      {copied ? 'copied!' : 'copy'}
-                    </button>
-                  </Tooltip>
-                  {copied && (
-                    <span className="absolute -bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] font-body text-white/40 bg-[#1a1a2e] px-2 py-1 rounded-lg pointer-events-none animate-fade-in">
-                      copied to clipboard
-                    </span>
-                  )}
-                </div>
+                <Tooltip text="copy text to clipboard" position="bottom">
+                  <button
+                    onClick={handleCopy}
+                    className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
+                  >
+                    {copied ? 'copied ✓' : 'copy'}
+                  </button>
+                </Tooltip>
                 <Tooltip text="download as Word doc" position="bottom">
                   <button
                     onClick={handleDownloadDocx}
