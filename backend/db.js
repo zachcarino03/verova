@@ -56,15 +56,26 @@ async function init() {
     )
   `);
 
-  // --- conversations ---
+  // --- conversations (parent: one per user+project) ---
   await pool.query(`
     CREATE TABLE IF NOT EXISTS conversations (
       id         SERIAL PRIMARY KEY,
       user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       project_id INTEGER REFERENCES projects(id) ON DELETE CASCADE,
-      role       TEXT NOT NULL CHECK(role IN ('user', 'assistant')),
-      content    TEXT NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+
+  // --- messages (formerly conversations — individual chat turns) ---
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS messages (
+      id              SERIAL PRIMARY KEY,
+      conversation_id INTEGER REFERENCES conversations(id) ON DELETE CASCADE,
+      user_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      project_id      INTEGER REFERENCES projects(id) ON DELETE CASCADE,
+      role            TEXT NOT NULL CHECK(role IN ('user', 'assistant', 'system')),
+      content         TEXT NOT NULL,
+      created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
 
@@ -80,24 +91,28 @@ async function init() {
     )
   `);
 
-  // --- usage_logs ---
+  // --- usage_logs (metadata as JSONB for queryability) ---
   await pool.query(`
     CREATE TABLE IF NOT EXISTS usage_logs (
       id         SERIAL PRIMARY KEY,
       user_id    INTEGER NOT NULL,
       event      TEXT NOT NULL,
-      metadata   TEXT,
+      metadata   JSONB,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
 
   // --- indexes ---
-  await pool.query(`CREATE INDEX IF NOT EXISTS idx_users_clerk        ON users(clerk_user_id)`);
-  await pool.query(`CREATE INDEX IF NOT EXISTS idx_projects_user      ON projects(user_id, updated_at)`);
-  await pool.query(`CREATE INDEX IF NOT EXISTS idx_conversations_proj ON conversations(project_id, id)`);
-  await pool.query(`CREATE INDEX IF NOT EXISTS idx_conversations_user ON conversations(user_id, id)`);
-  await pool.query(`CREATE INDEX IF NOT EXISTS idx_profile_user       ON profile(user_id, key)`);
-  await pool.query(`CREATE INDEX IF NOT EXISTS idx_usage_logs_user    ON usage_logs(user_id, created_at)`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_users_clerk         ON users(clerk_user_id)`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_projects_user       ON projects(user_id, updated_at)`);
+  await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS uniq_conv_user_proj ON conversations(user_id, COALESCE(project_id, -1))`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_conversations_user  ON conversations(user_id)`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_messages_conv       ON messages(conversation_id, id)`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_messages_user       ON messages(user_id, id)`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_messages_proj       ON messages(project_id, id)`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_profile_user        ON profile(user_id, key)`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_usage_logs_user     ON usage_logs(user_id, created_at)`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_usage_logs_event    ON usage_logs(event, created_at)`);
 
   console.log('[db] PostgreSQL tables and indexes ready');
 }
@@ -125,7 +140,7 @@ async function upsertUser(clerkUserId, email = null) {
 async function logUsage(userId, event, metadata = null) {
   return pool.query(
     `INSERT INTO usage_logs (user_id, event, metadata) VALUES ($1, $2, $3)`,
-    [userId, event, metadata ? JSON.stringify(metadata) : null]
+    [userId, event, metadata ?? null]  // pg serialises JS objects to JSONB automatically
   );
 }
 
@@ -138,14 +153,14 @@ async function cleanOldData() {
   sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
 
   const r1 = await pool.query(
-    `DELETE FROM conversations
+    `DELETE FROM messages
      WHERE created_at < $1
        AND project_id IN (SELECT id FROM projects WHERE status = 'completed')`,
     [sixMonthsAgo.toISOString()]
   );
 
   const r2 = await pool.query(
-    `DELETE FROM conversations
+    `DELETE FROM messages
      WHERE project_id IS NOT NULL
        AND project_id NOT IN (SELECT id FROM projects)`
   );
@@ -168,22 +183,33 @@ async function cleanOldData() {
 // ---------------------------------------------------------------------------
 
 async function insertMessage(role, content, userId, projectId = null) {
+  // Upsert the parent conversation row (one per user+project)
+  const convRes = await pool.query(
+    `INSERT INTO conversations (user_id, project_id)
+     VALUES ($1, $2)
+     ON CONFLICT (user_id, COALESCE(project_id, -1)) DO UPDATE SET created_at = conversations.created_at
+     RETURNING id`,
+    [userId, projectId]
+  );
+  const conversationId = convRes.rows[0].id;
+
   return pool.query(
-    `INSERT INTO conversations (user_id, project_id, role, content) VALUES ($1, $2, $3, $4)`,
-    [userId, projectId, role, content]
+    `INSERT INTO messages (conversation_id, user_id, project_id, role, content)
+     VALUES ($1, $2, $3, $4, $5)`,
+    [conversationId, userId, projectId, role, content]
   );
 }
 
 async function getAllMessages(userId, projectId = null) {
   if (projectId != null) {
     return all(
-      `SELECT id, role, content, created_at FROM conversations
+      `SELECT id, role, content, created_at FROM messages
        WHERE user_id = $1 AND project_id = $2 ORDER BY id ASC`,
       [userId, projectId]
     );
   }
   return all(
-    `SELECT id, role, content, created_at FROM conversations
+    `SELECT id, role, content, created_at FROM messages
      WHERE user_id = $1 AND project_id IS NULL ORDER BY id ASC`,
     [userId]
   );
@@ -192,12 +218,12 @@ async function getAllMessages(userId, projectId = null) {
 async function clearConversation(userId, projectId = null) {
   if (projectId != null) {
     return pool.query(
-      `DELETE FROM conversations WHERE user_id = $1 AND project_id = $2`,
+      `DELETE FROM messages WHERE user_id = $1 AND project_id = $2`,
       [userId, projectId]
     );
   }
   return pool.query(
-    `DELETE FROM conversations WHERE user_id = $1 AND project_id IS NULL`,
+    `DELETE FROM messages WHERE user_id = $1 AND project_id IS NULL`,
     [userId]
   );
 }
