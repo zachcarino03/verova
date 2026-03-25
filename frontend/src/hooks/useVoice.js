@@ -188,16 +188,20 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
     speakAbortRef.current = controller;
 
     try {
-      const token = await _getToken();
-      const res = await fetch(`${BASE_URL}/api/speak`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({ text }),
-        signal: controller.signal,
-      });
+      // Call Deepgram TTS directly — skips the backend proxy, saves ~2 network hops.
+      // DEEPGRAM_KEY is already client-side (used for STT WebSocket).
+      const res = await fetch(
+        'https://api.deepgram.com/v1/speak?model=aura-asteria-en&encoding=mp3',
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': `Token ${DEEPGRAM_KEY}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ text }),
+          signal: controller.signal,
+        }
+      );
 
       if (!res.ok || controller.signal.aborted) { _drainQueueRef.current?.(); return; }
 

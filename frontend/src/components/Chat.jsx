@@ -98,7 +98,7 @@ export default function Chat({
   useEffect(() => {
     onRegisterAutoListen?.(() => {
       startListening({
-        silenceMs: 800,
+        silenceMs: 400,
         onSpeech: () => {
           if (isSpeakingRef.current) stopSpeaking?.();
         },
@@ -146,6 +146,7 @@ export default function Chat({
 
     const aiMsgId = Date.now() + 1;
     let firstToken = true;
+    let voiceAccum = ''; // accumulates full response in voice mode (no per-token renders)
     sentenceBufferRef.current = '';
 
     // Flush a complete sentence to TTS immediately
@@ -153,8 +154,9 @@ export default function Chat({
       if (sentence?.trim()) onAISentence?.(sentence.trim());
     };
 
-    // Detect sentence boundary: text ending with .!?… followed by whitespace
-    const SENTENCE_END = /^(.*?[.!?…]+)\s+/s;
+    // Tier 1: sentence end (.!?…), Tier 2: clause end (,;:) after ≥7 words
+    const SENTENCE_RE = /^(.*?[.!?…]+)\s+/s;
+    const CLAUSE_RE = /^((?:\S+\s+){6,}\S*[,;:])\s+/;
 
     try {
       await sendMessageStream(text, projectId, {
@@ -164,18 +166,30 @@ export default function Chat({
             setIsTyping(false);
             setIsChatStreaming(true);
             onAITyping?.(false);
-            onMessagesChange(prev => [...prev, { id: aiMsgId, role: 'assistant', content: token }]);
-          } else {
+            // In voice mode: skip streaming chat updates — add the full message at the end.
+            // In text mode: stream each token into the chat bubble as normal.
+            if (!voiceMode) {
+              onMessagesChange(prev => [...prev, { id: aiMsgId, role: 'assistant', content: token }]);
+            }
+          } else if (!voiceMode) {
             onMessagesChange(prev => prev.map(m =>
               m.id === aiMsgId ? { ...m, content: m.content + token } : m
             ));
           }
-          // Accumulate and detect sentence boundaries for streaming TTS
+          // Always accumulate for voice mode deferred insert
+          if (voiceMode) voiceAccum += token;
+          // Accumulate and detect boundaries for streaming TTS
           sentenceBufferRef.current += token;
           let match;
-          while ((match = SENTENCE_END.exec(sentenceBufferRef.current))) {
+          while ((match = SENTENCE_RE.exec(sentenceBufferRef.current))) {
             flushSentence(match[1]);
             sentenceBufferRef.current = sentenceBufferRef.current.slice(match[0].length);
+          }
+          // Also flush on clause boundary (comma/semicolon/colon) once buffer is long enough
+          const clauseMatch = CLAUSE_RE.exec(sentenceBufferRef.current);
+          if (clauseMatch) {
+            flushSentence(clauseMatch[1]);
+            sentenceBufferRef.current = sentenceBufferRef.current.slice(clauseMatch[0].length);
           }
         },
         onDone: ({ shouldStartDocument, message: cleanedMessage }) => {
@@ -184,12 +198,16 @@ export default function Chat({
           if (tail) flushSentence(tail);
           sentenceBufferRef.current = '';
 
-          if (cleanedMessage !== undefined) {
+          const finalText = cleanedMessage ?? (voiceMode ? voiceAccum.trim() : undefined);
+          if (voiceMode && finalText) {
+            // Insert the complete message into chat now that TTS has already started
+            onMessagesChange(prev => [...prev, { id: aiMsgId, role: 'assistant', content: finalText }]);
+          } else if (cleanedMessage !== undefined) {
             onMessagesChange(prev => prev.map(m =>
               m.id === aiMsgId ? { ...m, content: cleanedMessage } : m
             ));
-            onAIResponse?.(cleanedMessage); // notifies voice mode (no longer triggers TTS)
           }
+          onAIResponse?.(finalText ?? cleanedMessage);
           if (shouldStartDocument) onShouldStartDoc?.(documentType || 'essay');
         },
         onError: (msg) => {
@@ -207,7 +225,7 @@ export default function Chat({
       onAITyping?.(false);
       setTimeout(() => inputRef.current?.focus(), 50);
     }
-  }, [input, isTyping, isChatStreaming, isStreaming, documentType, onMessagesChange, onAITyping, onShouldStartDoc, onAIResponse]);
+  }, [input, isTyping, isChatStreaming, isStreaming, documentType, voiceMode, onMessagesChange, onAITyping, onShouldStartDoc, onAIResponse]);
 
   sendRef.current = handleSend;
 
