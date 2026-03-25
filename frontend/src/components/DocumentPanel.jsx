@@ -378,43 +378,54 @@ export default function DocumentPanel({
 
           {document && !isStreaming && !diffView && (
             <>
-              <button
-                onClick={() => setShowUpdateBox(v => !v)}
-                className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
-              >
-                refine
-              </button>
-              <div className="relative">
+              {/* Edit actions */}
+              <div className="flex items-center gap-1">
                 <button
-                  onClick={handleCopy}
+                  onClick={() => setShowUpdateBox(v => !v)}
                   className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
                 >
-                  {copied ? 'copied!' : 'copy'}
+                  refine
                 </button>
-                {copied && (
-                  <span className="absolute -bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] font-body text-white/40 bg-[#1a1a2e] px-2 py-1 rounded-lg pointer-events-none animate-fade-in">
-                    copied to clipboard
-                  </span>
-                )}
               </div>
-              <button
-                onClick={handleDownloadDocx}
-                className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
-              >
-                .docx
-              </button>
-              <button
-                onClick={handleDownloadPdf}
-                className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
-              >
-                .pdf
-              </button>
-              <button
-                onClick={handleDownload}
-                className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
-              >
-                .txt
-              </button>
+
+              <span className="text-white/[0.12] text-xs select-none">|</span>
+
+              {/* Export actions */}
+              <div className="flex items-center gap-1">
+                <div className="relative">
+                  <button
+                    onClick={handleCopy}
+                    className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
+                  >
+                    {copied ? 'copied!' : 'copy'}
+                  </button>
+                  {copied && (
+                    <span className="absolute -bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] font-body text-white/40 bg-[#1a1a2e] px-2 py-1 rounded-lg pointer-events-none animate-fade-in">
+                      copied to clipboard
+                    </span>
+                  )}
+                </div>
+                <button
+                  onClick={handleDownloadDocx}
+                  className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
+                >
+                  .docx
+                </button>
+                <button
+                  onClick={handleDownloadPdf}
+                  className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
+                >
+                  .pdf
+                </button>
+                <button
+                  onClick={handleDownload}
+                  className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
+                >
+                  .txt
+                </button>
+              </div>
+
+              <span className="text-white/[0.12] text-xs select-none">|</span>
             </>
           )}
 
