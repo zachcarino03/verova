@@ -152,15 +152,16 @@ async function cleanOldData() {
   const sixMonthsAgo = new Date();
   sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
 
+  const msgTable = (await isMigrated()) ? 'messages' : 'conversations';
   const r1 = await pool.query(
-    `DELETE FROM messages
+    `DELETE FROM ${msgTable}
      WHERE created_at < $1
        AND project_id IN (SELECT id FROM projects WHERE status = 'completed')`,
     [sixMonthsAgo.toISOString()]
   );
 
   const r2 = await pool.query(
-    `DELETE FROM messages
+    `DELETE FROM ${msgTable}
      WHERE project_id IS NOT NULL
        AND project_id NOT IN (SELECT id FROM projects)`
   );
@@ -182,50 +183,65 @@ async function cleanOldData() {
 // Conversation helpers
 // ---------------------------------------------------------------------------
 
-async function insertMessage(role, content, userId, projectId = null) {
-  // Upsert the parent conversation row (one per user+project)
-  const convRes = await pool.query(
-    `INSERT INTO conversations (user_id, project_id)
-     VALUES ($1, $2)
-     ON CONFLICT (user_id, COALESCE(project_id, -1)) DO UPDATE SET created_at = conversations.created_at
-     RETURNING id`,
-    [userId, projectId]
+// Detects whether the DB has been migrated to the new schema.
+// Old schema: conversations has a 'role' column (it stored raw messages).
+// New schema: conversations is just a parent container (no role column).
+let _migratedSchema = null;
+async function isMigrated() {
+  if (_migratedSchema !== null) return _migratedSchema;
+  const res = await pool.query(
+    `SELECT 1 FROM information_schema.columns
+     WHERE table_schema = 'public' AND table_name = 'conversations' AND column_name = 'role'`
   );
-  const conversationId = convRes.rows[0].id;
+  _migratedSchema = res.rows.length === 0; // no 'role' col = new schema
+  return _migratedSchema;
+}
 
+async function insertMessage(role, content, userId, projectId = null) {
+  if (await isMigrated()) {
+    // New schema: upsert conversations parent row, then insert into messages
+    const convRes = await pool.query(
+      `INSERT INTO conversations (user_id, project_id)
+       VALUES ($1, $2)
+       ON CONFLICT (user_id, COALESCE(project_id, -1)) DO UPDATE SET created_at = conversations.created_at
+       RETURNING id`,
+      [userId, projectId]
+    );
+    return pool.query(
+      `INSERT INTO messages (conversation_id, user_id, project_id, role, content)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [convRes.rows[0].id, userId, projectId, role, content]
+    );
+  }
+  // Old schema: insert directly into conversations
   return pool.query(
-    `INSERT INTO messages (conversation_id, user_id, project_id, role, content)
-     VALUES ($1, $2, $3, $4, $5)`,
-    [conversationId, userId, projectId, role, content]
+    `INSERT INTO conversations (user_id, project_id, role, content) VALUES ($1, $2, $3, $4)`,
+    [userId, projectId, role, content]
   );
 }
 
 async function getAllMessages(userId, projectId = null) {
+  const table = (await isMigrated()) ? 'messages' : 'conversations';
   if (projectId != null) {
     return all(
-      `SELECT id, role, content, created_at FROM messages
+      `SELECT id, role, content, created_at FROM ${table}
        WHERE user_id = $1 AND project_id = $2 ORDER BY id ASC`,
       [userId, projectId]
     );
   }
   return all(
-    `SELECT id, role, content, created_at FROM messages
+    `SELECT id, role, content, created_at FROM ${table}
      WHERE user_id = $1 AND project_id IS NULL ORDER BY id ASC`,
     [userId]
   );
 }
 
 async function clearConversation(userId, projectId = null) {
+  const table = (await isMigrated()) ? 'messages' : 'conversations';
   if (projectId != null) {
-    return pool.query(
-      `DELETE FROM messages WHERE user_id = $1 AND project_id = $2`,
-      [userId, projectId]
-    );
+    return pool.query(`DELETE FROM ${table} WHERE user_id = $1 AND project_id = $2`, [userId, projectId]);
   }
-  return pool.query(
-    `DELETE FROM messages WHERE user_id = $1 AND project_id IS NULL`,
-    [userId]
-  );
+  return pool.query(`DELETE FROM ${table} WHERE user_id = $1 AND project_id IS NULL`, [userId]);
 }
 
 // ---------------------------------------------------------------------------
