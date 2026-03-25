@@ -406,7 +406,7 @@ export default function Chat({
 
             {/* End conversation */}
             <button
-              onClick={onExitVoiceMode}
+              onClick={() => { stopListening(); committedTextRef.current = ''; setInput(''); onExitVoiceMode?.(); }}
               className="mt-1 px-5 py-1.5 rounded-full border border-white/[0.10] text-white/25 text-xs font-body hover:border-white/25 hover:text-white/50 transition-all duration-200"
             >
               end conversation
