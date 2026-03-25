@@ -1,7 +1,9 @@
 require('dotenv').config();
 
+const http = require('http');
 const express = require('express');
 const cors = require('cors');
+const { WebSocketServer, WebSocket: WS } = require('ws');
 const { getAllMessages, init, cleanOldData } = require('./db');
 const { userSync } = require('./middleware/userSync');
 const { generalLimiter, healthLimiter } = require('./middleware/rateLimiter');
@@ -14,8 +16,9 @@ const profileRouter = require('./routes/profile');
 const voiceRouter = require('./routes/voice');
 const projectsRouter = require('./routes/projects');
 
-const app = express();
-const PORT = process.env.PORT || 3001;
+const app    = express();
+const server = http.createServer(app);
+const PORT   = process.env.PORT || 3001;
 
 // ---------------------------------------------------------------------------
 // Middleware
@@ -92,11 +95,71 @@ app.use((err, _req, res, _next) => {
 // A05: Security Misconfiguration) — fail fast in production if secrets are
 // missing so misconfigured deployments never silently serve broken responses.
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// WebSocket proxy — Deepgram STT
+// The Deepgram API key never leaves the server. The browser connects here
+// and we forward audio to Deepgram and transcripts back.
+// ---------------------------------------------------------------------------
+const ALLOWED_ORIGINS = [
+  'https://app.verova.co',
+  'http://localhost:5173',
+  'http://localhost:5174',
+];
+
+const wss = new WebSocketServer({ server, path: '/api/stt' });
+
+wss.on('connection', (clientWs, req) => {
+  // Block connections from unexpected origins
+  const origin = req.headers.origin;
+  if (origin && !ALLOWED_ORIGINS.includes(origin)) {
+    clientWs.close(1008, 'Unauthorized');
+    return;
+  }
+
+  const dgKey = process.env.DEEPGRAM_API_KEY;
+  if (!dgKey) {
+    clientWs.close(1011, 'STT not configured');
+    return;
+  }
+
+  // Forward all query params (model, language, endpointing, etc.) to Deepgram
+  const incoming = new URL(req.url, 'https://x');
+  const dgParams = new URLSearchParams();
+  for (const [k, v] of incoming.searchParams) dgParams.set(k, v);
+
+  const dgWs = new WS(
+    `wss://api.deepgram.com/v1/listen?${dgParams}`,
+    ['token', dgKey]
+  );
+
+  // Client → Deepgram (audio chunks)
+  clientWs.on('message', (data) => {
+    if (dgWs.readyState === WS.OPEN) dgWs.send(data);
+  });
+
+  // Deepgram → Client (transcription JSON)
+  dgWs.on('message', (data) => {
+    if (clientWs.readyState === WS.OPEN) clientWs.send(data);
+  });
+
+  clientWs.on('close', () => { try { dgWs.close(); } catch {} });
+  dgWs.on('close',     () => { try { clientWs.close(); } catch {} });
+  clientWs.on('error', () => { try { dgWs.close(); } catch {} });
+  dgWs.on('error', (err) => {
+    console.error('[stt proxy] Deepgram error:', err.message);
+    try { clientWs.close(); } catch {}
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Required environment variables
+// ---------------------------------------------------------------------------
 const REQUIRED_ENV_VARS = [
   'ANTHROPIC_API_KEY',
   'OPENAI_API_KEY',
   'CLERK_SECRET_KEY',
   'DATABASE_URL',
+  'DEEPGRAM_API_KEY',
 ];
 
 const missingVars = REQUIRED_ENV_VARS.filter((v) => !process.env[v]);
@@ -115,7 +178,7 @@ if (missingVars.length > 0) {
 // ---------------------------------------------------------------------------
 init()
   .then(() => {
-    app.listen(PORT, () => {
+    server.listen(PORT, () => {
       console.log(`Verova backend running on http://localhost:${PORT}`);
     });
 

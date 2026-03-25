@@ -4,7 +4,7 @@ let _getToken = async () => null;
 export function setVoiceGetToken(fn) { _getToken = fn; }
 
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
-const DEEPGRAM_KEY = import.meta.env.VITE_DEEPGRAM_API_KEY;
+const WS_URL   = BASE_URL.replace(/^http/, 'ws'); // https → wss, http → ws
 
 /**
  * useVoice — Deepgram streaming STT + ElevenLabs TTS.
@@ -87,10 +87,8 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
         endpointing: String(silenceMs),
       });
 
-      const ws = new WebSocket(
-        `wss://api.deepgram.com/v1/listen?${params}`,
-        ['token', DEEPGRAM_KEY]
-      );
+      // Connect to our backend WebSocket proxy — Deepgram key stays server-side
+      const ws = new WebSocket(`${WS_URL}/api/stt?${params}`);
       wsRef.current = ws;
 
       ws.onopen = () => {
@@ -188,20 +186,17 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
     speakAbortRef.current = controller;
 
     try {
-      // Call Deepgram TTS directly — skips the backend proxy, saves ~2 network hops.
-      // DEEPGRAM_KEY is already client-side (used for STT WebSocket).
-      const res = await fetch(
-        'https://api.deepgram.com/v1/speak?model=aura-asteria-en&encoding=mp3',
-        {
-          method: 'POST',
-          headers: {
-            'Authorization': `Token ${DEEPGRAM_KEY}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ text }),
-          signal: controller.signal,
-        }
-      );
+      // Route TTS through the backend — Deepgram/OpenAI key never touches the browser
+      const token = await _getToken();
+      const res = await fetch(`${BASE_URL}/api/speak`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ text }),
+        signal: controller.signal,
+      });
 
       if (!res.ok || controller.signal.aborted) { _drainQueueRef.current?.(); return; }
 
