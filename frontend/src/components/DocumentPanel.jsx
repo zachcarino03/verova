@@ -360,8 +360,8 @@ export default function DocumentPanel({
           ))}
         </div>
 
-        {/* Status + actions */}
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Status + actions — pushed to the far right */}
+        <div className="flex items-center gap-2 shrink-0 ml-auto">
           {status === 'streaming' && (
             <span className="flex items-center gap-1.5 text-xs text-amber-400/80 font-body">
               <span className="inline-block w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
