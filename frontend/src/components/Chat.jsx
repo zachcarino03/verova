@@ -195,7 +195,7 @@ export default function Chat({
         <div className="flex items-center gap-2">
           {/* Group 1: voice controls */}
           <div className="flex items-center gap-1">
-            <div className="flex items-center gap-0.5 bg-white/[0.04] rounded-full p-0.5">
+            <div id="tour-voice-speed" className="flex items-center gap-0.5 bg-white/[0.04] rounded-full p-0.5">
               {[{ label: '0.75×', value: 0.75 }, { label: '1×', value: 1.0 }, { label: '1.25×', value: 1.25 }].map(({ label, value }) => (
                 <button
                   key={value}
@@ -241,6 +241,7 @@ export default function Chat({
           {/* Group 2: actions */}
           <div className="flex items-center gap-1">
             <button
+              id="tour-profile"
               onClick={onProfile}
               className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-body text-white/25 hover:text-white/50 hover:bg-white/[0.05] transition-all duration-200"
             >

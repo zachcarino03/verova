@@ -316,7 +316,7 @@ export default function DocumentPanel({
       <div className="px-6 py-4 border-b border-white/[0.06] shrink-0 flex items-center gap-4 overflow-x-auto scrollbar-hide">
 
         {/* Doc type pills */}
-        <div className="flex gap-1.5 flex-nowrap shrink-0">
+        <div id="tour-doc-types" className="flex gap-1.5 flex-nowrap shrink-0">
           {DOC_TYPES.map(type => (
             <button
               key={type}
@@ -381,6 +381,7 @@ export default function DocumentPanel({
               {/* Edit actions */}
               <div className="flex items-center gap-1">
                 <button
+                  id="tour-refine"
                   onClick={() => setShowUpdateBox(v => !v)}
                   className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
                 >
@@ -391,7 +392,7 @@ export default function DocumentPanel({
               <span className="text-white/[0.12] text-xs select-none">|</span>
 
               {/* Export actions */}
-              <div className="flex items-center gap-1">
+              <div id="tour-export" className="flex items-center gap-1">
                 <div className="relative">
                   <button
                     onClick={handleCopy}
@@ -431,6 +432,7 @@ export default function DocumentPanel({
 
           {document && !isStreaming && (
             <button
+              id="tour-transcribe"
               onClick={() => onTranscribeModeChange?.(!transcribeMode)}
               className={[
                 'px-3 py-1 rounded-full text-xs font-body transition-all duration-200 border',
@@ -445,6 +447,7 @@ export default function DocumentPanel({
 
           {!isStreaming && (
             <button
+              id="tour-regenerate"
               onClick={startGeneration}
               className="px-3 py-1 rounded-full text-xs font-body bg-amber-400/10 text-amber-400/80 hover:bg-amber-400/20 hover:text-amber-400 transition-all duration-200 border border-amber-400/20"
             >

@@ -31,7 +31,12 @@ export default function App() {
     <BrowserRouter>
       {showTour && <OnboardingTour onComplete={() => setShowTour(false)} />}
       <Routes>
-        <Route path="/" element={<HomePage />} />
+        <Route path="/" element={
+          <HomePage onShowTour={() => {
+            localStorage.removeItem('verova_tour_done');
+            setShowTour(true);
+          }} />
+        } />
         <Route path="/project/:id" element={<ProjectView />} />
       </Routes>
     </BrowserRouter>

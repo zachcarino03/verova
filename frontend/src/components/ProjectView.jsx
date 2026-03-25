@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import Chat from './Chat';
 import DocumentPanel from './DocumentPanel';
 import ProfileSidebar from './ProfileSidebar';
+import ProjectTour from './ProjectTour';
 import { fetchConversation, fetchProfile, fetchProject, resetChat } from '../api';
 import { useVoice } from '../hooks/useVoice';
 
@@ -29,6 +30,9 @@ export default function ProjectView() {
   const [leftWidth, setLeftWidth] = useState(45); // percent — desktop only
   // Mobile-specific
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
+  // In-project tour
+  const [showEntryTour, setShowEntryTour] = useState(() => !localStorage.getItem('verova_project_tour_done'));
+  const [showDocTour, setShowDocTour] = useState(false);
   const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
 
   const profilePollRef = useRef(null);
@@ -128,6 +132,15 @@ export default function ProjectView() {
     }
     return () => clearInterval(profilePollRef.current);
   }, [isAITyping, isStreaming]);
+
+  // Trigger doc-tools tour the first time a document is ready
+  useEffect(() => {
+    if (hasDocument && !isStreaming && !localStorage.getItem('verova_doc_tour_done')) {
+      // Small delay so the document panel has rendered its buttons
+      const t = setTimeout(() => setShowDocTour(true), 800);
+      return () => clearTimeout(t);
+    }
+  }, [hasDocument, isStreaming]);
 
   const handleShouldStartDoc = useCallback((type) => {
     setDocumentType(type);
@@ -363,6 +376,14 @@ export default function ProjectView() {
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
       />
+
+      {/* In-project onboarding tours */}
+      {showEntryTour && (
+        <ProjectTour phase="entry" onComplete={() => setShowEntryTour(false)} />
+      )}
+      {showDocTour && !showEntryTour && (
+        <ProjectTour phase="document" onComplete={() => setShowDocTour(false)} />
+      )}
     </div>
   );
 }

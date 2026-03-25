@@ -12,7 +12,7 @@ function getLocalPrice() {
   return '$12/month';
 }
 
-export default function HomePage() {
+export default function HomePage({ onShowTour }) {
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
@@ -58,7 +58,20 @@ export default function HomePage() {
           <h1 className="font-heading text-2xl text-[#f0ece4] tracking-tight">verova</h1>
           <p className="text-xs text-white/25 mt-1 font-body">your writing partner</p>
         </div>
-        <UserButton appearance={{ elements: { avatarBox: 'w-8 h-8' } }} />
+        <div className="flex items-center gap-3">
+          <button
+            onClick={onShowTour}
+            title="replay onboarding tour"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-body text-white/25 hover:text-white/55 hover:bg-white/[0.05] transition-all duration-200"
+          >
+            <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
+              <circle cx="7" cy="7" r="5.5" stroke="currentColor" strokeWidth="1.3"/>
+              <path d="M7 4.5v2.75l1.5 1.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+            how it works
+          </button>
+          <UserButton appearance={{ elements: { avatarBox: 'w-8 h-8' } }} />
+        </div>
       </div>
 
       {/* Content */}
