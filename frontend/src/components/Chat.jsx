@@ -367,60 +367,51 @@ export default function Chat({
       <div className="px-4 pb-5 pt-2 shrink-0 border-t border-white/[0.06]">
 
         {voiceMode ? (
-          /* ── Voice conversation UI (replaces text input) ── */
-          <div className="flex flex-col items-center py-3 gap-2 animate-fade-in">
-            {/* Orb */}
-            <button
-              onClick={() => isSpeaking && stopSpeaking()}
-              className={[
-                'w-16 h-16 rounded-full transition-all duration-500 focus:outline-none flex items-center justify-center',
-                isSpeaking
-                  ? 'bg-amber-400 animate-orb-speak cursor-pointer'
-                  : isTyping
-                    ? 'bg-white/[0.06] cursor-default'
-                    : 'bg-amber-400/75 animate-orb-listen cursor-default',
-              ].join(' ')}
-              aria-label={isSpeaking ? 'tap to interrupt' : undefined}
-            >
-              {isSpeaking ? (
-                <span className="flex gap-[3px] items-end h-5">
-                  {[
-                    { delay: '0ms', h: '40%' }, { delay: '120ms', h: '100%' },
-                    { delay: '60ms', h: '65%' }, { delay: '200ms', h: '80%' },
-                    { delay: '150ms', h: '50%' },
-                  ].map(({ delay, h }, i) => (
-                    <span key={i} className="w-[3px] bg-[#0a0a0f] rounded-full animate-soundbar" style={{ animationDelay: delay, height: h }} />
-                  ))}
-                </span>
-              ) : isTyping ? (
-                <span className="w-2 h-2 rounded-full bg-white/30 animate-pulse" />
-              ) : (
-                <svg width="18" height="22" viewBox="0 0 11 13" fill="none" className="text-[#0a0a0f]">
-                  <rect x="3.5" y="0.5" width="4" height="7" rx="2" stroke="currentColor" strokeWidth="1.3" fill="currentColor" fillOpacity="0.2"/>
-                  <path d="M1 6.5c0 2.485 2.015 4.5 4.5 4.5s4.5-2.015 4.5-4.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
-                  <line x1="5.5" y1="11" x2="5.5" y2="12.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
-                </svg>
-              )}
-            </button>
+          /* ── Voice mode: ChatGPT-style minimal bar ── */
+          <div
+            className={[
+              'flex items-center gap-3 px-4 py-3 rounded-2xl',
+              'bg-[#141420] border transition-colors duration-200',
+              isListening && !isSpeaking
+                ? 'border-amber-400/60 shadow-[0_0_20px_rgba(245,166,35,0.12)]'
+                : 'border-white/[0.08]',
+            ].join(' ')}
+          >
+            {/* Waveform bars */}
+            <span className="flex gap-[3px] items-end h-4 shrink-0">
+              {[
+                { delay: '0ms' }, { delay: '120ms' }, { delay: '60ms' }, { delay: '200ms' },
+              ].map(({ delay }, i) => (
+                <span
+                  key={i}
+                  className={[
+                    'w-[3px] rounded-full transition-all duration-300',
+                    isListening && !isSpeaking
+                      ? 'bg-amber-400 animate-soundbar'
+                      : isSpeaking
+                        ? 'bg-amber-400/60 animate-soundbar'
+                        : 'bg-white/20',
+                  ].join(' ')}
+                  style={{ animationDelay: delay, height: isListening && !isSpeaking ? `${[60,100,80,90][i]}%` : '35%' }}
+                />
+              ))}
+            </span>
 
-            {/* State label */}
-            <p className="text-white/35 text-xs font-body">
-              {isSpeaking ? 'tap to interrupt' : isTyping ? 'thinking...' : 'listening...'}
+            {/* Status / live transcript */}
+            <p className={[
+              'flex-1 text-sm font-body leading-relaxed select-none',
+              transcript && !isSpeaking ? 'text-amber-400/90' : 'text-white/25',
+            ].join(' ')}>
+              {isSpeaking ? 'verova is talking...' : isTyping ? 'thinking...' : transcript || 'listening...'}
             </p>
 
-            {/* Live transcript */}
-            {transcript && !isSpeaking && (
-              <p className="text-amber-400/70 text-xs font-body text-center max-w-[240px] leading-relaxed line-clamp-2">
-                {transcript}
-              </p>
-            )}
-
-            {/* End conversation */}
+            {/* Stop button — white square-in-circle like ChatGPT */}
             <button
               onClick={() => { stopListening(); committedTextRef.current = ''; setInput(''); onExitVoiceMode?.(); }}
-              className="mt-1 px-5 py-1.5 rounded-full border border-white/[0.10] text-white/25 text-xs font-body hover:border-white/25 hover:text-white/50 transition-all duration-200"
+              className="shrink-0 w-8 h-8 rounded-full bg-white/90 hover:bg-white flex items-center justify-center transition-all duration-200"
+              aria-label="End voice conversation"
             >
-              end conversation
+              <span className="w-3 h-3 rounded-sm bg-[#0a0a0f]" />
             </button>
           </div>
         ) : (
