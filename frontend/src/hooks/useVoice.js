@@ -28,6 +28,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
   const micStreamRef = useRef(null);
   const onSilenceRef = useRef(null);
   const sttPausedRef = useRef(false); // gates audio chunks sent to Deepgram
+  const keepAliveIntervalRef = useRef(null); // keeps Deepgram WS alive while paused
 
   const sttSupported =
     typeof navigator !== 'undefined' &&
@@ -39,6 +40,8 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
 
   const stopListening = useCallback(() => {
     clearTimeout(sentenceTimerRef.current);
+    clearInterval(keepAliveIntervalRef.current);
+    keepAliveIntervalRef.current = null;
     mediaRecorderRef.current?.stop();
     mediaRecorderRef.current = null;
 
@@ -310,8 +313,21 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
 
   // Pause/resume audio sent to Deepgram — used to silence the STT while Verova speaks
   // so her voice through the speaker never gets mistaken for user input (echo prevention).
-  const pauseSTT = useCallback(() => { sttPausedRef.current = true; }, []);
+  // While paused, we send Deepgram KeepAlive messages every 8s so the WS connection
+  // stays open — prevents the gray-then-yellow reconnect gap the user sees.
+  const pauseSTT = useCallback(() => {
+    sttPausedRef.current = true;
+    clearInterval(keepAliveIntervalRef.current);
+    keepAliveIntervalRef.current = setInterval(() => {
+      if (wsRef.current?.readyState === WebSocket.OPEN) {
+        try { wsRef.current.send(JSON.stringify({ type: 'KeepAlive' })); } catch { /* ignore */ }
+      }
+    }, 8000);
+  }, []);
+
   const resumeSTT = useCallback((delayMs = 0) => {
+    clearInterval(keepAliveIntervalRef.current);
+    keepAliveIntervalRef.current = null;
     if (delayMs > 0) {
       setTimeout(() => { sttPausedRef.current = false; }, delayMs);
     } else {
