@@ -27,6 +27,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
   const mediaRecorderRef = useRef(null);
   const micStreamRef = useRef(null);
   const onSilenceRef = useRef(null);
+  const sttPausedRef = useRef(false); // gates audio chunks sent to Deepgram
 
   const sttSupported =
     typeof navigator !== 'undefined' &&
@@ -96,7 +97,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
         mediaRecorderRef.current = mr;
 
         mr.ondataavailable = (e) => {
-          if (ws.readyState === WebSocket.OPEN && e.data.size > 0) {
+          if (!sttPausedRef.current && ws.readyState === WebSocket.OPEN && e.data.size > 0) {
             ws.send(e.data);
           }
         };
@@ -279,6 +280,17 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
     };
   }, [stopListening, stopSpeaking]);
 
+  // Pause/resume audio sent to Deepgram — used to silence the STT while Verova speaks
+  // so her voice through the speaker never gets mistaken for user input (echo prevention).
+  const pauseSTT = useCallback(() => { sttPausedRef.current = true; }, []);
+  const resumeSTT = useCallback((delayMs = 0) => {
+    if (delayMs > 0) {
+      setTimeout(() => { sttPausedRef.current = false; }, delayMs);
+    } else {
+      sttPausedRef.current = false;
+    }
+  }, []);
+
   return {
     isListening,
     isSpeaking,
@@ -287,6 +299,8 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
     stopListening,
     speak,
     stopSpeaking,
+    pauseSTT,
+    resumeSTT,
     speed: speedDisplay,
     setSpeed,
     supported: { stt: sttSupported, tts: true },

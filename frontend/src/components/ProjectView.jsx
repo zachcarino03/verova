@@ -30,6 +30,7 @@ export default function ProjectView() {
   const [voiceMode, setVoiceMode] = useState(false);
   const voiceModeRef = useRef(false);
   const autoListenRef = useRef(null);
+  const voiceControlsRef = useRef(null); // { pauseSTT, resumeSTT } from Chat's useVoice instance
   const [leftWidth, setLeftWidth] = useState(45); // percent — desktop only
   // Mobile-specific
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
@@ -48,10 +49,16 @@ export default function ProjectView() {
   useEffect(() => { voiceModeRef.current = voiceMode; }, [voiceMode]);
 
   const { speak, stopSpeaking, speed, setSpeed } = useVoice({
-    onSpeakStart: () => setIsSpeaking(true),
+    onSpeakStart: () => {
+      setIsSpeaking(true);
+      // Pause sending audio to Deepgram while Verova speaks — prevents her voice
+      // from being picked up by the mic and mistaken for user input (echo gate).
+      if (voiceModeRef.current) voiceControlsRef.current?.pauseSTT();
+    },
     onSpeakEnd: () => {
       setIsSpeaking(false);
-      // Mic stays open in voice mode — no restart needed
+      // Resume with a 400ms buffer so room reverb settles before Deepgram listens again
+      if (voiceModeRef.current) voiceControlsRef.current?.resumeSTT(400);
     },
   });
 
@@ -303,6 +310,7 @@ export default function ProjectView() {
             }}
             voiceMode={voiceMode}
             onRegisterAutoListen={(fn) => { autoListenRef.current = fn; }}
+            onRegisterVoiceControls={(controls) => { voiceControlsRef.current = controls; }}
             onEnterVoiceMode={handleEnterVoiceMode}
             onExitVoiceMode={handleExitVoiceMode}
           />

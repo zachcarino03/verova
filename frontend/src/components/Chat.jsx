@@ -37,6 +37,7 @@ export default function Chat({
   onVoiceTranscript,
   onListeningChange,
   onAISentence,
+  onRegisterVoiceControls,
 }) {
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
@@ -100,9 +101,14 @@ export default function Chat({
     }
   };
 
-  const { isListening, transcript, startListening, stopListening, supported } = useVoice();
+  const { isListening, transcript, startListening, stopListening, pauseSTT, resumeSTT, supported } = useVoice();
   const startListeningRef = useRef(startListening);
   useEffect(() => { startListeningRef.current = startListening; }, [startListening]);
+
+  // Expose STT pause/resume to ProjectView so it can gate the mic while Verova speaks
+  useEffect(() => {
+    onRegisterVoiceControls?.({ pauseSTT, resumeSTT });
+  }, [pauseSTT, resumeSTT]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Auto-scroll
   useEffect(() => {
@@ -150,10 +156,7 @@ export default function Chat({
   useEffect(() => {
     onRegisterAutoListen?.(() => {
       startListeningRef.current({
-        silenceMs: 200,
-        onSpeech: () => {
-          if (isSpeakingRef.current) stopSpeaking?.();
-        },
+        silenceMs: 800, // 800ms natural pause before committing utterance
         onSilence: (text) => {
           if (text?.trim()) sendRef.current?.(text.trim());
           // mic intentionally left open — verova is about to respond
