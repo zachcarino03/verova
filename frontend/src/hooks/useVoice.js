@@ -169,6 +169,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
 
   const audioCtxRef = useRef(null);
   const sourceRef = useRef(null);
+  const audioFallbackRef = useRef(null); // { audio, url } when AudioContext decode fails
   const speakAbortRef = useRef(null);
   const speedRef = useRef(1.0);
   const [speedDisplay, setSpeedDisplay] = useState(1.0);
@@ -239,18 +240,42 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
       const ctx = audioCtxRef.current;
       if (ctx.state === 'suspended') await ctx.resume();
 
-      const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
+      // Use .slice(0) so the original arrayBuffer stays intact for the fallback path
+      let audioBuffer = null;
+      try {
+        audioBuffer = await ctx.decodeAudioData(arrayBuffer.slice(0));
+      } catch {
+        // decodeAudioData can fail on some mobile Chrome builds — fall back to <audio>
+      }
+
       if (controller.signal.aborted) { _drainQueueRef.current?.(); return; }
 
-      const source = ctx.createBufferSource();
-      source.buffer = audioBuffer;
-      source.playbackRate.value = speedRef.current;
-      source.connect(ctx.destination);
-      sourceRef.current = source;
-
-      const onDone = () => { sourceRef.current = null; _drainQueueRef.current?.(); };
-      source.onended = onDone;
-      source.start(0);
+      if (audioBuffer) {
+        // AudioContext path — required for iOS, also works everywhere else
+        const source = ctx.createBufferSource();
+        source.buffer = audioBuffer;
+        source.playbackRate.value = speedRef.current;
+        source.connect(ctx.destination);
+        sourceRef.current = source;
+        const onDone = () => { sourceRef.current = null; _drainQueueRef.current?.(); };
+        source.onended = onDone;
+        source.start(0);
+      } else {
+        // Fallback: blob URL + <audio> element (works on Android Chrome when AudioContext decode fails)
+        const blob = new Blob([arrayBuffer], { type: 'audio/mpeg' });
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        audio.playbackRate = speedRef.current;
+        audioFallbackRef.current = { audio, url };
+        const onDone = () => {
+          URL.revokeObjectURL(url);
+          audioFallbackRef.current = null;
+          _drainQueueRef.current?.();
+        };
+        audio.onended = onDone;
+        audio.onerror = onDone;
+        audio.play().catch(onDone);
+      }
     } catch (err) {
       if (err.name !== 'AbortError') _drainQueueRef.current?.();
     }
@@ -274,6 +299,11 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
     speakAbortRef.current?.abort();
     try { sourceRef.current?.stop(); } catch {}
     sourceRef.current = null;
+    if (audioFallbackRef.current) {
+      audioFallbackRef.current.audio.pause();
+      URL.revokeObjectURL(audioFallbackRef.current.url);
+      audioFallbackRef.current = null;
+    }
     isPlayingRef.current = false;
     setIsSpeaking(false);
     onSpeakEndRef.current?.();

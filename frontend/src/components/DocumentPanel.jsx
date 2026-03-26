@@ -95,6 +95,8 @@ export default function DocumentPanel({
     },
     onUpdate({ editor }) {
       if (loadingEditorRef.current) return; // don't echo back programmatic loads
+      userEditedRef.current = true;
+      editorHtmlRef.current = editor.getHTML();
       setDocument(editor.getText());
     },
   });
@@ -137,16 +139,21 @@ export default function DocumentPanel({
   const loadingEditorRef = useRef(false); // guard against onUpdate echo during programmatic loads
   const savedTimerRef = useRef(null);
   const autoSaveTimerRef = useRef(null);
+  const editorHtmlRef = useRef('');    // latest Tiptap HTML — used to persist manual formatting
+  const userEditedRef = useRef(false); // true after any manual Tiptap edit
   const abortRef = useRef(null);
   const prevDocRef = useRef('');
   const newDocRef = useRef('');
   const generatedDocRef = useRef('');
 
-  // Load document into Tiptap when streaming finishes or externally set (version restore)
+  // Load document into Tiptap when streaming finishes or externally set (version restore).
+  // Detects HTML (from manual edits) vs markdown (from AI) automatically.
   const loadIntoEditor = useCallback((text) => {
     if (!editor || !text?.trim()) return;
     loadingEditorRef.current = true;
-    const html = marked.parse(text);
+    userEditedRef.current = false;
+    editorHtmlRef.current = '';
+    const html = text.trimStart().startsWith('<') ? text : marked.parse(text);
     editor.commands.setContent(html, false);
     loadingEditorRef.current = false;
   }, [editor]);
@@ -259,12 +266,17 @@ export default function DocumentPanel({
     onDocumentChange?.(!!document);
   }, [document]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Auto-save document to project backend (debounced)
+  // Auto-save document to project backend (debounced).
+  // Saves Tiptap HTML when the user has manually edited (preserves bold, headings, etc.)
+  // otherwise saves raw markdown/text from AI generation.
   useEffect(() => {
     if (!projectId || !document || isStreaming) return;
     clearTimeout(autoSaveTimerRef.current);
     autoSaveTimerRef.current = setTimeout(() => {
-      updateProjectFields(projectId, { document_content: document }).catch(console.error);
+      const content = userEditedRef.current && editorHtmlRef.current
+        ? editorHtmlRef.current
+        : document;
+      updateProjectFields(projectId, { document_content: content }).catch(console.error);
     }, 1500);
     return () => clearTimeout(autoSaveTimerRef.current);
   }, [document, projectId, isStreaming]);
