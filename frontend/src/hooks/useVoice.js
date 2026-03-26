@@ -4,45 +4,20 @@ let _getToken = async () => null;
 export function setVoiceGetToken(fn) { _getToken = fn; }
 
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
-
-// Module-level token cache — one 60s token shared across all hook instances.
-let _dgToken = null;
-let _dgTokenExpiry = 0;
-
-async function getDeepgramToken() {
-  if (_dgToken && Date.now() < _dgTokenExpiry) return _dgToken;
-  try {
-    const clerkToken = await _getToken();
-    const res = await fetch(`${BASE_URL}/api/deepgram-token`, {
-      headers: clerkToken ? { Authorization: `Bearer ${clerkToken}` } : {},
-    });
-    if (!res.ok) { console.error('[useVoice] deepgram-token fetch failed', res.status); return null; }
-    const { token } = await res.json();
-    _dgToken = token;
-    _dgTokenExpiry = Date.now() + 55_000;
-    return token;
-  } catch {
-    return null;
-  }
-}
+const WS_URL = BASE_URL.replace(/^http/, 'ws');
 
 /**
- * useVoice — Deepgram streaming STT + ElevenLabs TTS.
+ * useVoice — Deepgram streaming STT (via backend WS proxy) + Deepgram Aura TTS (via backend proxy).
  *
  * startListening({ silenceMs, onSilence })
  *   silenceMs  — ms of silence before Deepgram fires speech_final (default 400)
  *   onSilence  — callback(transcript) when utterance ends
- *
- * Deepgram keeps the connection open between utterances — no stop/restart needed.
- * The connection is only closed when stopListening() is called explicitly.
  */
 export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [transcript, setTranscript] = useState('');
 
-  // Keep callbacks in refs so speak/stopSpeaking are stable across renders
-  // even if the caller passes new inline arrow functions each render.
   const onSpeakStartRef = useRef(onSpeakStart);
   const onSpeakEndRef = useRef(onSpeakEnd);
   useEffect(() => { onSpeakStartRef.current = onSpeakStart; }, [onSpeakStart]);
@@ -58,7 +33,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
     !!navigator.mediaDevices?.getUserMedia;
 
   // ---------------------------------------------------------------------------
-  // STT — Deepgram WebSocket
+  // STT — backend WebSocket proxy → Deepgram (key never in browser)
   // ---------------------------------------------------------------------------
 
   const stopListening = useCallback(() => {
@@ -81,8 +56,8 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
     setTranscript('');
   }, []);
 
-  const onCommitRef = useRef(null); // fires on every speech_final (regardless of silenceMs)
-  const onSpeechRef = useRef(null);  // fires on any detected speech (for interruption)
+  const onCommitRef = useRef(null);
+  const onSpeechRef = useRef(null);
   const interimBufferRef = useRef('');
 
   const startListening = useCallback(async ({ silenceMs = 400, onSilence, onCommit, onSpeech } = {}) => {
@@ -93,7 +68,6 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
     onSpeechRef.current = onSpeech;
 
     try {
-      // echoCancellation filters out audio playing through speakers (e.g. verova's own voice)
       const micStream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true },
       });
@@ -107,17 +81,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
         endpointing: String(silenceMs),
       });
 
-      const dgToken = await getDeepgramToken();
-      if (!dgToken) {
-        console.error('[useVoice] getDeepgramToken returned null — check backend /api/deepgram-token');
-        micStreamRef.current?.getTracks().forEach(t => t.stop());
-        micStreamRef.current = null;
-        return;
-      }
-      const ws = new WebSocket(
-        `wss://api.deepgram.com/v1/listen?${params}`,
-        ['token', dgToken]
-      );
+      const ws = new WebSocket(`${WS_URL}/api/stt?${params}`);
       wsRef.current = ws;
 
       ws.onopen = () => {
@@ -137,7 +101,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
           }
         };
 
-        mr.start(100); // send audio chunks every 100ms
+        mr.start(100);
       };
 
       ws.onmessage = (e) => {
@@ -147,7 +111,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
 
           const text = data.channel?.alternatives?.[0]?.transcript;
           if (text) {
-            onSpeechRef.current?.(); // user's voice detected — caller can interrupt TTS
+            onSpeechRef.current?.();
             if (data.is_final) {
               interimBufferRef.current += ' ' + text;
               setTranscript(interimBufferRef.current.trim());
@@ -156,23 +120,20 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
             }
           }
 
-          // speech_final = Deepgram detected end of utterance.
-          // Note: the final result sometimes has an empty transcript — use
-          // interimBufferRef as fallback so we never silently drop a send.
           if (data.speech_final) {
             const full = (interimBufferRef.current + ' ' + (text || '')).trim();
             interimBufferRef.current = '';
             setTranscript('');
             if (full) {
-              onCommitRef.current?.(full); // always fires — used for accumulation
-              onSilenceRef.current?.(full); // only fires if silenceMs was set
+              onCommitRef.current?.(full);
+              onSilenceRef.current?.(full);
             }
           }
         } catch { /* ignore parse errors */ }
       };
 
-      ws.onerror = (e) => { console.error('[useVoice] Deepgram WS error', e); stopListening(); };
-      ws.onclose = (e) => { if (e.code !== 1000) console.warn('[useVoice] Deepgram WS closed', e.code, e.reason); setIsListening(false); setTranscript(''); };
+      ws.onerror = (e) => { console.error('[useVoice] STT WS error', e); stopListening(); };
+      ws.onclose = (e) => { if (e.code !== 1000) console.warn('[useVoice] STT WS closed', e.code, e.reason); setIsListening(false); setTranscript(''); };
 
     } catch (err) {
       console.error('[mic error]', err);
@@ -180,7 +141,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
   }, [sttSupported, isListening, stopListening]);
 
   // ---------------------------------------------------------------------------
-  // TTS — OpenAI via backend proxy
+  // TTS — Deepgram Aura via backend proxy (fast, key stays server-side)
   // ---------------------------------------------------------------------------
 
   const audioRef = useRef(null);
@@ -189,8 +150,8 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
   const speedRef = useRef(1.0);
   const [speedDisplay, setSpeedDisplay] = useState(1.0);
   const iosUnlockedRef = useRef(false);
-  const speechQueueRef = useRef([]);   // queued sentence strings
-  const isPlayingRef = useRef(false);  // true while a sentence is fetching/playing
+  const speechQueueRef = useRef([]);
+  const isPlayingRef = useRef(false);
 
   const setSpeed = useCallback((newSpeed) => {
     const clamped = Math.min(2.0, Math.max(0.5, newSpeed));
@@ -206,7 +167,6 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
     }
   }, []);
 
-  // Forward declaration so _playNext can reference _drainQueue
   const _drainQueueRef = useRef(null);
 
   const _playNext = useCallback(async (text) => {
@@ -215,17 +175,16 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
     speakAbortRef.current = controller;
 
     try {
-      const dgToken = await getDeepgramToken();
-      if (!dgToken) { _drainQueueRef.current?.(); return; }
-      const res = await fetch(
-        'https://api.deepgram.com/v1/speak?model=aura-asteria-en&encoding=mp3',
-        {
-          method: 'POST',
-          headers: { Authorization: `Token ${dgToken}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text }),
-          signal: controller.signal,
-        }
-      );
+      const clerkToken = await _getToken();
+      const res = await fetch(`${BASE_URL}/api/speak`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(clerkToken ? { Authorization: `Bearer ${clerkToken}` } : {}),
+        },
+        body: JSON.stringify({ text }),
+        signal: controller.signal,
+      });
 
       if (!res.ok || controller.signal.aborted) { _drainQueueRef.current?.(); return; }
 
@@ -258,7 +217,6 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
     _playNext(next);
   }, [_playNext]);
 
-  // Keep the ref in sync so _playNext can call _drainQueue without a circular dep
   useEffect(() => { _drainQueueRef.current = _drainQueue; }, [_drainQueue]);
 
   const stopSpeaking = useCallback(() => {
@@ -278,7 +236,6 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
   const speak = useCallback((text) => {
     if (!text?.trim()) return;
 
-    // iOS audio context unlock
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
     if (isIOS && !iosUnlockedRef.current) {
       new Audio().play().catch(() => {});
@@ -295,7 +252,6 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
     }
   }, [_drainQueue]);
 
-  // Cleanup on unmount
   useEffect(() => {
     return () => {
       stopListening();
