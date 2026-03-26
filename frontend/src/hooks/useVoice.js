@@ -16,7 +16,7 @@ async function getDeepgramToken() {
     const res = await fetch(`${BASE_URL}/api/deepgram-token`, {
       headers: clerkToken ? { Authorization: `Bearer ${clerkToken}` } : {},
     });
-    if (!res.ok) return null;
+    if (!res.ok) { console.error('[useVoice] deepgram-token fetch failed', res.status); return null; }
     const { token } = await res.json();
     _dgToken = token;
     _dgTokenExpiry = Date.now() + 55_000;
@@ -108,6 +108,12 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
       });
 
       const dgToken = await getDeepgramToken();
+      if (!dgToken) {
+        console.error('[useVoice] getDeepgramToken returned null — check backend /api/deepgram-token');
+        micStreamRef.current?.getTracks().forEach(t => t.stop());
+        micStreamRef.current = null;
+        return;
+      }
       const ws = new WebSocket(
         `wss://api.deepgram.com/v1/listen?${params}`,
         ['token', dgToken]
@@ -165,8 +171,8 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
         } catch { /* ignore parse errors */ }
       };
 
-      ws.onerror = () => stopListening();
-      ws.onclose = () => { setIsListening(false); setTranscript(''); };
+      ws.onerror = (e) => { console.error('[useVoice] Deepgram WS error', e); stopListening(); };
+      ws.onclose = (e) => { if (e.code !== 1000) console.warn('[useVoice] Deepgram WS closed', e.code, e.reason); setIsListening(false); setTranscript(''); };
 
     } catch (err) {
       console.error('[mic error]', err);
