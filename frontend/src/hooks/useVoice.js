@@ -54,7 +54,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
   const micStreamRef = useRef(null);
   const onSilenceRef = useRef(null);
 
-  const sttSupported = !!DEEPGRAM_KEY &&
+  const sttSupported =
     typeof navigator !== 'undefined' &&
     !!navigator.mediaDevices?.getUserMedia;
 
