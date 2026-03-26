@@ -9,6 +9,9 @@ const SECTIONS = [
   { key: 'raw_quotes',  label: 'Their words',   icon: '✍️' },
 ];
 
+// How many items to show before "show more"
+const DISPLAY_LIMITS = { traits: 10, experiences: 8, values: 8, goals: 8, raw_quotes: 6 };
+
 /**
  * Collapsible profile sidebar showing what Verova knows about the user.
  * Tags animate in when they first appear.
@@ -21,6 +24,10 @@ const SECTIONS = [
 export default function ProfileSidebar({ profile, isOpen, onClose }) {
   const prevProfileRef = useRef({});
   const [newKeys, setNewKeys] = useState(new Set());
+  const [expandedSections, setExpandedSections] = useState({});
+
+  const toggleExpand = (key) =>
+    setExpandedSections(prev => ({ ...prev, [key]: !prev[key] }));
 
   // Track which tags are newly added so we can animate them in
   useEffect(() => {
@@ -128,29 +135,37 @@ export default function ProfileSidebar({ profile, isOpen, onClose }) {
                     )}
 
                     {/* Arrays: traits, experiences, values, goals, raw_quotes */}
-                    {Array.isArray(val) && (
-                      <div className={key === 'raw_quotes' ? 'space-y-2' : 'flex flex-wrap gap-1.5'}>
-                        {val.map((item, i) => (
-                          key === 'raw_quotes' ? (
-                            <Quote
-                              key={i}
-                              tagKey={`${key}:${item}`}
-                              isNew={newKeys.has(`${key}:${item}`)}
+                    {Array.isArray(val) && (() => {
+                      const limit = DISPLAY_LIMITS[key] ?? val.length;
+                      const isExpanded = expandedSections[key];
+                      const visible = isExpanded ? val : val.slice(0, limit);
+                      const hidden = val.length - limit;
+                      return (
+                        <>
+                          <div className={key === 'raw_quotes' ? 'space-y-2' : 'flex flex-wrap gap-1.5'}>
+                            {visible.map((item, i) => (
+                              key === 'raw_quotes' ? (
+                                <Quote key={i} tagKey={`${key}:${item}`} isNew={newKeys.has(`${key}:${item}`)}>
+                                  {item}
+                                </Quote>
+                              ) : (
+                                <Tag key={i} tagKey={`${key}:${item}`} isNew={newKeys.has(`${key}:${item}`)}>
+                                  {item}
+                                </Tag>
+                              )
+                            ))}
+                          </div>
+                          {hidden > 0 && (
+                            <button
+                              onClick={() => toggleExpand(key)}
+                              className="mt-1.5 text-[10px] font-body text-white/25 hover:text-white/50 transition-colors"
                             >
-                              {item}
-                            </Quote>
-                          ) : (
-                            <Tag
-                              key={i}
-                              tagKey={`${key}:${item}`}
-                              isNew={newKeys.has(`${key}:${item}`)}
-                            >
-                              {item}
-                            </Tag>
-                          )
-                        ))}
-                      </div>
-                    )}
+                              {isExpanded ? 'show less' : `+${hidden} more`}
+                            </button>
+                          )}
+                        </>
+                      );
+                    })()}
                   </section>
                 );
               })}

@@ -299,6 +299,9 @@ async function extractAndSaveProfile(userId, projectId = null) {
     return;
   }
 
+  // Hard caps per section — prevent runaway accumulation of near-duplicate entries
+  const SECTION_CAPS = { traits: 25, experiences: 30, values: 20, goals: 25, raw_quotes: 20 };
+
   for (const [key, value] of Object.entries(extracted)) {
     if (!value || (Array.isArray(value) && value.length === 0)) continue;
     if (Array.isArray(value)) {
@@ -306,7 +309,8 @@ async function extractAndSaveProfile(userId, projectId = null) {
       const merged = Array.isArray(existing)
         ? [...new Set([...existing, ...value])]
         : value;
-      await upsertProfileKey(key, merged, userId);
+      const cap = SECTION_CAPS[key];
+      await upsertProfileKey(key, cap ? merged.slice(0, cap) : merged, userId);
     } else {
       await upsertProfileKey(key, value, userId);
     }

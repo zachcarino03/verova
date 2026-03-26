@@ -83,23 +83,29 @@ function buildProfileExtractionPrompt(conversation, currentProfile) {
     .map(m => `${m.role === 'user' ? 'Person' : 'Verova'}: ${m.content}`)
     .join('\n\n');
 
-  return `You are a profile extractor. Read this conversation and extract or update profile information about the person.
+  return `You are a profile extractor. Read this conversation and identify ONLY genuinely new, meaningfully distinct information about the person.
 
-Return ONLY a valid JSON object with any of these keys (only include keys where you found new or updated info):
-- "traits": array of personality traits or characteristics
-- "experiences": array of notable experiences, jobs, or life events mentioned
-- "values": array of things they clearly care about
-- "goals": array of goals, ambitions, or things they want
-- "tone": string describing their natural communication style (e.g. "casual and self-deprecating", "direct and confident")
-- "raw_quotes": array of their exact memorable phrases or sentences (verbatim)
+STRICT DEDUPLICATION RULES — read carefully:
+- Only add items that are clearly different from what already exists — NOT variations or rephrasing of existing items
+- Examples of what NOT to add: if "tests boundaries" already exists, do NOT add "tests boundaries with off-topic questions"; if "goal-oriented" exists, do NOT add "driven and goal-oriented"; if "wants authenticity in writing" exists, do NOT add "values authenticity in writing voice"
+- Fewer, precise items is always better than many overlapping ones
+- raw_quotes: only add verbatim memorable phrases the person actually said — not descriptions of behavior
 
-Current profile (do not repeat what's already here unless updating it):
+Return ONLY a valid JSON object with any of these keys (include a key ONLY if you found genuinely new, distinct info):
+- "traits": array of personality traits or characteristics (max 3 new items)
+- "experiences": array of notable experiences, jobs, or life events mentioned (max 3 new items)
+- "values": array of things they clearly care about (max 3 new items)
+- "goals": array of goals, ambitions, or things they want (max 3 new items)
+- "tone": string describing their natural communication style (only update if significantly new info)
+- "raw_quotes": array of verbatim memorable phrases they said (max 3 new items)
+
+Current profile (do not add anything that overlaps with what's already here):
 ${JSON.stringify(currentProfile, null, 2)}
 
 Conversation:
 ${conversationBlock}
 
-Return ONLY the JSON object. No explanation. If nothing new was found, return {}.`;
+Return ONLY the JSON object. No explanation. If nothing genuinely new was found, return {}.`;
 }
 
 module.exports = { buildGeneratorPrompt, buildProfileExtractionPrompt };
