@@ -144,27 +144,38 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
   // TTS — Deepgram Aura via backend proxy (fast, key stays server-side)
   // ---------------------------------------------------------------------------
 
-  const audioRef = useRef(null);
-  const audioUrlRef = useRef(null);
+  const audioCtxRef = useRef(null);
+  const sourceRef = useRef(null);
   const speakAbortRef = useRef(null);
   const speedRef = useRef(1.0);
   const [speedDisplay, setSpeedDisplay] = useState(1.0);
-  const iosUnlockedRef = useRef(false);
   const speechQueueRef = useRef([]);
   const isPlayingRef = useRef(false);
+
+  // Unlock AudioContext on first user gesture — required for iOS Safari autoplay policy.
+  // Once resumed via a real touch/click, it stays unlocked for all future programmatic calls.
+  useEffect(() => {
+    const unlock = () => {
+      if (!audioCtxRef.current) {
+        audioCtxRef.current = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtxRef.current.state === 'suspended') {
+        audioCtxRef.current.resume();
+      }
+    };
+    document.addEventListener('touchstart', unlock, { once: true, passive: true });
+    document.addEventListener('click', unlock, { once: true, passive: true });
+    return () => {
+      document.removeEventListener('touchstart', unlock);
+      document.removeEventListener('click', unlock);
+    };
+  }, []);
 
   const setSpeed = useCallback((newSpeed) => {
     const clamped = Math.min(2.0, Math.max(0.5, newSpeed));
     speedRef.current = clamped;
     setSpeedDisplay(clamped);
-    if (audioRef.current) audioRef.current.playbackRate = clamped;
-  }, []);
-
-  const revokeAudioUrl = useCallback(() => {
-    if (audioUrlRef.current) {
-      URL.revokeObjectURL(audioUrlRef.current);
-      audioUrlRef.current = null;
-    }
+    if (sourceRef.current) sourceRef.current.playbackRate.value = clamped;
   }, []);
 
   const _drainQueueRef = useRef(null);
@@ -188,23 +199,32 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
 
       if (!res.ok || controller.signal.aborted) { _drainQueueRef.current?.(); return; }
 
-      const blob = await res.blob();
+      const arrayBuffer = await res.arrayBuffer();
       if (controller.signal.aborted) { _drainQueueRef.current?.(); return; }
 
-      const url = URL.createObjectURL(blob);
-      audioUrlRef.current = url;
+      // Lazily create AudioContext if the unlock gesture happened before this hook mounted
+      if (!audioCtxRef.current) {
+        audioCtxRef.current = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      const ctx = audioCtxRef.current;
+      if (ctx.state === 'suspended') await ctx.resume();
 
-      const audio = new Audio(url);
-      audioRef.current = audio;
-      audio.playbackRate = speedRef.current;
-      const onDone = () => { revokeAudioUrl(); _drainQueueRef.current?.(); };
-      audio.onended = onDone;
-      audio.onerror = onDone;
-      audio.play().catch(onDone);
+      const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
+      if (controller.signal.aborted) { _drainQueueRef.current?.(); return; }
+
+      const source = ctx.createBufferSource();
+      source.buffer = audioBuffer;
+      source.playbackRate.value = speedRef.current;
+      source.connect(ctx.destination);
+      sourceRef.current = source;
+
+      const onDone = () => { sourceRef.current = null; _drainQueueRef.current?.(); };
+      source.onended = onDone;
+      source.start(0);
     } catch (err) {
       if (err.name !== 'AbortError') _drainQueueRef.current?.();
     }
-  }, [revokeAudioUrl]);
+  }, []);
 
   const _drainQueue = useCallback(() => {
     if (speechQueueRef.current.length === 0) {
@@ -222,25 +242,15 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
   const stopSpeaking = useCallback(() => {
     speechQueueRef.current = [];
     speakAbortRef.current?.abort();
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.src = '';
-      audioRef.current = null;
-    }
-    revokeAudioUrl();
+    try { sourceRef.current?.stop(); } catch {}
+    sourceRef.current = null;
     isPlayingRef.current = false;
     setIsSpeaking(false);
     onSpeakEndRef.current?.();
-  }, [revokeAudioUrl]);
+  }, []);
 
   const speak = useCallback((text) => {
     if (!text?.trim()) return;
-
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-    if (isIOS && !iosUnlockedRef.current) {
-      new Audio().play().catch(() => {});
-      iosUnlockedRef.current = true;
-    }
 
     speechQueueRef.current.push(text.trim());
 
