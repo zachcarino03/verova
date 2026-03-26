@@ -215,16 +215,17 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
     speakAbortRef.current = controller;
 
     try {
-      const clerkToken = await _getToken();
-      const res = await fetch(`${BASE_URL}/api/speak`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(clerkToken ? { Authorization: `Bearer ${clerkToken}` } : {}),
-        },
-        body: JSON.stringify({ text }),
-        signal: controller.signal,
-      });
+      const dgToken = await getDeepgramToken();
+      if (!dgToken) { _drainQueueRef.current?.(); return; }
+      const res = await fetch(
+        'https://api.deepgram.com/v1/speak?model=aura-asteria-en&encoding=mp3',
+        {
+          method: 'POST',
+          headers: { Authorization: `Token ${dgToken}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text }),
+          signal: controller.signal,
+        }
+      );
 
       if (!res.ok || controller.signal.aborted) { _drainQueueRef.current?.(); return; }
 

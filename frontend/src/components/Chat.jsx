@@ -101,6 +101,8 @@ export default function Chat({
   };
 
   const { isListening, transcript, startListening, stopListening, supported } = useVoice();
+  const startListeningRef = useRef(startListening);
+  useEffect(() => { startListeningRef.current = startListening; }, [startListening]);
 
   // Auto-scroll
   useEffect(() => {
@@ -147,7 +149,7 @@ export default function Chat({
   // interrupts verova if she's talking. onSilence sends without closing mic.
   useEffect(() => {
     onRegisterAutoListen?.(() => {
-      startListening({
+      startListeningRef.current({
         silenceMs: 200,
         onSpeech: () => {
           if (isSpeakingRef.current) stopSpeaking?.();
