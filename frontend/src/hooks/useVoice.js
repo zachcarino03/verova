@@ -38,6 +38,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
   // ---------------------------------------------------------------------------
 
   const stopListening = useCallback(() => {
+    clearTimeout(sentenceTimerRef.current);
     mediaRecorderRef.current?.stop();
     mediaRecorderRef.current = null;
 
@@ -60,6 +61,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
   const onCommitRef = useRef(null);
   const onSpeechRef = useRef(null);
   const interimBufferRef = useRef('');
+  const sentenceTimerRef = useRef(null);
 
   const startListening = useCallback(async ({ silenceMs = 400, onSilence, onCommit, onSpeech } = {}) => {
     if (!sttSupported || isListening) return;
@@ -116,12 +118,29 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
             if (data.is_final) {
               interimBufferRef.current += ' ' + text;
               setTranscript(interimBufferRef.current.trim());
+
+              // Sentence-boundary fast-commit: smart_format adds punctuation to is_final
+              // results. If the phrase ends with . ? ! commit after 350ms instead of
+              // waiting the full endpointing silence — makes responses feel instant.
+              clearTimeout(sentenceTimerRef.current);
+              if (/[.!?]+\s*$/.test(text.trim())) {
+                sentenceTimerRef.current = setTimeout(() => {
+                  const full = interimBufferRef.current.trim();
+                  if (!full) return;
+                  interimBufferRef.current = '';
+                  setTranscript('');
+                  onCommitRef.current?.(full);
+                  onSilenceRef.current?.(full);
+                }, 350);
+              }
             } else {
               setTranscript((interimBufferRef.current + ' ' + text).trim());
             }
           }
 
           if (data.speech_final) {
+            // Cancel any pending sentence timer — speech_final is the authoritative commit.
+            clearTimeout(sentenceTimerRef.current);
             // interimBufferRef already has this text if is_final was also true (the common case).
             // Re-adding text here would double every transcript, so only add if is_final was false.
             if (!data.is_final && text) interimBufferRef.current += ' ' + text;
