@@ -4,7 +4,27 @@ let _getToken = async () => null;
 export function setVoiceGetToken(fn) { _getToken = fn; }
 
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
-const WS_URL = BASE_URL.replace(/^http/, 'ws');
+
+// Module-level token cache — one 60s token shared across all hook instances.
+let _dgToken = null;
+let _dgTokenExpiry = 0;
+
+async function getDeepgramToken() {
+  if (_dgToken && Date.now() < _dgTokenExpiry) return _dgToken;
+  try {
+    const clerkToken = await _getToken();
+    const res = await fetch(`${BASE_URL}/api/deepgram-token`, {
+      headers: clerkToken ? { Authorization: `Bearer ${clerkToken}` } : {},
+    });
+    if (!res.ok) return null;
+    const { token } = await res.json();
+    _dgToken = token;
+    _dgTokenExpiry = Date.now() + 55_000;
+    return token;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * useVoice — Deepgram streaming STT + ElevenLabs TTS.
@@ -87,7 +107,11 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
         endpointing: String(silenceMs),
       });
 
-      const ws = new WebSocket(`${WS_URL}/api/stt?${params}`);
+      const dgToken = await getDeepgramToken();
+      const ws = new WebSocket(
+        `wss://api.deepgram.com/v1/listen?${params}`,
+        ['token', dgToken]
+      );
       wsRef.current = ws;
 
       ws.onopen = () => {
