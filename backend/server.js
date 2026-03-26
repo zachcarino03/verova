@@ -140,18 +140,27 @@ wss.on('connection', (clientWs, req) => {
     ['token', dgKey]
   );
 
+  dgWs.on('open', () => console.log('[stt proxy] Deepgram connected'));
+
   // Client → Deepgram (audio chunks)
   clientWs.on('message', (data) => {
-    if (dgWs.readyState === WS.OPEN) dgWs.send(data);
+    if (dgWs.readyState === WS.OPEN) {
+      dgWs.send(data);
+    } else {
+      console.warn('[stt proxy] audio dropped — dgWs state:', dgWs.readyState);
+    }
   });
 
   // Deepgram → Client (transcription JSON)
   dgWs.on('message', (data) => {
-    if (clientWs.readyState === WS.OPEN) clientWs.send(data);
+    if (clientWs.readyState === WS.OPEN) clientWs.send(data.toString());
   });
 
   clientWs.on('close', () => { try { dgWs.close(); } catch {} });
-  dgWs.on('close',     () => { try { clientWs.close(); } catch {} });
+  dgWs.on('close', (code, reason) => {
+    console.log('[stt proxy] Deepgram closed', code, reason?.toString());
+    try { clientWs.close(); } catch {}
+  });
   clientWs.on('error', () => { try { dgWs.close(); } catch {} });
   dgWs.on('error', (err) => {
     console.error('[stt proxy] Deepgram error:', err.message);
