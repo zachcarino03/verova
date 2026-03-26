@@ -259,6 +259,8 @@ export default function ProjectView() {
           width: '200vw',
           transform: mobileTab === 'document' ? 'translateX(-100vw)' : 'translateX(0)',
           transition: 'transform 0.3s cubic-bezier(0.33, 1, 0.68, 1)',
+          touchAction: 'pan-y',          // let JS handle horizontal — prevents browser back gesture
+          overscrollBehaviorX: 'none',   // block overscroll-triggered navigation on Android
         } : {}}
         onTouchStart={isMobile ? handleTouchStart : undefined}
         onTouchEnd={isMobile ? handleTouchEnd : undefined}

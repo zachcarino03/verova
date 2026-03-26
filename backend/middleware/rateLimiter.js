@@ -76,7 +76,7 @@ const docLimiter = rateLimit({
 
 const voiceLimiter = rateLimit({
   windowMs: 60 * 1000,
-  max: 15,
+  max: 60, // sentence streaming sends ~5-8 requests per AI response
   standardHeaders: true,
   legacyHeaders: false,
   validate: { xForwardedForHeader: false },
