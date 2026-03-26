@@ -207,7 +207,7 @@ export default function HomePage() {
                   ))}
                 </ul>
                 <a
-                  href={`https://veroveapp.lemonsqueezy.com/checkout/buy/1449027?checkout[custom][user_id]=${user?.id || ''}&checkout[email]=${encodeURIComponent(user?.primaryEmailAddress?.emailAddress || '')}`}
+                  href={`https://verovaapp.lemonsqueezy.com/checkout/buy/980c6b05-6f39-497b-996f-373732e876ae?checkout[custom][user_id]=${user?.id || ''}&checkout[email]=${encodeURIComponent(user?.primaryEmailAddress?.emailAddress || '')}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="block w-full py-2.5 rounded-full bg-amber-400 text-[#0a0a0f] text-sm font-body font-medium text-center hover:bg-amber-300 transition-all"
