@@ -105,6 +105,9 @@ export default function Chat({
   const startListeningRef = useRef(startListening);
   useEffect(() => { startListeningRef.current = startListening; }, [startListening]);
 
+  const voiceModeRef = useRef(voiceMode);
+  useEffect(() => { voiceModeRef.current = voiceMode; }, [voiceMode]);
+
   // Expose STT pause/resume to ProjectView so it can gate the mic while Verova speaks
   useEffect(() => {
     onRegisterVoiceControls?.({ pauseSTT, resumeSTT });
@@ -126,6 +129,22 @@ export default function Chat({
   useEffect(() => {
     if (!isListening) committedTextRef.current = '';
   }, [isListening]);
+
+  // Auto-restart STT in voice mode if the Deepgram connection drops
+  // (Deepgram closes the WS after ~12s of no audio — happens when sttPaused during TTS)
+  useEffect(() => {
+    if (!voiceMode || isListening) return;
+    const t = setTimeout(() => {
+      if (!voiceModeRef.current) return; // user may have exited voice mode in the meantime
+      startListeningRef.current({
+        silenceMs: 800,
+        onSilence: (text) => {
+          if (text?.trim()) sendRef.current?.(text.trim());
+        },
+      });
+    }, 500);
+    return () => clearTimeout(t);
+  }, [isListening, voiceMode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keep isSpeakingRef in sync for use inside startListening closures
   useEffect(() => { isSpeakingRef.current = isSpeaking; }, [isSpeaking]);
