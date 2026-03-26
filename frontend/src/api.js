@@ -104,6 +104,16 @@ export async function updateProjectFields(id, fields) {
   return res.json();
 }
 
+export async function fetchSubscription() {
+  try {
+    const res = await fetch(`${BASE_URL}/api/subscription`, { headers: await authHeaders() });
+    if (!res.ok) return { plan: 'free' };
+    return res.json();
+  } catch {
+    return { plan: 'free' };
+  }
+}
+
 export async function deleteProject(id) {
   const res = await fetch(`${BASE_URL}/api/projects/${id}`, {
     method: 'DELETE',

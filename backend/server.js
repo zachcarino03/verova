@@ -4,7 +4,7 @@ const http = require('http');
 const express = require('express');
 const cors = require('cors');
 const { WebSocketServer, WebSocket: WS } = require('ws');
-const { getAllMessages, init, cleanOldData } = require('./db');
+const { getAllMessages, init, cleanOldData, pool } = require('./db');
 const { userSync } = require('./middleware/userSync');
 const { generalLimiter, healthLimiter } = require('./middleware/rateLimiter');
 const { validateQuery } = require('./middleware/validate');
@@ -15,6 +15,7 @@ const documentRouter = require('./routes/document');
 const profileRouter = require('./routes/profile');
 const voiceRouter = require('./routes/voice');
 const projectsRouter = require('./routes/projects');
+const webhooksRouter = require('./routes/webhooks');
 
 const app    = express();
 const server = http.createServer(app);
@@ -41,6 +42,9 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 
+// Webhook routes — raw body needed for HMAC verification, must come BEFORE express.json()
+app.use('/api/webhooks', webhooksRouter);
+
 // Limit request body size to prevent resource exhaustion (OWASP A05)
 app.use(express.json({ limit: '500kb' }));
 app.options('*', cors());
@@ -59,6 +63,21 @@ app.use('/api', voiceRouter);          // /api/speak, /api/deepgram-token
 // Routes — userSync verifies Clerk JWT on all remaining /api routes
 // ---------------------------------------------------------------------------
 app.use('/api', userSync);
+
+// GET /api/subscription — return user's current plan
+app.get('/api/subscription', async (req, res) => {
+  try {
+    const r = await pool.query(
+      'SELECT plan, current_period_ends_at FROM users WHERE id = $1',
+      [req.userId]
+    );
+    const row = r.rows[0];
+    res.json({ plan: row?.plan || 'free', current_period_ends_at: row?.current_period_ends_at || null });
+  } catch (err) {
+    console.error('[subscription]', err);
+    res.status(500).json({ error: 'Failed to fetch subscription' });
+  }
+});
 
 app.use('/api/chat', chatRouter);
 app.use('/api', documentRouter);       // /api/stream-document, /api/update-document

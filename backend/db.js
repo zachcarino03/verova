@@ -114,6 +114,12 @@ async function init() {
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_usage_logs_user     ON usage_logs(user_id, created_at)`);
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_usage_logs_event    ON usage_logs(event, created_at)`);
 
+  // --- subscription columns (added after initial launch) ---
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS plan TEXT NOT NULL DEFAULT 'free'`);
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS ls_subscription_id TEXT`);
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS ls_customer_id TEXT`);
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS current_period_ends_at TIMESTAMPTZ`);
+
   console.log('[db] PostgreSQL tables and indexes ready');
 }
 

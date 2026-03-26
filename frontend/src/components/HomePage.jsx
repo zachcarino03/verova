@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { UserButton } from '@clerk/clerk-react';
-import { fetchProjects, createProject, deleteProject } from '../api';
+import { UserButton, useUser } from '@clerk/clerk-react';
+import { fetchProjects, createProject, deleteProject, fetchSubscription } from '../api';
 import ProjectCard from './ProjectCard';
 import NewProjectModal from './NewProjectModal';
 import OnboardingTour from './OnboardingTour';
@@ -31,8 +31,10 @@ export default function HomePage() {
   const [showModal, setShowModal] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [showTour, setShowTour] = useState(() => !localStorage.getItem('verova_tour_done'));
+  const [isPro, setIsPro] = useState(false);
   const navigate = useNavigate();
   const { isLight, toggle: toggleTheme } = useTheme();
+  const { user } = useUser();
 
   const handleDelete = async (id) => {
     if (!window.confirm('delete this project? this can\'t be undone')) return;
@@ -45,8 +47,8 @@ export default function HomePage() {
   };
 
   useEffect(() => {
-    fetchProjects()
-      .then(setProjects)
+    Promise.all([fetchProjects(), fetchSubscription()])
+      .then(([p, sub]) => { setProjects(p); setIsPro(sub.plan === 'pro'); })
       .catch(console.error)
       .finally(() => setLoading(false));
   }, []);
@@ -138,7 +140,7 @@ export default function HomePage() {
                 project={p}
                 onClick={() => navigate(`/project/${p.id}`)}
                 onDelete={(e) => { e.stopPropagation(); handleDelete(p.id); }}
-                isPro={projects.length > 1}
+                isPro={isPro}
               />
             ))}
           </div>
@@ -204,7 +206,12 @@ export default function HomePage() {
                     </li>
                   ))}
                 </ul>
-                <a href="https://veroveapp.lemonsqueezy.com" target="_blank" rel="noopener noreferrer" className="block w-full py-2.5 rounded-full bg-amber-400 text-[#0a0a0f] text-sm font-body font-medium text-center hover:bg-amber-300 transition-all">
+                <a
+                  href={`https://veroveapp.lemonsqueezy.com/checkout/buy/1449027?checkout[custom][user_id]=${user?.id || ''}&checkout[email]=${encodeURIComponent(user?.primaryEmailAddress?.emailAddress || '')}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block w-full py-2.5 rounded-full bg-amber-400 text-[#0a0a0f] text-sm font-body font-medium text-center hover:bg-amber-300 transition-all"
+                >
                   upgrade to Pro
                 </a>
               </div>

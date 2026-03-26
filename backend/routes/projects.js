@@ -1,7 +1,7 @@
 const express = require('express');
 const { z } = require('zod');
 const router = express.Router();
-const { db, createProject, getAllProjects, getProjectById, updateProject, deleteProject } = require('../db');
+const { db, pool, createProject, getAllProjects, getProjectById, updateProject, deleteProject } = require('../db');
 const { validate } = require('../middleware/validate');
 
 const createProjectSchema = z.object({
@@ -36,9 +36,13 @@ router.get('/', async (req, res) => {
 // POST /api/projects — create new project
 router.post('/', validate(createProjectSchema), async (req, res) => {
   try {
-    const existingProjects = await db.all('SELECT id FROM projects WHERE user_id = ?', [req.userId]);
-    if (existingProjects.length >= 1) {
-      return res.status(403).json({ error: 'free_limit_reached' });
+    const userRow = await pool.query('SELECT plan FROM users WHERE id = $1', [req.userId]);
+    const plan = userRow.rows[0]?.plan || 'free';
+    if (plan !== 'pro') {
+      const existingProjects = await db.all('SELECT id FROM projects WHERE user_id = ?', [req.userId]);
+      if (existingProjects.length >= 1) {
+        return res.status(403).json({ error: 'free_limit_reached' });
+      }
     }
     const { title = 'Untitled', document_type = 'essay' } = req.body;
     const project = await createProject({ userId: req.userId, title, documentType: document_type });
