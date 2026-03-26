@@ -121,7 +121,10 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
           }
 
           if (data.speech_final) {
-            const full = (interimBufferRef.current + ' ' + (text || '')).trim();
+            // interimBufferRef already has this text if is_final was also true (the common case).
+            // Re-adding text here would double every transcript, so only add if is_final was false.
+            if (!data.is_final && text) interimBufferRef.current += ' ' + text;
+            const full = interimBufferRef.current.trim();
             interimBufferRef.current = '';
             setTranscript('');
             if (full) {
@@ -153,15 +156,22 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
   const isPlayingRef = useRef(false);
 
   // Unlock AudioContext on first user gesture — required for iOS Safari autoplay policy.
-  // Once resumed via a real touch/click, it stays unlocked for all future programmatic calls.
+  // Playing a real (silent) 1-sample buffer is more reliable than just resume() on iOS.
   useEffect(() => {
     const unlock = () => {
       if (!audioCtxRef.current) {
         audioCtxRef.current = new (window.AudioContext || window.webkitAudioContext)();
       }
-      if (audioCtxRef.current.state === 'suspended') {
-        audioCtxRef.current.resume();
-      }
+      const ctx = audioCtxRef.current;
+      // Play a 1-sample silent buffer — this fully unlocks iOS AudioContext
+      try {
+        const buf = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        src.start(0);
+      } catch {}
+      if (ctx.state === 'suspended') ctx.resume();
     };
     document.addEventListener('touchstart', unlock, { once: true, passive: true });
     document.addEventListener('click', unlock, { once: true, passive: true });

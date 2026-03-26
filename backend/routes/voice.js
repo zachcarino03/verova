@@ -36,17 +36,22 @@ router.post('/speak', voiceLimiter, validate(speakSchema), async (req, res) => {
       return res.status(dgRes.status).json({ error: 'Deepgram TTS request failed' });
     }
 
-    res.setHeader('Content-Type', 'audio/mpeg');
-    res.setHeader('Cache-Control', 'no-cache');
-    res.setHeader('Transfer-Encoding', 'chunked');
-
+    // Buffer the full response before sending — iOS Safari's arrayBuffer() can
+    // mishandle chunked transfer encoding, causing silent decode failures.
     const reader = dgRes.body.getReader();
+    const chunks = [];
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
-      res.write(Buffer.from(value));
+      chunks.push(value);
     }
-    res.end();
+    const totalLength = chunks.reduce((sum, c) => sum + c.length, 0);
+    const audio = Buffer.concat(chunks.map(c => Buffer.from(c)));
+
+    res.setHeader('Content-Type', 'audio/mpeg');
+    res.setHeader('Content-Length', totalLength);
+    res.setHeader('Cache-Control', 'no-cache');
+    res.end(audio);
   } catch (err) {
     console.error('[speak error]', err);
     if (!res.headersSent) {
