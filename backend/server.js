@@ -51,14 +51,18 @@ app.options('*', cors());
 app.use('/api', generalLimiter);
 
 // ---------------------------------------------------------------------------
-// Routes — userSync verifies Clerk JWT on all /api routes
+// Routes — voice endpoints are public (no userId needed, short-lived tokens)
+// ---------------------------------------------------------------------------
+app.use('/api', voiceRouter);          // /api/speak, /api/deepgram-token
+
+// ---------------------------------------------------------------------------
+// Routes — userSync verifies Clerk JWT on all remaining /api routes
 // ---------------------------------------------------------------------------
 app.use('/api', userSync);
 
 app.use('/api/chat', chatRouter);
 app.use('/api', documentRouter);       // /api/stream-document, /api/update-document
 app.use('/api/profile', profileRouter);
-app.use('/api', voiceRouter);          // /api/speak
 app.use('/api/projects', projectsRouter);
 
 // GET /api/conversation
