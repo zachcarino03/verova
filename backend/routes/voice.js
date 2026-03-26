@@ -1,9 +1,29 @@
 const express = require('express');
+const cors = require('cors');
 const { z } = require('zod');
 const { voiceLimiter } = require('../middleware/rateLimiter');
 const { validate } = require('../middleware/validate');
 
 const router = express.Router();
+
+const ALLOWED_ORIGINS = [
+  'https://app.verova.co',
+  'http://localhost:5173',
+  'http://localhost:5174',
+];
+
+const voiceCors = cors({
+  origin: (origin, cb) => {
+    if (!origin || ALLOWED_ORIGINS.includes(origin)) return cb(null, true);
+    cb(new Error('Not allowed by CORS'));
+  },
+  methods: ['GET', 'POST', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+});
+
+// Handle preflight for all voice routes
+router.options('*', voiceCors);
+router.use(voiceCors);
 
 const speakSchema = z.object({
   text: z.string().min(1, 'text is required').max(1000, 'text too long (max 1000 chars)'),
