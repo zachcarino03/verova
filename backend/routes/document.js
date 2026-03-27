@@ -3,7 +3,7 @@ const { z } = require('zod');
 const Anthropic = require('@anthropic-ai/sdk');
 const { getAllMessages, getProfile } = require('../db');
 const { buildGeneratorPrompt } = require('../prompts/generator');
-const { docLimiter } = require('../middleware/rateLimiter');
+const { docLimiter, docDailyLimiter } = require('../middleware/rateLimiter');
 const { validate } = require('../middleware/validate');
 
 const router = express.Router();
@@ -40,7 +40,7 @@ function sendSSE(res, event, data) {
 }
 
 // POST /api/stream-document
-router.post('/stream-document', docLimiter, validate(streamDocSchema), async (req, res) => {
+router.post('/stream-document', docLimiter, docDailyLimiter, validate(streamDocSchema), async (req, res) => {
   const { documentType = 'essay', projectId = null } = req.body;
   const pid = projectId ? Number(projectId) : null;
 
@@ -92,7 +92,7 @@ router.post('/stream-document', docLimiter, validate(streamDocSchema), async (re
 });
 
 // POST /api/update-document
-router.post('/update-document', docLimiter, validate(updateDocSchema), async (req, res) => {
+router.post('/update-document', docLimiter, docDailyLimiter, validate(updateDocSchema), async (req, res) => {
   const { instruction, currentDocument, documentType = 'essay', projectId = null } = req.body;
   const pid = projectId ? Number(projectId) : null;
 
@@ -153,7 +153,7 @@ router.post('/update-document', docLimiter, validate(updateDocSchema), async (re
 });
 
 // POST /api/critique-document
-router.post('/critique-document', docLimiter, validate(critiqueDocSchema), async (req, res) => {
+router.post('/critique-document', docLimiter, docDailyLimiter, validate(critiqueDocSchema), async (req, res) => {
   const { documentContent, documentType = 'essay' } = req.body;
 
   try {

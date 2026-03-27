@@ -3,12 +3,15 @@ require('dotenv').config();
 const http = require('http');
 const express = require('express');
 const cors = require('cors');
+const morgan = require('morgan');
+const Sentry = require('@sentry/node');
 const { WebSocketServer, WebSocket: WS } = require('ws');
 const { getAllMessages, init, cleanOldData, pool } = require('./db');
 const { userSync } = require('./middleware/userSync');
 const { generalLimiter, healthLimiter } = require('./middleware/rateLimiter');
 const { validateQuery } = require('./middleware/validate');
 const { z } = require('zod');
+const logger = require('./logger');
 
 const chatRouter = require('./routes/chat');
 const documentRouter = require('./routes/document');
@@ -21,6 +24,18 @@ const app    = express();
 const server = http.createServer(app);
 const PORT   = process.env.PORT || 3001;
 
+// ---------------------------------------------------------------------------
+// Sentry — must be initialized before any other middleware
+// ---------------------------------------------------------------------------
+if (process.env.SENTRY_DSN) {
+  Sentry.init({
+    dsn: process.env.SENTRY_DSN,
+    environment: process.env.NODE_ENV || 'development',
+    tracesSampleRate: 0.2,
+  });
+  app.use(Sentry.Handlers.requestHandler());
+}
+
 // Railway (and most PaaS) sit behind a load balancer — trust the first proxy
 // so req.ip resolves to the real client IP instead of the internal forwarder.
 app.set('trust proxy', 1);
@@ -28,6 +43,7 @@ app.set('trust proxy', 1);
 // ---------------------------------------------------------------------------
 // Middleware
 // ---------------------------------------------------------------------------
+app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 app.use(cors({
   origin: (origin, cb) => {
     const allowed = [
@@ -75,7 +91,7 @@ app.get('/api/subscription', async (req, res) => {
     const row = r.rows[0];
     res.json({ plan: row?.plan || 'free', current_period_ends_at: row?.current_period_ends_at || null });
   } catch (err) {
-    console.error('[subscription]', err);
+    logger.error('[subscription]', { message: err.message });
     res.status(500).json({ error: 'Failed to fetch subscription' });
   }
 });
@@ -95,7 +111,7 @@ app.get('/api/conversation', validateQuery(conversationQuerySchema), async (req,
     const messages = await getAllMessages(req.userId, projectId);
     return res.json(messages);
   } catch (err) {
-    console.error('[conversation error]', err);
+    logger.error('[conversation error]', { message: err.message });
     return res.status(500).json({ error: 'Failed to fetch conversation' });
   }
 });
@@ -112,9 +128,14 @@ app.use('/api', (req, res) => {
   res.status(404).json({ error: `Route not found: ${req.method} ${req.path}` });
 });
 
+// Sentry error handler must come before the generic error handler
+if (process.env.SENTRY_DSN) {
+  app.use(Sentry.Handlers.errorHandler());
+}
+
 // eslint-disable-next-line no-unused-vars
 app.use((err, _req, res, _next) => {
-  console.error('[unhandled error]', err);
+  logger.error('[unhandled error]', { message: err.message, stack: err.stack });
   res.status(500).json({ error: 'Internal server error' });
 });
 
@@ -160,14 +181,14 @@ wss.on('connection', (clientWs, req) => {
     ['token', dgKey]
   );
 
-  dgWs.on('open', () => console.log('[stt proxy] Deepgram connected'));
+  dgWs.on('open', () => logger.info('[stt proxy] Deepgram connected'));
 
   // Client → Deepgram (audio chunks)
   clientWs.on('message', (data) => {
     if (dgWs.readyState === WS.OPEN) {
       dgWs.send(data);
     } else {
-      console.warn('[stt proxy] audio dropped — dgWs state:', dgWs.readyState);
+      logger.warn('[stt proxy] audio dropped — dgWs state: ' + dgWs.readyState);
     }
   });
 
@@ -178,12 +199,12 @@ wss.on('connection', (clientWs, req) => {
 
   clientWs.on('close', () => { try { dgWs.close(); } catch {} });
   dgWs.on('close', (code, reason) => {
-    console.log('[stt proxy] Deepgram closed', code, reason?.toString());
+    logger.info('[stt proxy] Deepgram closed', { code, reason: reason?.toString() });
     try { clientWs.close(); } catch {}
   });
   clientWs.on('error', () => { try { dgWs.close(); } catch {} });
   dgWs.on('error', (err) => {
-    console.error('[stt proxy] Deepgram error:', err.message);
+    logger.error('[stt proxy] Deepgram error', { message: err.message });
     try { clientWs.close(); } catch {}
   });
 });
@@ -197,16 +218,17 @@ const REQUIRED_ENV_VARS = [
   'CLERK_SECRET_KEY',
   'DATABASE_URL',
   'DEEPGRAM_API_KEY',
+  'SENTRY_DSN',
 ];
 
 const missingVars = REQUIRED_ENV_VARS.filter((v) => !process.env[v]);
 if (missingVars.length > 0) {
   const msg = `Missing required environment variables: ${missingVars.join(', ')}`;
   if (process.env.NODE_ENV === 'production') {
-    console.error(`[startup] FATAL — ${msg}`);
+    logger.error(`[startup] FATAL — ${msg}`);
     process.exit(1);
   } else {
-    console.warn(`[startup] WARNING — ${msg}`);
+    logger.warn(`[startup] WARNING — ${msg}`);
   }
 }
 
@@ -216,7 +238,7 @@ if (missingVars.length > 0) {
 init()
   .then(() => {
     server.listen(PORT, () => {
-      console.log(`Verova backend running on http://localhost:${PORT}`);
+      logger.info(`Verova backend running on http://localhost:${PORT}`);
     });
 
     // Run cleanup daily
@@ -224,7 +246,7 @@ init()
     setInterval(() => cleanOldData().catch(console.error), ONE_DAY);
   })
   .catch(err => {
-    console.error('Failed to initialize database:', err);
+    logger.error('Failed to initialize database', { message: err.message, stack: err.stack });
     process.exit(1);
   });
 

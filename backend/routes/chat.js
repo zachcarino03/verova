@@ -4,7 +4,7 @@ const Anthropic = require('@anthropic-ai/sdk');
 const { insertMessage, getAllMessages, getProfile, upsertProfileKey, clearConversation, clearProfile } = require('../db');
 const { INTERVIEWER_SYSTEM_PROMPT } = require('../prompts/interviewer');
 const { buildProfileExtractionPrompt } = require('../prompts/generator');
-const { chatLimiter } = require('../middleware/rateLimiter');
+const { chatLimiter, chatDailyLimiter } = require('../middleware/rateLimiter');
 const { validate } = require('../middleware/validate');
 
 const router = express.Router();
@@ -45,7 +45,7 @@ const projectOnlySchema = z.object({
 const MODEL = 'claude-haiku-4-5-20251001';
 
 // POST /api/chat
-router.post('/', chatLimiter, validate(chatSchema), async (req, res) => {
+router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req, res) => {
   const { message, projectId, attachment } = req.body;
   const pid = projectId ? Number(projectId) : null;
   const uid = req.userId;
@@ -168,7 +168,7 @@ router.post('/', chatLimiter, validate(chatSchema), async (req, res) => {
 });
 
 // POST /api/chat/init
-router.post('/init', chatLimiter, validate(projectOnlySchema), async (req, res) => {
+router.post('/init', chatLimiter, chatDailyLimiter, validate(projectOnlySchema), async (req, res) => {
   const { projectId } = req.body;
   const pid = projectId ? Number(projectId) : null;
   const uid = req.userId;
