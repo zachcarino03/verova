@@ -45,8 +45,9 @@ app.use(cors({
 // Webhook routes — raw body needed for HMAC verification, must come BEFORE express.json()
 app.use('/api/webhooks', webhooksRouter);
 
-// Limit request body size to prevent resource exhaustion (OWASP A05)
-app.use(express.json({ limit: '500kb' }));
+// Limit request body size — raised to 15mb to support base64-encoded file attachments
+// (10MB PDF → ~13.3MB base64; images cap at 5MB → ~6.7MB base64)
+app.use(express.json({ limit: '15mb' }));
 app.options('*', cors());
 
 // ---------------------------------------------------------------------------
