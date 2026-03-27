@@ -33,7 +33,6 @@ if (process.env.SENTRY_DSN) {
     environment: process.env.NODE_ENV || 'development',
     tracesSampleRate: 0.2,
   });
-  app.use(Sentry.Handlers.requestHandler());
 }
 
 // Railway (and most PaaS) sit behind a load balancer — trust the first proxy
@@ -130,7 +129,7 @@ app.use('/api', (req, res) => {
 
 // Sentry error handler must come before the generic error handler
 if (process.env.SENTRY_DSN) {
-  app.use(Sentry.Handlers.errorHandler());
+  Sentry.setupExpressErrorHandler(app);
 }
 
 // eslint-disable-next-line no-unused-vars

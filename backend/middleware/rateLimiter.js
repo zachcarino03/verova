@@ -15,7 +15,7 @@
  * so shared IPs (NAT, office networks) don't penalise individual users.
  */
 
-const rateLimit = require('express-rate-limit');
+const { default: rateLimit, ipKeyGenerator } = require('express-rate-limit');
 
 const isTest = process.env.NODE_ENV === 'test';
 
@@ -61,7 +61,7 @@ const chatLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   validate: { xForwardedForHeader: false },
-  keyGenerator: (req) => req.userId || req.ip,
+  keyGenerator: (req) => req.userId || ipKeyGenerator(req),
   skip,
   handler,
 });
@@ -72,7 +72,7 @@ const chatDailyLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   validate: { xForwardedForHeader: false },
-  keyGenerator: (req) => `daily:${req.userId || req.ip}`,
+  keyGenerator: (req) => `daily:${req.userId || ipKeyGenerator(req)}`,
   skip,
   handler,
 });
@@ -87,7 +87,7 @@ const docLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   validate: { xForwardedForHeader: false },
-  keyGenerator: (req) => req.userId || req.ip,
+  keyGenerator: (req) => req.userId || ipKeyGenerator(req),
   skip,
   handler,
 });
@@ -98,7 +98,7 @@ const docDailyLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   validate: { xForwardedForHeader: false },
-  keyGenerator: (req) => `daily:${req.userId || req.ip}`,
+  keyGenerator: (req) => `daily:${req.userId || ipKeyGenerator(req)}`,
   skip,
   handler,
 });
@@ -109,7 +109,7 @@ const voiceLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   validate: { xForwardedForHeader: false },
-  keyGenerator: (req) => req.userId || req.ip,
+  keyGenerator: (req) => req.userId || ipKeyGenerator(req),
   skip,
   handler,
 });
