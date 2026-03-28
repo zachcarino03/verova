@@ -158,12 +158,13 @@ export default function DocumentPanel({
     loadingEditorRef.current = false;
   }, [editor]);
 
-  // After streaming ends, load the generated markdown into the WYSIWYG editor
+  // After streaming ends, load the generated markdown into the WYSIWYG editor.
+  // Also fires when editor first initializes (e.g. loading a saved document on page load).
   useEffect(() => {
     if (!isStreaming && document && editor) {
       loadIntoEditor(document);
     }
-  }, [isStreaming]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isStreaming, editor]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Separate useVoice instance for transcribe mode
   const { isListening: isTranscribing, startListening: startTranscribeSTT, stopListening: stopTranscribeSTT } = useVoice();
