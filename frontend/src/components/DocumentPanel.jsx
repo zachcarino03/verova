@@ -247,6 +247,9 @@ export default function DocumentPanel({
           markSaved();
           saveVersion(generatedDocRef.current, 'generated');
           fetchCritique(generatedDocRef.current);
+          if (projectId && generatedDocRef.current) {
+            updateProjectFields(projectId, { document_content: generatedDocRef.current }).catch(console.error);
+          }
         },
         onError: (msg) => {
           console.error('[stream error]', msg);
