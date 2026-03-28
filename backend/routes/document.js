@@ -1,7 +1,7 @@
 const express = require('express');
 const { z } = require('zod');
 const Anthropic = require('@anthropic-ai/sdk');
-const { getAllMessages, getProfile } = require('../db');
+const { getAllMessages, getProfile, updateProject } = require('../db');
 const { buildGeneratorPrompt } = require('../prompts/generator');
 const { docLimiter, docDailyLimiter } = require('../middleware/rateLimiter');
 const { validate } = require('../middleware/validate');
@@ -79,6 +79,14 @@ router.post('/stream-document', docLimiter, docDailyLimiter, validate(streamDocS
     }
 
     const finalMessage = await stream.finalMessage();
+
+    // Persist the completed document to the database
+    if (pid && finalMessage.content?.[0]?.text) {
+      await updateProject(pid, { document_content: finalMessage.content[0].text }, req.userId).catch(err =>
+        console.error('[stream-document save error]', err)
+      );
+    }
+
     sendSSE(res, 'done', {
       usage: finalMessage.usage,
       stopReason: finalMessage.stop_reason,
