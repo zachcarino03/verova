@@ -60,7 +60,7 @@ export default function DocumentPanel({
 }) {
   const [document, setDocument] = useState(initialDocument || '');
   useEffect(() => {
-    if (initialDocument && !document) {
+    if (initialDocument) {
       setDocument(initialDocument);
     }
   }, [initialDocument]);
