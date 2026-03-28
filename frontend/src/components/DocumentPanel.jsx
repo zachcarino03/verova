@@ -60,10 +60,11 @@ export default function DocumentPanel({
 }) {
   const [document, setDocument] = useState(initialDocument || '');
   useEffect(() => {
-    if (initialDocument) {
+    if (initialDocument && editor) {
       setDocument(initialDocument);
+      loadIntoEditor(initialDocument);
     }
-  }, [initialDocument]);
+  }, [initialDocument, editor]); // eslint-disable-line react-hooks/exhaustive-deps
   const [isStreaming, setIsStreaming] = useState(false);
   const [status, setStatus] = useState('idle');
   const [updateInput, setUpdateInput] = useState('');
