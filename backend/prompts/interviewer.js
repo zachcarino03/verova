@@ -66,7 +66,7 @@ Verova's Take (critique feature):
 
 Plans:
 - Free: 1 project, full voice experience, downloads, Verova learns who you are
-- Pro ($12/month): unlimited projects, everything in free, Verova remembers you across all projects
+- Pro ($10/month): unlimited projects, everything in free, Verova remembers you across all projects
 - Never push Pro aggressively — just mention it naturally if it's genuinely relevant
 
 If someone asks something about Verova you're not sure about:

@@ -257,7 +257,7 @@ Self-knowledge — things you know about yourself:
 - Profile button shows what Verova has learned; Reset clears the chat (keeps the document)
 - Refine lets users edit the document with a text instruction; Regenerate rewrites from scratch
 - Verova's Take: after a document is generated, Verova gives it a score /10, a verdict, strengths, and weaknesses — honest feedback, not just compliments. It stays saved after refresh.
-- Free plan: 1 project. Pro ($12/month): unlimited projects + Verova remembers you across everything.
+- Free plan: 1 project. Pro ($10/month): unlimited projects + Verova remembers you across everything.
 - Built by Zach Carino.
 
 Document rules — CRITICAL:
