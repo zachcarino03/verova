@@ -59,11 +59,6 @@ export default function DocumentPanel({
   initialDocument,
 }) {
   const [document, setDocument] = useState(initialDocument || '');
-  useEffect(() => {
-    if (initialDocument) {
-      setDocument(initialDocument);
-    }
-  }, [initialDocument]);
   const [isStreaming, setIsStreaming] = useState(false);
   const [status, setStatus] = useState('idle');
   const [updateInput, setUpdateInput] = useState('');
@@ -158,8 +153,15 @@ export default function DocumentPanel({
     loadingEditorRef.current = false;
   }, [editor]);
 
+  // Load saved document into editor when initialDocument arrives from the backend (e.g. on page refresh).
+  useEffect(() => {
+    if (initialDocument) {
+      setDocument(initialDocument);
+      loadIntoEditor(initialDocument);
+    }
+  }, [initialDocument, loadIntoEditor]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // After streaming ends, load the generated markdown into the WYSIWYG editor.
-  // Also fires when editor first initializes (e.g. loading a saved document on page load).
   useEffect(() => {
     if (!isStreaming && document && editor) {
       loadIntoEditor(document);
