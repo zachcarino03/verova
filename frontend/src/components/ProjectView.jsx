@@ -25,7 +25,6 @@ export default function ProjectView() {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [hasDocument, setHasDocument] = useState(false);
   const [voiceDocInstruction, setVoiceDocInstruction] = useState(null);
-  const [transcribeMode, setTranscribeMode] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [voiceMode, setVoiceMode] = useState(false);
   const voiceModeRef = useRef(false);
@@ -296,7 +295,6 @@ export default function ProjectView() {
             stopSpeaking={stopSpeaking}
             isSpeaking={isSpeaking}
             hasDocument={hasDocument}
-            transcribeMode={transcribeMode}
             onVoiceDocInstruction={(text) => setVoiceDocInstruction({ text, ts: Date.now() })}
             projectId={projectId}
             isMuted={isMuted}
@@ -336,8 +334,6 @@ export default function ProjectView() {
             onGenerateHandled={handleGenerateHandled}
             voiceInstruction={voiceDocInstruction}
             onDocumentChange={setHasDocument}
-            transcribeMode={transcribeMode}
-            onTranscribeModeChange={setTranscribeMode}
             projectId={projectId}
             initialDocument={initialDocument}
           />

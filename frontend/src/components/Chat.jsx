@@ -21,7 +21,6 @@ export default function Chat({
   isSpeaking,
   hasDocument,
   onVoiceDocInstruction,
-  transcribeMode,
   projectId,
   isMuted,
   onToggleMute,

@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { streamDocument, updateDocument, updateProjectFields, critiqueDocument } from '../api';
-import { useVoice } from '../hooks/useVoice';
-import { Document, Packer, Paragraph, TextRun, HeadingLevel } from 'docx';
+import { Document, Packer, Paragraph, TextRun } from 'docx';
 import { saveAs } from 'file-saver';
 import Tooltip from './Tooltip';
 import { useEditor, EditorContent } from '@tiptap/react';
@@ -53,8 +52,6 @@ export default function DocumentPanel({
   onGenerateHandled,
   voiceInstruction,
   onDocumentChange,
-  transcribeMode,
-  onTranscribeModeChange,
   projectId,
   initialDocument,
 }) {
@@ -167,24 +164,6 @@ export default function DocumentPanel({
       loadIntoEditor(document);
     }
   }, [isStreaming, editor]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Separate useVoice instance for transcribe mode
-  const { isListening: isTranscribing, startListening: startTranscribeSTT, stopListening: stopTranscribeSTT } = useVoice();
-
-  // Start/stop transcription when transcribeMode toggles
-  useEffect(() => {
-    if (transcribeMode) {
-      setDiffView(null);
-      startTranscribeSTT({
-        silenceMs: 1000,
-        onSilence: (text) => {
-          setDocument(prev => prev ? prev + ' ' + text : text);
-        },
-      });
-    } else {
-      stopTranscribeSTT();
-    }
-  }, [transcribeMode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Auto-scroll while streaming
   useEffect(() => {
@@ -378,36 +357,77 @@ export default function DocumentPanel({
       return runs;
     };
 
+    const FONT = 'Calibri';
+    const BODY_SIZE = 24; // 12pt
+    const spacing = { after: 160, line: 276, lineRule: 'auto' };
+
     const children = [];
     let orderedIndex = 1;
     for (const node of parsed.body.childNodes) {
       if (node.nodeType !== Node.ELEMENT_NODE) continue;
       const t = node.tagName;
       if (t === 'H1') {
-        children.push(new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun({ text: node.textContent, bold: true, size: 40, font: 'Georgia' })] }));
+        children.push(new Paragraph({
+          children: [new TextRun({ text: node.textContent, bold: true, size: 36, font: FONT })],
+          spacing: { before: 240, after: 120 },
+        }));
       } else if (t === 'H2') {
-        children.push(new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun({ text: node.textContent, bold: true, size: 32, font: 'Georgia' })] }));
+        children.push(new Paragraph({
+          children: [new TextRun({ text: node.textContent, bold: true, size: 28, font: FONT })],
+          spacing: { before: 200, after: 100 },
+        }));
       } else if (t === 'H3') {
-        children.push(new Paragraph({ heading: HeadingLevel.HEADING_3, children: [new TextRun({ text: node.textContent, bold: true, size: 26, font: 'Georgia' })] }));
+        children.push(new Paragraph({
+          children: [new TextRun({ text: node.textContent, bold: true, size: 24, font: FONT })],
+          spacing: { before: 160, after: 80 },
+        }));
       } else if (t === 'P') {
         const runs = parseInline(node);
-        children.push(new Paragraph({ children: runs.length ? runs : [new TextRun('')] }));
+        children.push(new Paragraph({ children: runs.length ? runs : [new TextRun('')], spacing }));
       } else if (t === 'UL') {
         for (const li of node.querySelectorAll('li')) {
-          children.push(new Paragraph({ children: [new TextRun({ text: '• ', size: 24 }), ...parseInline(li)], indent: { left: 360 } }));
+          children.push(new Paragraph({
+            children: [new TextRun({ text: '\u2022\t', size: BODY_SIZE, font: FONT }), ...parseInline(li)],
+            indent: { left: 360, hanging: 360 },
+            spacing: { after: 80 },
+          }));
         }
       } else if (t === 'OL') {
         for (const li of node.querySelectorAll('li')) {
-          children.push(new Paragraph({ children: [new TextRun({ text: `${orderedIndex++}. `, size: 24 }), ...parseInline(li)], indent: { left: 360 } }));
+          children.push(new Paragraph({
+            children: [new TextRun({ text: `${orderedIndex++}.\t`, size: BODY_SIZE, font: FONT }), ...parseInline(li)],
+            indent: { left: 360, hanging: 360 },
+            spacing: { after: 80 },
+          }));
         }
       } else if (t === 'BLOCKQUOTE') {
-        children.push(new Paragraph({ children: [new TextRun({ text: node.textContent, italics: true, size: 22, font: 'Georgia', color: '666666' })], indent: { left: 720 } }));
+        children.push(new Paragraph({
+          children: [new TextRun({ text: node.textContent, italics: true, size: BODY_SIZE, font: FONT, color: '666666' })],
+          indent: { left: 720 },
+          spacing,
+        }));
       } else if (t === 'HR') {
         children.push(new Paragraph({ thematicBreak: true }));
       }
     }
 
-    const doc = new Document({ sections: [{ properties: {}, children }] });
+    const doc = new Document({
+      sections: [{
+        properties: {
+          page: {
+            margin: { top: 1440, bottom: 1440, left: 1440, right: 1440 }, // 1 inch margins
+          },
+        },
+        children,
+      }],
+      styles: {
+        default: {
+          document: {
+            run: { font: FONT, size: BODY_SIZE },
+          },
+        },
+      },
+    });
     const blob = await Packer.toBlob(doc);
     saveAs(blob, `verova-${documentType.replace(' ', '-')}.docx`);
   };
@@ -496,14 +516,6 @@ export default function DocumentPanel({
             <span className="text-xs text-red-400/70 font-body">error — try again</span>
           )}
 
-          {/* Transcribe mode indicator */}
-          {transcribeMode && (
-            <span className="flex items-center gap-1.5 text-xs text-blue-400/80 font-body">
-              <span className="inline-block w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
-              {isTranscribing ? 'transcribing...' : 'transcribe mode'}
-            </span>
-          )}
-
           {/* Diff accept/undo */}
           {diffView && !isStreaming && (
             <>
@@ -581,23 +593,6 @@ export default function DocumentPanel({
 
               <span className="text-white/[0.12] text-xs select-none">|</span>
             </>
-          )}
-
-          {document && !isStreaming && (
-            <Tooltip text="speak your edits out loud" position="bottom">
-              <button
-                id="tour-transcribe"
-                onClick={() => onTranscribeModeChange?.(!transcribeMode)}
-                className={[
-                  'px-3 py-1 rounded-full text-xs font-body transition-all duration-200 border',
-                  transcribeMode
-                    ? 'bg-blue-400/15 border-blue-400/40 text-blue-400'
-                    : 'bg-white/[0.05] border-white/[0.06] text-white/40 hover:text-white/70 hover:bg-white/[0.08]',
-                ].join(' ')}
-              >
-                transcribe
-              </button>
-            </Tooltip>
           )}
 
           {!isStreaming && (
