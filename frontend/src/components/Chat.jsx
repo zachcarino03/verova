@@ -231,7 +231,8 @@ export default function Chat({
     };
 
     // Tier 1: sentence end (.!?…), Tier 2: clause end (,;:) after ≥7 words
-    const SENTENCE_RE = /^(.*?[.!?…]+)\s+/s;
+    // Note: no /s flag — we match per line so multi-sentence chunks are drained correctly
+    const SENTENCE_RE = /^([^.!?…]*[.!?…]+)\s+/;
     const CLAUSE_RE = /^((?:\S+\s+){6,}\S*[,;:])\s+/;
 
     try {
