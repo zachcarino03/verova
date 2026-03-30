@@ -68,6 +68,7 @@ export default function DocumentPanel({
   const [copied, setCopied] = useState(false);
   const [versions, setVersions] = useState([]);
   const [showHistory, setShowHistory] = useState(false);
+  const [previewVersion, setPreviewVersion] = useState(null);
 
   // Formatting toolbar state
   const [fontSize, setFontSize] = useState(15);
@@ -475,7 +476,7 @@ export default function DocumentPanel({
   const isEmpty = !document && !isStreaming;
 
   return (
-    <div className="flex flex-col h-full bg-[#0f0f1a]">
+    <div className="flex flex-col h-full bg-[#0f0f1a] relative">
 
       {/* Header */}
       <div className="px-6 py-4 border-b border-white/[0.06] shrink-0 flex items-center gap-4 overflow-x-auto scrollbar-hide">
@@ -612,7 +613,7 @@ export default function DocumentPanel({
               <span className="text-white/[0.12] text-xs select-none">|</span>
               <Tooltip text="browse saved versions" position="bottom">
                 <button
-                  onClick={() => setShowHistory(v => !v)}
+                  onClick={() => { setShowHistory(v => !v); setPreviewVersion(null); }}
                   className={[
                     'flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-body transition-all duration-200',
                     showHistory
@@ -745,41 +746,97 @@ export default function DocumentPanel({
       )}
 
       {/* Version history panel */}
+      {/* Version history overlay */}
       {showHistory && versions.length > 0 && (
-        <div className="border-b border-white/[0.06] shrink-0 bg-[#0a0a0f] max-h-56 overflow-y-auto scrollbar-hide animate-fade-in">
-          <div className="px-6 py-3">
-            <div className="text-[10px] text-white/25 uppercase tracking-widest font-body mb-3">version history</div>
-            <div className="space-y-1">
-              {versions.map((v) => {
+        <div className="absolute inset-0 z-20 flex animate-fade-in" style={{ top: 0 }}>
+          {/* Version list sidebar */}
+          <div className="w-64 shrink-0 bg-[#0a0a0f] border-r border-white/[0.06] flex flex-col h-full">
+            <div className="px-5 py-4 border-b border-white/[0.06] flex items-center justify-between">
+              <span className="text-xs font-body text-white/50 uppercase tracking-widest">version history</span>
+              <button onClick={() => { setShowHistory(false); setPreviewVersion(null); }} className="text-white/30 hover:text-white/60 transition-colors">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto scrollbar-hide py-2">
+              {versions.map((v, i) => {
                 const d = new Date(v.savedAt);
-                const timeStr = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+                const timeStr = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' · ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+                const isSelected = previewVersion?.id === v.id;
                 return (
-                  <div key={v.id} className="flex items-center justify-between gap-3 py-1.5 px-3 rounded-lg hover:bg-white/[0.04] transition-colors group">
-                    <div className="min-w-0">
-                      <p className="text-xs text-white/50 font-body truncate">{v.label}</p>
-                      <p className="text-[10px] text-white/20 font-body">{timeStr}</p>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Tooltip text="compare with current version" position="bottom">
-                        <button
-                          onClick={() => {
-                            const currentText = document;
-                            const segments = computeWordDiff(currentText, v.content);
-                            setDiffView({ segments, prevDoc: currentText });
-                            setDocument(v.content);
-                            loadIntoEditor(v.content);
-                            setShowHistory(false);
-                          }}
-                          className="px-2.5 py-1 rounded-full text-[10px] font-body bg-white/[0.06] text-white/40 hover:text-white/70 hover:bg-white/[0.10] transition-all"
-                        >
-                          restore
-                        </button>
-                      </Tooltip>
-                    </div>
-                  </div>
+                  <button
+                    key={v.id}
+                    onClick={() => setPreviewVersion(v)}
+                    className={[
+                      'w-full text-left px-5 py-3 transition-colors border-l-2',
+                      isSelected
+                        ? 'bg-white/[0.06] border-amber-400/60'
+                        : 'border-transparent hover:bg-white/[0.03]',
+                    ].join(' ')}
+                  >
+                    <p className="text-xs font-body text-white/70 truncate">{i === 0 ? 'latest version' : v.label}</p>
+                    <p className="text-[10px] font-body text-white/25 mt-0.5">{timeStr}</p>
+                  </button>
                 );
               })}
             </div>
+          </div>
+
+          {/* Preview panel */}
+          <div className="flex-1 flex flex-col bg-[#0f0f1a] overflow-hidden">
+            {previewVersion ? (
+              <>
+                <div className="px-6 py-3 border-b border-white/[0.06] shrink-0 flex items-center justify-between">
+                  <span className="text-xs font-body text-white/40">
+                    {previewVersion.label} · {new Date(previewVersion.savedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => { setShowHistory(false); setPreviewVersion(null); }}
+                      className="px-3 py-1.5 rounded-full text-xs font-body text-white/40 hover:text-white/60 bg-white/[0.05] hover:bg-white/[0.08] transition-all"
+                    >
+                      back to latest
+                    </button>
+                    <button
+                      onClick={() => {
+                        const segments = computeWordDiff(document, previewVersion.content);
+                        setDiffView({ segments, prevDoc: document });
+                        setDocument(previewVersion.content);
+                        loadIntoEditor(previewVersion.content);
+                        setShowHistory(false);
+                        setPreviewVersion(null);
+                      }}
+                      className="px-3 py-1.5 rounded-full text-xs font-body bg-amber-400/15 text-amber-400 hover:bg-amber-400/25 transition-all"
+                    >
+                      restore this version
+                    </button>
+                  </div>
+                </div>
+                <div className="flex-1 overflow-y-auto py-8 px-8 scrollbar-hide">
+                  <div
+                    className="max-w-2xl mx-auto font-body text-[#f0ece4]/80 leading-[1.85] whitespace-pre-wrap text-sm"
+                  >
+                    {computeWordDiff(document, previewVersion.content).map((seg, i) => (
+                      <span
+                        key={i}
+                        className={
+                          seg.type === 'added'
+                            ? 'bg-green-500/20 text-green-300 rounded-sm'
+                            : seg.type === 'removed'
+                              ? 'line-through text-red-400/40 bg-red-500/10 rounded-sm'
+                              : ''
+                        }
+                      >
+                        {seg.text}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="flex-1 flex items-center justify-center">
+                <p className="text-white/20 text-sm font-body">select a version to preview</p>
+              </div>
+            )}
           </div>
         </div>
       )}
