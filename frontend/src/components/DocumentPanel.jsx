@@ -439,26 +439,26 @@ export default function DocumentPanel({
     win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8">
       <title>verova — ${documentType}</title>
       <style>
-        @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap');
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: 'DM Sans', Georgia, serif; font-size: 12pt; line-height: 1.8; color: #111; padding: 1in; max-width: 8.5in; }
-        h1 { font-family: 'Instrument Serif', Georgia, serif; font-size: 24pt; font-weight: bold; margin: 24pt 0 12pt; }
-        h2 { font-family: 'Instrument Serif', Georgia, serif; font-size: 18pt; font-weight: bold; margin: 20pt 0 10pt; }
-        h3 { font-family: 'Instrument Serif', Georgia, serif; font-size: 14pt; font-weight: bold; margin: 16pt 0 8pt; }
-        p { margin-bottom: 12pt; }
-        strong { font-weight: 600; }
+        body { font-family: Georgia, 'Times New Roman', serif; font-size: 12pt; line-height: 1.7; color: #111; padding: 1in; max-width: 8.5in; }
+        h1 { font-size: 22pt; font-weight: bold; margin: 0 0 14pt; }
+        h2 { font-size: 16pt; font-weight: bold; margin: 18pt 0 8pt; }
+        h3 { font-size: 13pt; font-weight: bold; margin: 14pt 0 6pt; }
+        p { margin-bottom: 10pt; }
+        strong { font-weight: bold; }
         em { font-style: italic; }
         s { text-decoration: line-through; }
-        ul { margin: 0 0 12pt 20pt; list-style-type: disc; }
-        ol { margin: 0 0 12pt 20pt; list-style-type: decimal; }
+        ul { margin: 0 0 10pt 22pt; list-style-type: disc; }
+        ol { margin: 0 0 10pt 22pt; list-style-type: decimal; }
         li { margin-bottom: 4pt; }
-        blockquote { border-left: 3px solid #ccc; padding-left: 14pt; margin: 12pt 0; color: #555; font-style: italic; }
-        hr { border: none; border-top: 1px solid #ddd; margin: 24pt 0; }
+        blockquote { border-left: 3px solid #ccc; padding-left: 14pt; margin: 10pt 0; color: #555; font-style: italic; }
+        hr { border: none; border-top: 1px solid #ddd; margin: 20pt 0; }
         @media print { body { padding: 0; } }
       </style>
     </head><body>${html}</body></html>`);
     win.document.close();
-    setTimeout(() => { win.focus(); win.print(); }, 250);
+    win.focus();
+    win.print();
   };
 
   const handleDownload = () => {

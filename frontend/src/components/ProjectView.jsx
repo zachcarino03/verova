@@ -4,7 +4,7 @@ import Chat from './Chat';
 import DocumentPanel from './DocumentPanel';
 import ProfileSidebar from './ProfileSidebar';
 import ProjectTour from './ProjectTour';
-import { fetchConversation, fetchProfile, fetchProject, resetChat } from '../api';
+import { fetchConversation, fetchProfile, fetchProject, resetChat, updateProjectFields } from '../api';
 import { useVoice } from '../hooks/useVoice';
 
 export default function ProjectView() {
@@ -26,6 +26,9 @@ export default function ProjectView() {
   const [hasDocument, setHasDocument] = useState(false);
   const [voiceDocInstruction, setVoiceDocInstruction] = useState(null);
   const [isMuted, setIsMuted] = useState(false);
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [titleInput, setTitleInput] = useState('');
+  const titleInputRef = useRef(null);
   const [voiceMode, setVoiceMode] = useState(false);
   const voiceModeRef = useRef(false);
   const autoListenRef = useRef(null);
@@ -225,9 +228,33 @@ export default function ProjectView() {
         </button>
 
         <div className="flex items-center gap-2">
-          <span className="font-heading text-base text-[#f0ece4]">
-            {project?.title || 'verova'}
-          </span>
+          {editingTitle ? (
+            <input
+              ref={titleInputRef}
+              value={titleInput}
+              onChange={e => setTitleInput(e.target.value)}
+              onBlur={() => {
+                const trimmed = titleInput.trim();
+                if (trimmed && trimmed !== project?.title) {
+                  updateProjectFields(projectId, { title: trimmed }).then(() => {
+                    setProject(p => ({ ...p, title: trimmed }));
+                  }).catch(console.error);
+                }
+                setEditingTitle(false);
+              }}
+              onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') setEditingTitle(false); }}
+              className="font-heading text-base text-[#f0ece4] bg-transparent border-b border-amber-400/40 outline-none w-40"
+              autoFocus
+            />
+          ) : (
+            <span
+              className="font-heading text-base text-[#f0ece4] cursor-pointer hover:text-amber-400/80 transition-colors"
+              onClick={() => { setTitleInput(project?.title || ''); setEditingTitle(true); }}
+              title="click to rename"
+            >
+              {project?.title || 'verova'}
+            </span>
+          )}
           {isSpeaking && (
             <span className="flex gap-0.5 items-end h-3">
               <span className="w-0.5 bg-amber-400/70 rounded-full animate-soundbar" style={{ animationDelay: '0ms', height: '40%' }} />
