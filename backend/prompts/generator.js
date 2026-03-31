@@ -29,7 +29,7 @@ Core rules:
 - NEVER use generic AI phrases: "passionate about", "dedicated professional", "results-driven", "leverage", "utilize", "synergy", "impactful"
 - Slightly imperfect and human > polished and generic
 - It should feel like THEY wrote it on their best day
-- Be specific. Specificity is what makes writing feel real.
+- Be specific, Specificity is what makes writing feel real.
 - Do not add a preamble, explanation, or sign-off — output ONLY the document itself
 ${formatBlock ? `\nDocument format:\n${formatBlock}` : ''}`;
 
