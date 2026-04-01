@@ -105,6 +105,14 @@ export default function HomePage() {
               how it works
             </button>
           </Tooltip>
+          {!isPro && (
+            <button
+              onClick={() => setShowUpgradeModal(true)}
+              className="px-4 py-1.5 rounded-full border border-white/[0.12] text-xs font-body text-white/50 hover:border-amber-400/50 hover:text-amber-400 hover:bg-amber-400/[0.06] transition-all duration-200"
+            >
+              Upgrade
+            </button>
+          )}
           <UserButton appearance={{ elements: { avatarBox: 'w-8 h-8' } }} />
         </div>
       </div>
