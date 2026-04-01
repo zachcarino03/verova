@@ -7,10 +7,8 @@ export function setGetToken(fn) { _getToken = fn; }
 async function authHeaders() {
   try {
     const token = await _getToken();
-    console.log('[api] token:', token ? token.slice(0, 20) + '...' : 'null');
     return token ? { Authorization: `Bearer ${token}` } : {};
-  } catch (e) {
-    console.error('[api] getToken error:', e);
+  } catch {
     return {};
   }
 }

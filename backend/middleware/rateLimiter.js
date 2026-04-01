@@ -124,4 +124,15 @@ const healthLimiter = rateLimit({
   handler,
 });
 
-module.exports = { generalLimiter, chatLimiter, chatDailyLimiter, docLimiter, docDailyLimiter, voiceLimiter, healthLimiter };
+// Public shared-project view — IP-based, tighter than general to prevent scraping
+const sharedLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  validate: { xForwardedForHeader: false },
+  skip,
+  handler,
+});
+
+module.exports = { generalLimiter, chatLimiter, chatDailyLimiter, docLimiter, docDailyLimiter, voiceLimiter, healthLimiter, sharedLimiter };

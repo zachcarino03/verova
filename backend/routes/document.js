@@ -93,7 +93,7 @@ router.post('/stream-document', docLimiter, docDailyLimiter, validate(streamDocS
     });
   } catch (err) {
     console.error('[stream-document error]', err);
-    sendSSE(res, 'error', { message: err.message || 'Streaming failed' });
+    sendSSE(res, 'error', { message: 'Streaming failed' });
   } finally {
     res.end();
   }
@@ -122,7 +122,7 @@ router.post('/update-document', docLimiter, docDailyLimiter, validate(updateDocS
       currentDoc: currentDocument,
     });
 
-    sendSSE(res, 'start', { documentType, instruction });
+    sendSSE(res, 'start', { documentType });
 
     // Detect client disconnect and abort the stream early
     let aborted = false;
@@ -154,7 +154,7 @@ router.post('/update-document', docLimiter, docDailyLimiter, validate(updateDocS
     }
   } catch (err) {
     console.error('[update-document error]', err);
-    sendSSE(res, 'error', { message: err.message || 'Streaming failed' });
+    sendSSE(res, 'error', { message: 'Streaming failed' });
   } finally {
     res.end();
   }

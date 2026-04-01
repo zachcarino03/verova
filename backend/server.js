@@ -2,13 +2,14 @@ require('dotenv').config();
 
 const http = require('http');
 const express = require('express');
+const helmet = require('helmet');
 const cors = require('cors');
 const morgan = require('morgan');
 const Sentry = require('@sentry/node');
 const { WebSocketServer, WebSocket: WS } = require('ws');
 const { getAllMessages, init, cleanOldData, pool } = require('./db');
 const { userSync } = require('./middleware/userSync');
-const { generalLimiter, healthLimiter } = require('./middleware/rateLimiter');
+const { generalLimiter, healthLimiter, sharedLimiter } = require('./middleware/rateLimiter');
 const { validateQuery } = require('./middleware/validate');
 const { z } = require('zod');
 const logger = require('./logger');
@@ -38,6 +39,12 @@ if (process.env.SENTRY_DSN) {
 // Railway (and most PaaS) sit behind a load balancer — trust the first proxy
 // so req.ip resolves to the real client IP instead of the internal forwarder.
 app.set('trust proxy', 1);
+
+// ---------------------------------------------------------------------------
+// Security headers (OWASP A05) — applied before any route handler
+// contentSecurityPolicy disabled; API-only server has no HTML to protect.
+// ---------------------------------------------------------------------------
+app.use(helmet({ contentSecurityPolicy: false }));
 
 // ---------------------------------------------------------------------------
 // Middleware
@@ -76,7 +83,7 @@ app.use('/api', generalLimiter);
 app.use('/api', voiceRouter);          // /api/speak, /api/deepgram-token
 
 // GET /api/shared/:token — public view of a shared project (no auth required)
-app.get('/api/shared/:token', async (req, res) => {
+app.get('/api/shared/:token', sharedLimiter, async (req, res) => {
   try {
     const { token } = req.params;
     if (!token || token.length > 100) return res.status(400).json({ error: 'Invalid token' });
@@ -140,8 +147,8 @@ app.get('/api/health', healthLimiter, (_req, res) => {
 // ---------------------------------------------------------------------------
 // 404 + global error handler
 // ---------------------------------------------------------------------------
-app.use('/api', (req, res) => {
-  res.status(404).json({ error: `Route not found: ${req.method} ${req.path}` });
+app.use('/api', (_req, res) => {
+  res.status(404).json({ error: 'Not found' });
 });
 
 // Sentry error handler must come before the generic error handler
@@ -151,7 +158,11 @@ if (process.env.SENTRY_DSN) {
 
 // eslint-disable-next-line no-unused-vars
 app.use((err, _req, res, _next) => {
-  logger.error('[unhandled error]', { message: err.message, stack: err.stack });
+  const isProd = process.env.NODE_ENV === 'production';
+  logger.error('[unhandled error]', isProd
+    ? { message: err.message }
+    : { message: err.message, stack: err.stack }
+  );
   res.status(500).json({ error: 'Internal server error' });
 });
 
@@ -234,7 +245,7 @@ const REQUIRED_ENV_VARS = [
   'CLERK_SECRET_KEY',
   'DATABASE_URL',
   'DEEPGRAM_API_KEY',
-  'SENTRY_DSN',
+  // SENTRY_DSN is optional — Sentry init is already guarded by if (process.env.SENTRY_DSN)
 ];
 
 const missingVars = REQUIRED_ENV_VARS.filter((v) => !process.env[v]);

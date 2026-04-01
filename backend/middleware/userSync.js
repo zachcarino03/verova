@@ -1,5 +1,6 @@
 const { verifyToken } = require('@clerk/backend');
 const { upsertUser } = require('../db');
+const logger = require('../logger');
 
 /**
  * Verifies the Clerk Bearer token and resolves to a local integer user ID.
@@ -20,7 +21,7 @@ async function userSync(req, res, next) {
     const errors = result?.errors;
 
     if (errors?.length || !payload?.sub) {
-      console.error('[userSync] token verify failed:', JSON.stringify(errors), 'payload:', JSON.stringify(payload));
+      logger.warn('[userSync] token verification failed', { errorCount: errors?.length ?? 0 });
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
@@ -29,14 +30,14 @@ async function userSync(req, res, next) {
 
     const user = await upsertUser(clerkUserId, email);
     if (!user) {
-      console.error('[userSync] upsertUser returned null for', clerkUserId);
+      logger.error('[userSync] upsertUser returned null');
       return res.status(500).json({ error: 'Failed to resolve user' });
     }
 
     req.userId = user.id;
     next();
   } catch (err) {
-    console.error('[userSync error]', err.message, err.stack);
+    logger.error('[userSync error]', { message: err.message });
     res.status(500).json({ error: 'Failed to resolve user' });
   }
 }
