@@ -123,6 +123,21 @@ export async function deleteProject(id) {
   return res.json();
 }
 
+export async function shareProject(id) {
+  const res = await fetch(`${BASE_URL}/api/projects/${id}/share`, {
+    method: 'POST',
+    headers: await authHeaders(),
+  });
+  if (!res.ok) throw new Error(`Share project failed: ${res.status}`);
+  return res.json();
+}
+
+export async function fetchSharedProject(token) {
+  const res = await fetch(`${BASE_URL}/api/shared/${encodeURIComponent(token)}`);
+  if (!res.ok) throw new Error(`Fetch shared project failed: ${res.status}`);
+  return res.json();
+}
+
 // ---------------------------------------------------------------------------
 // Voice / TTS
 // ---------------------------------------------------------------------------

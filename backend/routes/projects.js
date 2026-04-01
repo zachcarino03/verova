@@ -1,5 +1,6 @@
 const express = require('express');
 const { z } = require('zod');
+const { randomUUID } = require('crypto');
 const router = express.Router();
 const { db, pool, createProject, getAllProjects, getProjectById, updateProject, deleteProject } = require('../db');
 const { validate } = require('../middleware/validate');
@@ -14,6 +15,8 @@ const updateProjectSchema = z.object({
   status: z.string().max(50).optional(),
   document_content: z.string().max(500000).optional(),
   document_type: z.string().max(100).optional(),
+  pinned: z.boolean().optional(),
+  archived: z.boolean().optional(),
 });
 
 // GET /api/projects — all projects for user
@@ -65,21 +68,40 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-// PATCH /api/projects/:id — update title, status, or document
+// PATCH /api/projects/:id — update title, status, document, pinned, archived
 router.patch('/:id', validate(updateProjectSchema), async (req, res) => {
   try {
-    const { title, status, document_content, document_type } = req.body;
+    const { title, status, document_content, document_type, pinned, archived } = req.body;
     const fields = {};
     if (title !== undefined) fields.title = title;
     if (status !== undefined) fields.status = status;
     if (document_content !== undefined) fields.document_content = document_content;
     if (document_type !== undefined) fields.document_type = document_type;
+    if (pinned !== undefined) fields.pinned = pinned;
+    if (archived !== undefined) fields.archived = archived;
     await updateProject(req.params.id, fields, req.userId);
     const updated = await getProjectById(req.params.id, req.userId);
     res.json(updated);
   } catch (err) {
     console.error('[projects] update error', err);
     res.status(500).json({ error: 'Failed to update project' });
+  }
+});
+
+// POST /api/projects/:id/share — generate or return existing share token
+router.post('/:id/share', async (req, res) => {
+  try {
+    const project = await getProjectById(req.params.id, req.userId);
+    if (!project) return res.status(404).json({ error: 'Project not found' });
+    let token = project.share_token;
+    if (!token) {
+      token = randomUUID();
+      await updateProject(req.params.id, { share_token: token }, req.userId);
+    }
+    res.json({ token });
+  } catch (err) {
+    console.error('[projects] share error', err);
+    res.status(500).json({ error: 'Failed to share project' });
   }
 });
 

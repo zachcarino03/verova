@@ -75,6 +75,23 @@ app.use('/api', generalLimiter);
 // ---------------------------------------------------------------------------
 app.use('/api', voiceRouter);          // /api/speak, /api/deepgram-token
 
+// GET /api/shared/:token — public view of a shared project (no auth required)
+app.get('/api/shared/:token', async (req, res) => {
+  try {
+    const { token } = req.params;
+    if (!token || token.length > 100) return res.status(400).json({ error: 'Invalid token' });
+    const result = await pool.query(
+      `SELECT title, document_type, document_content FROM projects WHERE share_token = $1`,
+      [token]
+    );
+    if (!result.rows[0]) return res.status(404).json({ error: 'Shared project not found' });
+    res.json(result.rows[0]);
+  } catch (err) {
+    logger.error('[shared]', { message: err.message });
+    res.status(500).json({ error: 'Failed to fetch shared project' });
+  }
+});
+
 // ---------------------------------------------------------------------------
 // Routes — userSync verifies Clerk JWT on all remaining /api routes
 // ---------------------------------------------------------------------------

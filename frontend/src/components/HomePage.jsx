@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UserButton, useUser } from '@clerk/clerk-react';
-import { fetchProjects, createProject, deleteProject, fetchSubscription } from '../api';
+import { fetchProjects, createProject, deleteProject, fetchSubscription, updateProjectFields, shareProject } from '../api';
 import ProjectCard from './ProjectCard';
 import NewProjectModal from './NewProjectModal';
 import OnboardingTour from './OnboardingTour';
@@ -43,6 +43,48 @@ export default function HomePage() {
       setProjects(prev => prev.filter(p => p.id !== id));
     } catch (err) {
       console.error('[delete project error]', err);
+    }
+  };
+
+  const handleRename = async (id, newTitle) => {
+    try {
+      const updated = await updateProjectFields(id, { title: newTitle });
+      setProjects(prev => prev.map(p => p.id === id ? { ...p, title: updated.title } : p));
+    } catch (err) {
+      console.error('[rename project error]', err);
+    }
+  };
+
+  const handlePin = async (id, pinned) => {
+    try {
+      await updateProjectFields(id, { pinned });
+      setProjects(prev => {
+        const updated = prev.map(p => p.id === id ? { ...p, pinned } : p);
+        return [...updated].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+      });
+    } catch (err) {
+      console.error('[pin project error]', err);
+    }
+  };
+
+  const handleArchive = async (id) => {
+    if (!window.confirm('archive this project? you can find it later in settings')) return;
+    try {
+      await updateProjectFields(id, { archived: true });
+      setProjects(prev => prev.filter(p => p.id !== id));
+    } catch (err) {
+      console.error('[archive project error]', err);
+    }
+  };
+
+  const handleShare = async (id) => {
+    try {
+      const { token } = await shareProject(id);
+      const url = `${window.location.origin}/shared/${token}`;
+      await navigator.clipboard.writeText(url);
+      alert('share link copied to clipboard!');
+    } catch (err) {
+      console.error('[share project error]', err);
     }
   };
 
@@ -147,8 +189,11 @@ export default function HomePage() {
                 key={p.id}
                 project={p}
                 onClick={() => navigate(`/project/${p.id}`)}
-                onDelete={(e) => { e.stopPropagation(); handleDelete(p.id); }}
-                isPro={isPro}
+                onDelete={handleDelete}
+                onRename={handleRename}
+                onPin={handlePin}
+                onArchive={handleArchive}
+                onShare={handleShare}
               />
             ))}
           </div>

@@ -120,6 +120,11 @@ async function init() {
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS ls_customer_id TEXT`);
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS current_period_ends_at TIMESTAMPTZ`);
 
+  // --- project feature columns (added after initial launch) ---
+  await pool.query(`ALTER TABLE projects ADD COLUMN IF NOT EXISTS pinned BOOLEAN NOT NULL DEFAULT FALSE`);
+  await pool.query(`ALTER TABLE projects ADD COLUMN IF NOT EXISTS archived BOOLEAN NOT NULL DEFAULT FALSE`);
+  await pool.query(`ALTER TABLE projects ADD COLUMN IF NOT EXISTS share_token TEXT`);
+
   console.log('[db] PostgreSQL tables and indexes ready');
 }
 
@@ -299,22 +304,22 @@ async function createProject({ userId, title = 'Untitled', documentType = 'essay
 
 async function getAllProjects(userId) {
   return all(
-    `SELECT id, title, document_type, document_content, status, created_at, updated_at
-     FROM projects WHERE user_id = $1 ORDER BY updated_at DESC`,
+    `SELECT id, title, document_type, document_content, status, pinned, archived, share_token, created_at, updated_at
+     FROM projects WHERE user_id = $1 AND archived = FALSE ORDER BY pinned DESC, updated_at DESC`,
     [userId]
   );
 }
 
 async function getProjectById(id, userId) {
   return get(
-    `SELECT id, title, document_type, document_content, status, created_at, updated_at
+    `SELECT id, title, document_type, document_content, status, pinned, archived, share_token, created_at, updated_at
      FROM projects WHERE id = $1 AND user_id = $2`,
     [id, userId]
   );
 }
 
 async function updateProject(id, fields, userId) {
-  const allowed = ['title', 'document_type', 'document_content', 'status'];
+  const allowed = ['title', 'document_type', 'document_content', 'status', 'pinned', 'archived', 'share_token'];
   const updates = Object.entries(fields).filter(([k]) => allowed.includes(k));
   if (updates.length === 0) return;
   const setClauses = updates.map(([k], i) => `${k} = $${i + 1}`).join(', ');

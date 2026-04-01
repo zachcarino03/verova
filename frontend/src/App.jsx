@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { useAuth } from '@clerk/clerk-react';
 import HomePage from './components/HomePage';
 import ProjectView from './components/ProjectView';
+import SharedProjectView from './components/SharedProjectView';
 import SignInPage from './components/SignInPage';
 import { setGetToken } from './api';
 import { setVoiceGetToken } from './hooks/useVoice';
@@ -16,6 +17,17 @@ export default function App() {
 
   // Set synchronously so child components have the token before their effects fire
   if (isSignedIn && getToken) { setGetToken(getToken); setVoiceGetToken(getToken); }
+
+  // Shared project pages are public — allow access before auth check
+  if (window.location.pathname.startsWith('/shared/')) {
+    return (
+      <BrowserRouter>
+        <Routes>
+          <Route path="/shared/:token" element={<SharedProjectView />} />
+        </Routes>
+      </BrowserRouter>
+    );
+  }
 
   if (!isLoaded) {
     return (
@@ -34,6 +46,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/project/:id" element={<ProjectView />} />
+        <Route path="/shared/:token" element={<SharedProjectView />} />
       </Routes>
     </BrowserRouter>
   );
