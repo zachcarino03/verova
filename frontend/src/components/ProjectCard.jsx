@@ -19,6 +19,7 @@ export default function ProjectCard({ project, onClick, onDelete, onRename, onPi
   const [renameValue, setRenameValue] = useState(project.title);
   const menuRef = useRef(null);
   const renameInputRef = useRef(null);
+  const isLight = document.documentElement.classList.contains('light');
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -131,12 +132,12 @@ export default function ProjectCard({ project, onClick, onDelete, onRename, onPi
         </button>
 
         {menuOpen && (
-          <div className="absolute right-0 top-7 z-50 w-44 bg-[#13131e] border border-white/[0.08] rounded-xl shadow-xl overflow-hidden py-1">
-            <MenuItem icon={<ShareIcon />} label="Share" onClick={() => { setMenuOpen(false); onShare(project.id); }} />
-            <MenuItem icon={<RenameIcon />} label="Rename" onClick={() => { setMenuOpen(false); setRenameValue(project.title); setIsRenaming(true); }} />
-            <MenuItem icon={<PinIcon />} label={project.pinned ? 'Unpin' : 'Pin'} onClick={() => { setMenuOpen(false); onPin(project.id, !project.pinned); }} />
-            <div className="my-1 border-t border-white/[0.06]" />
-            <MenuItem icon={<DeleteIcon />} label="Delete" danger onClick={() => { setMenuOpen(false); onDelete(project.id); }} />
+          <div className={`absolute right-0 top-7 z-50 w-44 rounded-xl shadow-xl overflow-hidden py-1 border ${isLight ? 'bg-white border-black/[0.08] shadow-black/10' : 'bg-[#13131e] border-white/[0.08]'}`}>
+            <MenuItem icon={<ShareIcon />} label="Share" isLight={isLight} onClick={() => { setMenuOpen(false); onShare(project.id); }} />
+            <MenuItem icon={<RenameIcon />} label="Rename" isLight={isLight} onClick={() => { setMenuOpen(false); setRenameValue(project.title); setIsRenaming(true); }} />
+            <MenuItem icon={<PinIcon />} label={project.pinned ? 'Unpin' : 'Pin'} isLight={isLight} onClick={() => { setMenuOpen(false); onPin(project.id, !project.pinned); }} />
+            <div className={`my-1 border-t ${isLight ? 'border-black/[0.06]' : 'border-white/[0.06]'}`} />
+            <MenuItem icon={<DeleteIcon />} label="Delete" isLight={isLight} danger onClick={() => { setMenuOpen(false); onDelete(project.id); }} />
           </div>
         )}
       </div>
@@ -144,7 +145,7 @@ export default function ProjectCard({ project, onClick, onDelete, onRename, onPi
   );
 }
 
-function MenuItem({ icon, label, onClick, danger }) {
+function MenuItem({ icon, label, onClick, danger, isLight }) {
   return (
     <button
       onClick={onClick}
@@ -152,7 +153,9 @@ function MenuItem({ icon, label, onClick, danger }) {
         'w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-body transition-colors',
         danger
           ? 'text-red-400/70 hover:bg-red-400/[0.06] hover:text-red-400'
-          : 'text-white/50 hover:bg-white/[0.04] hover:text-white/80',
+          : isLight
+            ? 'text-black/50 hover:bg-black/[0.04] hover:text-black/80'
+            : 'text-white/50 hover:bg-white/[0.04] hover:text-white/80',
       ].join(' ')}
     >
       <span className="w-3.5 shrink-0">{icon}</span>
