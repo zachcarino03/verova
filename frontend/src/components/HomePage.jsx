@@ -192,6 +192,7 @@ export default function HomePage() {
                 onRename={handleRename}
                 onPin={handlePin}
                 onShare={handleShare}
+                isPro={isPro}
               />
             ))}
           </div>

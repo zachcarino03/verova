@@ -13,7 +13,7 @@ function formatTimeAgo(dateStr) {
   return date.toLocaleDateString();
 }
 
-export default function ProjectCard({ project, onClick, onDelete, onRename, onPin, onShare }) {
+export default function ProjectCard({ project, onClick, onDelete, onRename, onPin, onShare, isPro }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [isRenaming, setIsRenaming] = useState(false);
   const [renameValue, setRenameValue] = useState(project.title);
@@ -136,8 +136,12 @@ export default function ProjectCard({ project, onClick, onDelete, onRename, onPi
             <MenuItem icon={<ShareIcon />} label="Share" isLight={isLight} onClick={() => { setMenuOpen(false); onShare(project.id); }} />
             <MenuItem icon={<RenameIcon />} label="Rename" isLight={isLight} onClick={() => { setMenuOpen(false); setRenameValue(project.title); setIsRenaming(true); }} />
             <MenuItem icon={<PinIcon />} label={project.pinned ? 'Unpin' : 'Pin'} isLight={isLight} onClick={() => { setMenuOpen(false); onPin(project.id, !project.pinned); }} />
-            <div className={`my-1 border-t ${isLight ? 'border-black/[0.06]' : 'border-white/[0.06]'}`} />
-            <MenuItem icon={<DeleteIcon />} label="Delete" isLight={isLight} danger onClick={() => { setMenuOpen(false); onDelete(project.id); }} />
+            {isPro && (
+              <>
+                <div className={`my-1 border-t ${isLight ? 'border-black/[0.06]' : 'border-white/[0.06]'}`} />
+                <MenuItem icon={<DeleteIcon />} label="Delete" isLight={isLight} danger onClick={() => { setMenuOpen(false); onDelete(project.id); }} />
+              </>
+            )}
           </div>
         )}
       </div>
