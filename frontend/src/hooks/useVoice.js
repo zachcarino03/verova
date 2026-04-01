@@ -294,7 +294,24 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
   const speak = useCallback((text) => {
     if (!text?.trim()) return;
 
-    speechQueueRef.current.push(text.trim());
+    const clean = text
+      .replace(/\*\*\*(.+?)\*\*\*/g, '$1')   // ***bold italic***
+      .replace(/___(.+?)___/g, '$1')           // ___bold italic___
+      .replace(/\*\*(.+?)\*\*/g, '$1')         // **bold**
+      .replace(/__(.+?)__/g, '$1')             // __bold__
+      .replace(/\*(.+?)\*/g, '$1')             // *italic*
+      .replace(/_(.+?)_/g, '$1')               // _italic_
+      .replace(/`{1,3}(.+?)`{1,3}/gs, '$1')   // `code` or ```code```
+      .replace(/\[(.+?)\]\(.+?\)/g, '$1')      // [link text](url) → text only
+      .replace(/^#{1,6}\s+/gm, '')             // # headings
+      .replace(/^[-*+]\s+/gm, '')              // - bullet or * bullet
+      .replace(/^\d+\.\s+/gm, '')              // 1. numbered list
+      .replace(/^>\s+/gm, '')                  // > blockquote
+      .replace(/[-]{3,}/g, '')                 // --- hr
+      .trim();
+
+    if (!clean) return;
+    speechQueueRef.current.push(clean);
 
     if (!isPlayingRef.current) {
       isPlayingRef.current = true;
