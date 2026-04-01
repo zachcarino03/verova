@@ -32,7 +32,7 @@ function validate(schema) {
     if (!result.success) {
       return res.status(400).json({
         error: 'Invalid request body',
-        details: result.error.errors.map((e) => ({
+        details: result.error.issues.map((e) => ({
           field: e.path.join('.') || 'body',
           message: e.message,
         })),
@@ -54,7 +54,7 @@ function validateQuery(schema) {
     if (!result.success) {
       return res.status(400).json({
         error: 'Invalid query parameters',
-        details: result.error.errors.map((e) => ({
+        details: result.error.issues.map((e) => ({
           field: e.path.join('.') || 'query',
           message: e.message,
         })),
