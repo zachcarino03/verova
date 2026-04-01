@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UserButton, useUser } from '@clerk/clerk-react';
-import { fetchProjects, createProject, deleteProject, fetchSubscription, updateProjectFields, shareProject, fetchArchivedProjects } from '../api';
+import { fetchProjects, createProject, deleteProject, fetchSubscription, updateProjectFields, shareProject } from '../api';
 import ProjectCard from './ProjectCard';
 import NewProjectModal from './NewProjectModal';
 import OnboardingTour from './OnboardingTour';
@@ -32,9 +32,6 @@ export default function HomePage() {
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [showTour, setShowTour] = useState(() => !localStorage.getItem('verova_tour_done'));
   const [isPro, setIsPro] = useState(false);
-  const [archivedProjects, setArchivedProjects] = useState([]);
-  const [showArchived, setShowArchived] = useState(false);
-  const [archivedLoading, setArchivedLoading] = useState(false);
   const [pinLimitReached, setPinLimitReached] = useState(false);
   const navigate = useNavigate();
   const { isLight, toggle: toggleTheme } = useTheme();
@@ -76,47 +73,6 @@ export default function HomePage() {
       });
     } catch (err) {
       console.error('[pin project error]', err);
-    }
-  };
-
-  const handleArchive = async (id) => {
-    try {
-      await updateProjectFields(id, { archived: true });
-      setProjects(prev => prev.filter(p => p.id !== id));
-      // Update archived list if it's loaded
-      setArchivedProjects(prev => {
-        const archived = projects.find(p => p.id === id);
-        if (!archived) return prev;
-        return [{ ...archived, archived: true }, ...prev];
-      });
-    } catch (err) {
-      console.error('[archive project error]', err);
-    }
-  };
-
-  const handleUnarchive = async (id) => {
-    try {
-      await updateProjectFields(id, { archived: false });
-      setArchivedProjects(prev => prev.filter(p => p.id !== id));
-      navigate(`/project/${id}`);
-    } catch (err) {
-      console.error('[unarchive project error]', err);
-    }
-  };
-
-  const handleToggleArchived = async () => {
-    const next = !showArchived;
-    setShowArchived(next);
-    if (next && archivedProjects.length === 0) {
-      setArchivedLoading(true);
-      try {
-        const data = await fetchArchivedProjects();
-        setArchivedProjects(data);
-      } catch (err) {
-        console.error('[fetch archived error]', err);
-      } finally {
-        setArchivedLoading(false);
-      }
     }
   };
 
@@ -226,67 +182,18 @@ export default function HomePage() {
             <div className="w-px h-12 bg-gradient-to-t from-transparent to-amber-400/20 mt-8" />
           </div>
         ) : (
-          <div className="max-w-5xl">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {projects.map(p => (
-                <ProjectCard
-                  key={p.id}
-                  project={p}
-                  onClick={() => navigate(`/project/${p.id}`)}
-                  onDelete={handleDelete}
-                  onRename={handleRename}
-                  onPin={handlePin}
-                  onArchive={handleArchive}
-                  onShare={handleShare}
-                />
-              ))}
-            </div>
-
-            {/* Archived section */}
-            <div className="mt-10">
-              <button
-                onClick={handleToggleArchived}
-                className="flex items-center gap-2 text-white/20 hover:text-white/40 text-xs font-body transition-colors"
-              >
-                <svg width="12" height="12" viewBox="0 0 14 14" fill="none" className={`transition-transform duration-200 ${showArchived ? 'rotate-90' : ''}`}>
-                  <path d="M5 3l4 4-4 4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
-                archived
-                {archivedProjects.length > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-white/[0.05] text-white/25 text-[10px]">
-                    {archivedProjects.length}
-                  </span>
-                )}
-              </button>
-
-              {showArchived && (
-                <div className="mt-3 border border-white/[0.05] rounded-2xl overflow-hidden">
-                  {archivedLoading ? (
-                    <div className="p-6 text-center text-white/15 text-xs font-body">loading...</div>
-                  ) : archivedProjects.length === 0 ? (
-                    <div className="p-6 text-center text-white/15 text-xs font-body italic">nothing archived yet</div>
-                  ) : (
-                    archivedProjects.map((p, i) => (
-                      <div
-                        key={p.id}
-                        className={`flex items-center justify-between px-5 py-3.5 hover:bg-white/[0.02] transition-colors ${i > 0 ? 'border-t border-white/[0.04]' : ''}`}
-                      >
-                        <div className="min-w-0">
-                          <p className="font-body text-sm text-white/40 truncate">{p.title}</p>
-                          <p className="font-body text-[10px] text-white/20 mt-0.5 capitalize">{p.document_type}</p>
-                        </div>
-                        <button
-                          onClick={() => handleUnarchive(p.id)}
-                          className="ml-4 shrink-0 px-3 py-1.5 rounded-full border border-white/[0.08] text-white/30 text-xs font-body hover:border-amber-400/40 hover:text-amber-400 hover:bg-amber-400/[0.05] transition-all"
-                        >
-                          Unarchive
-                        </button>
-                      </div>
-                    ))
-                  )}
-                </div>
-              )}
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-5xl">
+            {projects.map(p => (
+              <ProjectCard
+                key={p.id}
+                project={p}
+                onClick={() => navigate(`/project/${p.id}`)}
+                onDelete={handleDelete}
+                onRename={handleRename}
+                onPin={handlePin}
+                onShare={handleShare}
+              />
+            ))}
           </div>
         )}
       </div>

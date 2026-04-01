@@ -13,7 +13,7 @@ function formatTimeAgo(dateStr) {
   return date.toLocaleDateString();
 }
 
-export default function ProjectCard({ project, onClick, onDelete, onRename, onPin, onArchive, onShare }) {
+export default function ProjectCard({ project, onClick, onDelete, onRename, onPin, onShare }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [isRenaming, setIsRenaming] = useState(false);
   const [renameValue, setRenameValue] = useState(project.title);
@@ -134,9 +134,8 @@ export default function ProjectCard({ project, onClick, onDelete, onRename, onPi
           <div className="absolute right-0 top-7 z-50 w-44 bg-[#13131e] border border-white/[0.08] rounded-xl shadow-xl overflow-hidden py-1">
             <MenuItem icon={<ShareIcon />} label="Share" onClick={() => { setMenuOpen(false); onShare(project.id); }} />
             <MenuItem icon={<RenameIcon />} label="Rename" onClick={() => { setMenuOpen(false); setRenameValue(project.title); setIsRenaming(true); }} />
-            <div className="my-1 border-t border-white/[0.06]" />
             <MenuItem icon={<PinIcon />} label={project.pinned ? 'Unpin' : 'Pin'} onClick={() => { setMenuOpen(false); onPin(project.id, !project.pinned); }} />
-            <MenuItem icon={<ArchiveIcon />} label="Archive" onClick={() => { setMenuOpen(false); onArchive(project.id); }} />
+            <div className="my-1 border-t border-white/[0.06]" />
             <MenuItem icon={<DeleteIcon />} label="Delete" danger onClick={() => { setMenuOpen(false); onDelete(project.id); }} />
           </div>
         )}
@@ -191,15 +190,6 @@ function PinIcon() {
   );
 }
 
-function ArchiveIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
-      <rect x="1" y="2" width="12" height="3" rx="1" stroke="currentColor" strokeWidth="1.2"/>
-      <path d="M2 5v6a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
-      <path d="M5.5 8.5h3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
-    </svg>
-  );
-}
 
 function DeleteIcon() {
   return (
