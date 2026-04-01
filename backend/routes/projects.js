@@ -2,7 +2,7 @@ const express = require('express');
 const { z } = require('zod');
 const { randomUUID } = require('crypto');
 const router = express.Router();
-const { db, pool, createProject, getAllProjects, getProjectById, updateProject, deleteProject } = require('../db');
+const { db, pool, createProject, getAllProjects, getArchivedProjects, getProjectById, updateProject, deleteProject } = require('../db');
 const { validate } = require('../middleware/validate');
 
 const createProjectSchema = z.object({
@@ -53,6 +53,22 @@ router.post('/', validate(createProjectSchema), async (req, res) => {
   } catch (err) {
     console.error('[projects] create error', err);
     res.status(500).json({ error: 'Failed to create project' });
+  }
+});
+
+// GET /api/projects/archived — archived projects for user
+router.get('/archived', async (req, res) => {
+  try {
+    const projects = await getArchivedProjects(req.userId);
+    const withPreview = projects.map(p => ({
+      ...p,
+      preview: p.document_content ? p.document_content.slice(0, 100) : '',
+      document_content: undefined,
+    }));
+    res.json(withPreview);
+  } catch (err) {
+    console.error('[projects] archived list error', err);
+    res.status(500).json({ error: 'Failed to fetch archived projects' });
   }
 });
 

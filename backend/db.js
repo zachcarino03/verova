@@ -330,6 +330,14 @@ async function updateProject(id, fields, userId) {
   );
 }
 
+async function getArchivedProjects(userId) {
+  return all(
+    `SELECT id, title, document_type, document_content, status, pinned, archived, share_token, created_at, updated_at
+     FROM projects WHERE user_id = $1 AND archived = TRUE ORDER BY updated_at DESC`,
+    [userId]
+  );
+}
+
 async function deleteProject(id, userId) {
   return pool.query(`DELETE FROM projects WHERE id = $1 AND user_id = $2`, [id, userId]);
 }
@@ -368,6 +376,7 @@ module.exports = {
   VALID_PROFILE_KEYS,
   createProject,
   getAllProjects,
+  getArchivedProjects,
   getProjectById,
   updateProject,
   deleteProject,

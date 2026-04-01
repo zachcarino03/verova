@@ -123,6 +123,12 @@ export async function deleteProject(id) {
   return res.json();
 }
 
+export async function fetchArchivedProjects() {
+  const res = await fetch(`${BASE_URL}/api/projects/archived`, { headers: await authHeaders() });
+  if (!res.ok) throw new Error(`Fetch archived projects failed: ${res.status}`);
+  return res.json();
+}
+
 export async function shareProject(id) {
   const res = await fetch(`${BASE_URL}/api/projects/${id}/share`, {
     method: 'POST',

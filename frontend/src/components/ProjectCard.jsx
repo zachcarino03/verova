@@ -20,7 +20,6 @@ export default function ProjectCard({ project, onClick, onDelete, onRename, onPi
   const menuRef = useRef(null);
   const renameInputRef = useRef(null);
 
-  // Close menu on outside click
   useEffect(() => {
     if (!menuOpen) return;
     function handle(e) {
@@ -30,7 +29,6 @@ export default function ProjectCard({ project, onClick, onDelete, onRename, onPi
     return () => document.removeEventListener('mousedown', handle);
   }, [menuOpen]);
 
-  // Focus rename input when it appears
   useEffect(() => {
     if (isRenaming) renameInputRef.current?.select();
   }, [isRenaming]);
@@ -43,11 +41,22 @@ export default function ProjectCard({ project, onClick, onDelete, onRename, onPi
 
   return (
     <div className="relative group">
+      {/* Pinned left-edge accent */}
+      {project.pinned && (
+        <div className="absolute left-0 top-4 bottom-4 w-[3px] rounded-full bg-amber-400/60 z-10" />
+      )}
+
       <button
         onClick={isRenaming ? undefined : onClick}
-        className="w-full text-left p-5 rounded-2xl bg-white/[0.03] border border-white/[0.06] hover:bg-white/[0.06] hover:border-white/[0.12] transition-all duration-200 group"
+        className={[
+          'w-full text-left p-5 rounded-2xl transition-all duration-200 group',
+          project.pinned
+            ? 'bg-amber-400/[0.04] border border-amber-400/20 hover:bg-amber-400/[0.07] hover:border-amber-400/35'
+            : 'bg-white/[0.03] border border-white/[0.06] hover:bg-white/[0.06] hover:border-white/[0.12]',
+        ].join(' ')}
       >
-        <div className="flex items-start justify-between gap-2 mb-3">
+        {/* Title row — pr-8 leaves room for the ⋮ button */}
+        <div className="pr-8 mb-2">
           {isRenaming ? (
             <input
               ref={renameInputRef}
@@ -59,25 +68,31 @@ export default function ProjectCard({ project, onClick, onDelete, onRename, onPi
                 if (e.key === 'Escape') { setRenameValue(project.title); setIsRenaming(false); }
               }}
               onClick={e => e.stopPropagation()}
-              className="flex-1 bg-white/[0.06] border border-amber-400/40 rounded-lg px-2 py-0.5 text-[#f0ece4] font-heading text-base outline-none focus:border-amber-400/70 transition-colors"
+              className="w-full bg-white/[0.06] border border-amber-400/40 rounded-lg px-2 py-0.5 text-[#f0ece4] font-heading text-base outline-none focus:border-amber-400/70 transition-colors"
             />
           ) : (
             <h3 className="font-heading text-[#f0ece4] text-base leading-snug line-clamp-2 group-hover:text-amber-400/90 transition-colors">
               {project.title}
-              {project.pinned && (
-                <span className="ml-1.5 inline-block align-middle opacity-50">
-                  <svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor" className="text-amber-400 inline">
-                    <path d="M8.5 1.5 C8.5 1.5 10.5 3.5 10.5 5.5 C10.5 6.5 9.5 7 9 7.5 L9 9 L6 12 L6 9 C5 9 3 8 2 7 C1 6 1.5 4 2.5 3 L4 1.5 Z" />
-                  </svg>
-                </span>
-              )}
             </h3>
           )}
+        </div>
+
+        {/* Status + pinned badges */}
+        <div className="flex items-center gap-1.5 mb-3">
+          {project.pinned && (
+            <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400/10 text-amber-400/80 text-[10px] font-body">
+              <svg width="8" height="9" viewBox="0 0 10 12" fill="currentColor">
+                <path d="M7 0 L10 3 L7.5 5.5 L7.5 8 L5 11 L5 5.5 L2.5 3 Z"/>
+                <path d="M0 12 L3.5 8.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" fill="none"/>
+              </svg>
+              pinned
+            </span>
+          )}
           <span className={[
-            'shrink-0 px-2 py-0.5 rounded-full text-[10px] font-body',
+            'px-2 py-0.5 rounded-full text-[10px] font-body',
             project.status === 'completed'
               ? 'bg-green-400/10 text-green-400/60'
-              : 'bg-amber-400/10 text-amber-400/60',
+              : 'bg-white/[0.06] text-white/30',
           ].join(' ')}>
             {project.status === 'completed' ? 'done' : 'in progress'}
           </span>
@@ -101,49 +116,28 @@ export default function ProjectCard({ project, onClick, onDelete, onRename, onPi
         </div>
       </button>
 
-      {/* ⋮ menu button — appears on hover */}
+      {/* ⋮ menu button — top-right, no overlap since title has pr-8 */}
       <div ref={menuRef} className="absolute top-3 right-3">
         <button
           onClick={e => { e.stopPropagation(); setMenuOpen(v => !v); }}
           aria-label="Project options"
-          className="w-6 h-6 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-200 text-white/30 hover:text-white/60 hover:bg-white/[0.06]"
+          className="w-6 h-6 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-200 text-white/30 hover:text-white/60 hover:bg-white/[0.08]"
         >
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-            <circle cx="7" cy="3" r="1.1" fill="currentColor"/>
+            <circle cx="7" cy="2.5" r="1.1" fill="currentColor"/>
             <circle cx="7" cy="7" r="1.1" fill="currentColor"/>
-            <circle cx="7" cy="11" r="1.1" fill="currentColor"/>
+            <circle cx="7" cy="11.5" r="1.1" fill="currentColor"/>
           </svg>
         </button>
 
         {menuOpen && (
           <div className="absolute right-0 top-7 z-50 w-44 bg-[#13131e] border border-white/[0.08] rounded-xl shadow-xl overflow-hidden py-1">
-            <MenuItem
-              icon={<ShareIcon />}
-              label="Share"
-              onClick={() => { setMenuOpen(false); onShare(project.id); }}
-            />
-            <MenuItem
-              icon={<RenameIcon />}
-              label="Rename"
-              onClick={() => { setMenuOpen(false); setRenameValue(project.title); setIsRenaming(true); }}
-            />
+            <MenuItem icon={<ShareIcon />} label="Share" onClick={() => { setMenuOpen(false); onShare(project.id); }} />
+            <MenuItem icon={<RenameIcon />} label="Rename" onClick={() => { setMenuOpen(false); setRenameValue(project.title); setIsRenaming(true); }} />
             <div className="my-1 border-t border-white/[0.06]" />
-            <MenuItem
-              icon={<PinIcon />}
-              label={project.pinned ? 'Unpin' : 'Pin'}
-              onClick={() => { setMenuOpen(false); onPin(project.id, !project.pinned); }}
-            />
-            <MenuItem
-              icon={<ArchiveIcon />}
-              label="Archive"
-              onClick={() => { setMenuOpen(false); onArchive(project.id); }}
-            />
-            <MenuItem
-              icon={<DeleteIcon />}
-              label="Delete"
-              danger
-              onClick={() => { setMenuOpen(false); onDelete(project.id); }}
-            />
+            <MenuItem icon={<PinIcon />} label={project.pinned ? 'Unpin' : 'Pin'} onClick={() => { setMenuOpen(false); onPin(project.id, !project.pinned); }} />
+            <MenuItem icon={<ArchiveIcon />} label="Archive" onClick={() => { setMenuOpen(false); onArchive(project.id); }} />
+            <MenuItem icon={<DeleteIcon />} label="Delete" danger onClick={() => { setMenuOpen(false); onDelete(project.id); }} />
           </div>
         )}
       </div>
@@ -190,9 +184,9 @@ function RenameIcon() {
 
 function PinIcon() {
   return (
-    <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
-      <path d="M9 1 L13 5 L10 8 L10 11 L7 14 L7 8 L4 5 Z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/>
-      <path d="M2 12 L5 9" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
+    <svg width="12" height="13" viewBox="0 0 10 12" fill="none">
+      <path d="M7 0 L10 3 L7.5 5.5 L7.5 8 L5 11 L5 5.5 L2.5 3 Z" stroke="currentColor" strokeWidth="1.1" strokeLinejoin="round"/>
+      <path d="M0 12 L3.5 8.5" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round"/>
     </svg>
   );
 }
