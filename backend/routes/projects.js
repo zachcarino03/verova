@@ -23,10 +23,12 @@ const updateProjectSchema = z.object({
 router.get('/', async (req, res) => {
   try {
     const projects = await getAllProjects(req.userId);
-    // Return preview (first 100 chars of document)
+    // Return preview (first 100 chars of document, HTML tags stripped)
     const withPreview = projects.map(p => ({
       ...p,
-      preview: p.document_content ? p.document_content.slice(0, 100) : '',
+      preview: p.document_content
+        ? p.document_content.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100)
+        : '',
       document_content: undefined,
     }));
     res.json(withPreview);
