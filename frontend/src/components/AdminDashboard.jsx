@@ -85,7 +85,7 @@ export default function AdminDashboard() {
       )}
 
       {!loading && !error && (
-        <div className="max-w-4xl space-y-8">
+        <div className="max-w-4xl mx-auto space-y-8">
 
           {/* Credit balance */}
           <section className="bg-[#141420] border border-white/[0.06] rounded-2xl p-6">
