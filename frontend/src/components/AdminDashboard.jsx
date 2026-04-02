@@ -50,7 +50,8 @@ export default function AdminDashboard() {
   }, [isLoaded, user]);
 
   function handleBalanceChange(e) {
-    const val = parseFloat(e.target.value) || 0;
+    const raw = e.target.value.replace(',', '.');
+    const val = parseFloat(raw) || 0;
     setCreditBalance(val);
     localStorage.setItem('verova_admin_credit_balance', val);
   }
@@ -104,9 +105,8 @@ export default function AdminDashboard() {
             <div className="flex items-center gap-3 mb-5">
               <span className="text-white/40 text-sm">$</span>
               <input
-                type="number"
-                min="0"
-                step="0.01"
+                type="text"
+                inputMode="decimal"
                 value={creditBalance || ''}
                 onChange={handleBalanceChange}
                 placeholder="enter balance"
