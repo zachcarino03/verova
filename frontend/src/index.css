@@ -345,6 +345,7 @@ html.light {
 html.light body                              { background-color: #f5f1ea; color: #1c1714; }
 html.light .bg-\[\#0a0a0f\]                 { background-color: #f5f1ea !important; }
 html.light .bg-\[\#0f0f1a\]                 { background-color: #ece8df !important; }
+html.light .bg-\[\#111118\]                 { background-color: #f5f1ea !important; }
 html.light .bg-\[\#141420\]                 { background-color: #e2ddd4 !important; }
 html.light .bg-\[\#1a1a2e\]                 { background-color: #d6d0c6 !important; }
 html.light .bg-\[\#1a1a24\]                 { background-color: #d8d2c8 !important; }
