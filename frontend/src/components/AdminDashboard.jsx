@@ -31,6 +31,9 @@ export default function AdminDashboard() {
   const [creditBalance, setCreditBalance] = useState(
     () => parseFloat(localStorage.getItem('verova_admin_credit_balance')) || 0
   );
+  const [balanceInput, setBalanceInput] = useState(
+    () => localStorage.getItem('verova_admin_credit_balance') || ''
+  );
 
   // Guard: redirect if not admin
   useEffect(() => {
@@ -50,10 +53,11 @@ export default function AdminDashboard() {
   }, [isLoaded, user]);
 
   function handleBalanceChange(e) {
-    const raw = e.target.value.replace(',', '.');
-    const val = parseFloat(raw) || 0;
+    const raw = e.target.value;
+    setBalanceInput(raw);
+    const val = parseFloat(raw.replace(',', '.')) || 0;
     setCreditBalance(val);
-    localStorage.setItem('verova_admin_credit_balance', val);
+    localStorage.setItem('verova_admin_credit_balance', raw);
   }
 
   if (!isLoaded || (isLoaded && (!ADMIN_ID || user?.id !== ADMIN_ID))) return null;
@@ -107,7 +111,7 @@ export default function AdminDashboard() {
               <input
                 type="text"
                 inputMode="decimal"
-                value={creditBalance || ''}
+                value={balanceInput}
                 onChange={handleBalanceChange}
                 placeholder="enter balance"
                 className="bg-white/[0.04] border border-white/[0.08] rounded-xl px-4 py-2 text-sm text-[#f0ece4] placeholder-white/20 outline-none focus:border-amber-400/40 w-40 transition-colors"
