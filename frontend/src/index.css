@@ -402,6 +402,10 @@ html.light .border-white\/\[0\.08\]         { border-color: rgba(28, 23, 20, 0.1
 html.light .border-white\/\[0\.12\]         { border-color: rgba(28, 23, 20, 0.16) !important; }
 html.light .border-white\/20                { border-color: rgba(28, 23, 20, 0.22) !important; }
 
+/* Placeholder text */
+html.light .placeholder-white\/20::placeholder { color: rgba(28, 23, 20, 0.35) !important; }
+html.light .placeholder-white\/25::placeholder { color: rgba(28, 23, 20, 0.40) !important; }
+
 /* Focus-within light adaptation */
 html.light .focus-within\:border-amber-400\/40:focus-within { border-color: rgba(245, 166, 35, 0.5) !important; }
 
