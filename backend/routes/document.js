@@ -1,7 +1,7 @@
 const express = require('express');
 const { z } = require('zod');
 const Anthropic = require('@anthropic-ai/sdk');
-const { getAllMessages, getProfile, updateProject } = require('../db');
+const { getAllMessages, getProfile, updateProject, logUsage } = require('../db');
 const { buildGeneratorPrompt } = require('../prompts/generator');
 const { docLimiter, docDailyLimiter } = require('../middleware/rateLimiter');
 const { validate } = require('../middleware/validate');
@@ -80,6 +80,12 @@ router.post('/stream-document', docLimiter, docDailyLimiter, validate(streamDocS
 
     const finalMessage = await stream.finalMessage();
 
+    logUsage(req.userId, 'document_stream', {
+      input_tokens: finalMessage.usage.input_tokens,
+      output_tokens: finalMessage.usage.output_tokens,
+      model: MODEL,
+    }).catch(e => console.error('[stream-document usage log error]', e));
+
     // Persist the completed document to the database
     if (pid && finalMessage.content?.[0]?.text) {
       await updateProject(pid, { document_content: finalMessage.content[0].text }, req.userId).catch(err =>
@@ -147,6 +153,11 @@ router.post('/update-document', docLimiter, docDailyLimiter, validate(updateDocS
 
     if (!aborted) {
       const finalMessage = await stream.finalMessage();
+      logUsage(req.userId, 'document_update', {
+        input_tokens: finalMessage.usage.input_tokens,
+        output_tokens: finalMessage.usage.output_tokens,
+        model: FAST_MODEL,
+      }).catch(e => console.error('[update-document usage log error]', e));
       sendSSE(res, 'done', {
         usage: finalMessage.usage,
         stopReason: finalMessage.stop_reason,
@@ -186,6 +197,12 @@ Return ONLY the JSON. No explanation, no markdown fences.`,
         content: `Document type: ${documentType}\n\nDocument:\n${documentContent.trim()}`,
       }],
     });
+
+    logUsage(req.userId, 'document_critique', {
+      input_tokens: response.usage.input_tokens,
+      output_tokens: response.usage.output_tokens,
+      model: FAST_MODEL,
+    }).catch(e => console.error('[critique-document usage log error]', e));
 
     const raw = response.content[0].text.trim();
     const jsonText = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();

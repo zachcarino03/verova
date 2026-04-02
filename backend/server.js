@@ -20,6 +20,7 @@ const profileRouter = require('./routes/profile');
 const voiceRouter = require('./routes/voice');
 const projectsRouter = require('./routes/projects');
 const webhooksRouter = require('./routes/webhooks');
+const adminRouter = require('./routes/admin');
 
 const app    = express();
 const server = http.createServer(app);
@@ -123,6 +124,7 @@ app.use('/api/chat', chatRouter);
 app.use('/api', documentRouter);       // /api/stream-document, /api/update-document
 app.use('/api/profile', profileRouter);
 app.use('/api/projects', projectsRouter);
+app.use('/api/admin', userSync, adminRouter);
 
 // GET /api/conversation
 const conversationQuerySchema = z.object({

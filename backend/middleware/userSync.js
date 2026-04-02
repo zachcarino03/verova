@@ -35,6 +35,7 @@ async function userSync(req, res, next) {
     }
 
     req.userId = user.id;
+    req.user = user;
     next();
   } catch (err) {
     logger.error('[userSync error]', { message: err.message });

@@ -4,6 +4,7 @@ import HomePage from './components/HomePage';
 import ProjectView from './components/ProjectView';
 import SharedProjectView from './components/SharedProjectView';
 import SignInPage from './components/SignInPage';
+import AdminDashboard from './components/AdminDashboard';
 import { setGetToken } from './api';
 import { setVoiceGetToken } from './hooks/useVoice';
 
@@ -47,6 +48,7 @@ export default function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/project/:id" element={<ProjectView />} />
         <Route path="/shared/:token" element={<SharedProjectView />} />
+        <Route path="/admin" element={<AdminDashboard />} />
       </Routes>
     </BrowserRouter>
   );

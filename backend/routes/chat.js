@@ -1,7 +1,7 @@
 const express = require('express');
 const { z } = require('zod');
 const Anthropic = require('@anthropic-ai/sdk');
-const { insertMessage, getAllMessages, getProfile, upsertProfileKey, clearConversation, clearProfile } = require('../db');
+const { insertMessage, getAllMessages, getProfile, upsertProfileKey, clearConversation, clearProfile, logUsage } = require('../db');
 const { INTERVIEWER_SYSTEM_PROMPT } = require('../prompts/interviewer');
 const { buildProfileExtractionPrompt } = require('../prompts/generator');
 const { chatLimiter, chatDailyLimiter } = require('../middleware/rateLimiter');
@@ -118,12 +118,11 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
 
     let fullText = '';
 
-    const stream = await anthropic.messages.create({
+    const stream = anthropic.messages.stream({
       model: MODEL,
       max_tokens: attachment ? 800 : 300,
       system: systemPrompt,
       messages,
-      stream: true,
     });
 
     for await (const event of stream) {
@@ -136,6 +135,17 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
           res.write(`event: token\ndata: ${JSON.stringify({ text: streamToken })}\n\n`);
         }
       }
+    }
+
+    try {
+      const finalMessage = await stream.finalMessage();
+      await logUsage(uid, 'chat', {
+        input_tokens: finalMessage.usage.input_tokens,
+        output_tokens: finalMessage.usage.output_tokens,
+        model: MODEL,
+      });
+    } catch (e) {
+      console.error('[chat usage log error]', e);
     }
 
     // Safety filter: if the AI accidentally wrote a full document in chat,
@@ -199,6 +209,12 @@ router.post('/init', chatLimiter, chatDailyLimiter, validate(projectOnlySchema),
 
     const aiText = response.content[0].text;
     await insertMessage('assistant', aiText, uid, pid);
+
+    logUsage(uid, 'chat', {
+      input_tokens: response.usage.input_tokens,
+      output_tokens: response.usage.output_tokens,
+      model: MODEL,
+    }).catch(e => console.error('[chat init usage log error]', e));
 
     return res.json({ message: aiText, shouldStartDocument: false });
   } catch (err) {
@@ -287,6 +303,12 @@ async function extractAndSaveProfile(userId, projectId = null) {
     max_tokens: 1500,
     messages: [{ role: 'user', content: prompt }],
   });
+
+  logUsage(userId, 'chat', {
+    input_tokens: response.usage.input_tokens,
+    output_tokens: response.usage.output_tokens,
+    model: MODEL,
+  }).catch(e => console.error('[profile extraction usage log error]', e));
 
   const raw = response.content[0].text.trim();
   const jsonText = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();

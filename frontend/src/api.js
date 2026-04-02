@@ -195,6 +195,22 @@ export async function updateDocument({
 }
 
 // ---------------------------------------------------------------------------
+// Admin
+// ---------------------------------------------------------------------------
+
+export async function fetchAdminStats() {
+  const res = await fetch(`${BASE_URL}/api/admin/stats`, { headers: await authHeaders() });
+  if (!res.ok) throw new Error(`Admin stats failed: ${res.status}`);
+  return res.json();
+}
+
+export async function fetchAdminUsage() {
+  const res = await fetch(`${BASE_URL}/api/admin/usage`, { headers: await authHeaders() });
+  if (!res.ok) throw new Error(`Admin usage failed: ${res.status}`);
+  return res.json();
+}
+
+// ---------------------------------------------------------------------------
 // Internal SSE reader
 // ---------------------------------------------------------------------------
 
