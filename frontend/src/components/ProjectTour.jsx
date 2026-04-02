@@ -61,9 +61,14 @@ const documentSteps = [
     target: "tour-export",
   },
   {
-    title: "transcribe mode",
-    description: "turn this on and speak your edits out loud — verova converts your voice into document refinement instructions.",
-    target: "tour-transcribe",
+    title: "version history",
+    description: "every time verova generates or refines your document, it saves a version. browse, preview, and restore any of them here.",
+    target: "tour-history",
+  },
+  {
+    title: "attach files",
+    description: "attach an image, PDF, or text file and verova will read it — great for uploading a draft, resume, or reference material.",
+    target: "tour-attach",
   },
   {
     title: "regenerate",

@@ -590,6 +590,7 @@ export default function Chat({
               {/* Paperclip / attach button */}
               <Tooltip text="attach a file, image, or PDF" position="top">
                 <button
+                  id="tour-attach"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={disabled}
                   className={[

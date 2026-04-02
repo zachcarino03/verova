@@ -616,6 +616,7 @@ export default function DocumentPanel({
               <span className="text-white/[0.12] text-xs select-none">|</span>
               <Tooltip text="browse saved versions" position="bottom">
                 <button
+                  id="tour-history"
                   onClick={() => { setShowHistory(v => !v); setPreviewVersion(null); }}
                   className={[
                     'flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-body transition-all duration-200',

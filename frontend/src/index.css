@@ -344,11 +344,18 @@ html.light {
 /* Main background colours */
 html.light body                              { background-color: #f5f1ea; color: #1c1714; }
 html.light .bg-\[\#0a0a0f\]                 { background-color: #f5f1ea !important; }
+html.light .bg-\[\#0d0d18\]                 { background-color: #f2ede5 !important; }
 html.light .bg-\[\#0f0f1a\]                 { background-color: #ece8df !important; }
 html.light .bg-\[\#111118\]                 { background-color: #f5f1ea !important; }
+html.light .bg-\[\#13131e\]                 { background-color: #ece8df !important; }
 html.light .bg-\[\#141420\]                 { background-color: #e2ddd4 !important; }
-html.light .bg-\[\#1a1a2e\]                 { background-color: #d6d0c6 !important; }
 html.light .bg-\[\#1a1a24\]                 { background-color: #d8d2c8 !important; }
+html.light .bg-\[\#1a1a28\]                 { background-color: #d7d1c7 !important; }
+html.light .bg-\[\#1a1a2e\]                 { background-color: #d6d0c6 !important; }
+
+/* Modal/overlay backdrops */
+html.light .bg-black\/60                    { background-color: rgba(28, 23, 20, 0.25) !important; }
+html.light .bg-black\/70                    { background-color: rgba(28, 23, 20, 0.30) !important; }
 
 /* Primary text */
 html.light .text-\[\#f0ece4\]               { color: #1c1714 !important; }
