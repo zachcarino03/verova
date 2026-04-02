@@ -69,6 +69,9 @@ export default function DocumentPanel({
   const [versions, setVersions] = useState([]);
   const [showHistory, setShowHistory] = useState(false);
   const [previewVersion, setPreviewVersion] = useState(null);
+  const [versionMenuOpen, setVersionMenuOpen] = useState(null); // version id
+  const [renamingVersionId, setRenamingVersionId] = useState(null);
+  const [renameLabel, setRenameLabel] = useState('');
 
   // Formatting toolbar state
   const [fontSize, setFontSize] = useState(15);
@@ -762,20 +765,122 @@ export default function DocumentPanel({
                 const d = new Date(v.savedAt);
                 const timeStr = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' · ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
                 const isSelected = previewVersion?.id === v.id;
+                const menuOpen = versionMenuOpen === v.id;
                 return (
-                  <button
+                  <div
                     key={v.id}
-                    onClick={() => setPreviewVersion(v)}
                     className={[
-                      'w-full text-left px-5 py-3 transition-colors border-l-2',
+                      'group relative flex items-stretch border-l-2 transition-colors',
                       isSelected
                         ? 'bg-white/[0.06] border-amber-400/60'
                         : 'border-transparent hover:bg-white/[0.03]',
                     ].join(' ')}
                   >
-                    <p className="text-xs font-body text-white/70 truncate">{i === 0 ? 'latest version' : v.label}</p>
-                    <p className="text-[10px] font-body text-white/25 mt-0.5">{timeStr}</p>
-                  </button>
+                    <button
+                      onClick={() => setPreviewVersion(v)}
+                      className="flex-1 text-left px-5 py-3 min-w-0"
+                    >
+                      {renamingVersionId === v.id ? (
+                        <input
+                          autoFocus
+                          value={renameLabel}
+                          onChange={e => setRenameLabel(e.target.value)}
+                          onBlur={() => {
+                            if (renameLabel.trim()) {
+                              setVersions(prev => {
+                                const next = prev.map(ver => ver.id === v.id ? { ...ver, label: renameLabel.trim() } : ver);
+                                localStorage.setItem(`versions_${projectId}`, JSON.stringify(next));
+                                return next;
+                              });
+                            }
+                            setRenamingVersionId(null);
+                          }}
+                          onKeyDown={e => {
+                            if (e.key === 'Enter') e.target.blur();
+                            if (e.key === 'Escape') { setRenamingVersionId(null); }
+                          }}
+                          onClick={e => e.stopPropagation()}
+                          className="w-full bg-transparent border-b border-amber-400/40 text-xs font-body text-white/80 outline-none pb-0.5"
+                        />
+                      ) : (
+                        <p className="text-xs font-body text-white/70 truncate">{i === 0 ? 'latest version' : v.label}</p>
+                      )}
+                      <p className="text-[10px] font-body text-white/25 mt-0.5">{timeStr}</p>
+                    </button>
+
+                    {/* Three-dot menu button */}
+                    <div className="shrink-0 flex items-center pr-2">
+                      <div className="relative">
+                        <button
+                          onClick={e => {
+                            e.stopPropagation();
+                            setVersionMenuOpen(menuOpen ? null : v.id);
+                          }}
+                          className={[
+                            'p-1.5 rounded transition-all',
+                            menuOpen
+                              ? 'opacity-100 text-white/60 bg-white/[0.06]'
+                              : 'opacity-0 group-hover:opacity-100 text-white/40 hover:text-white/70 hover:bg-white/[0.06]',
+                          ].join(' ')}
+                        >
+                          <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
+                            <circle cx="6" cy="2" r="1.2"/>
+                            <circle cx="6" cy="6" r="1.2"/>
+                            <circle cx="6" cy="10" r="1.2"/>
+                          </svg>
+                        </button>
+
+                        {menuOpen && (
+                          <>
+                            <div
+                              className="fixed inset-0 z-40"
+                              onClick={() => setVersionMenuOpen(null)}
+                            />
+                            <div className="absolute right-0 top-full mt-1 z-50 w-36 bg-[#111118] border border-white/[0.08] rounded-lg shadow-xl py-1 overflow-hidden">
+                              <button
+                                onClick={e => {
+                                  e.stopPropagation();
+                                  setRenameLabel(i === 0 ? 'latest version' : v.label);
+                                  setRenamingVersionId(v.id);
+                                  setVersionMenuOpen(null);
+                                }}
+                                className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-body text-white/50 hover:bg-white/[0.04] hover:text-white/70 transition-colors text-left"
+                              >
+                                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="M8.5 1.5l2 2-6 6H2.5v-2l6-6z"/>
+                                </svg>
+                                rename
+                              </button>
+                              <button
+                                onClick={e => {
+                                  e.stopPropagation();
+                                  const copy = {
+                                    id: Date.now(),
+                                    label: `copy of ${i === 0 ? 'latest version' : v.label}`,
+                                    content: v.content,
+                                    savedAt: new Date().toISOString(),
+                                  };
+                                  setVersions(prev => {
+                                    const next = [prev[0], copy, ...prev.slice(1)].slice(0, 20);
+                                    localStorage.setItem(`versions_${projectId}`, JSON.stringify(next));
+                                    return next;
+                                  });
+                                  setVersionMenuOpen(null);
+                                }}
+                                className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-body text-white/50 hover:bg-white/[0.04] hover:text-white/70 transition-colors text-left"
+                              >
+                                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                                  <rect x="4" y="4" width="7" height="7" rx="1"/>
+                                  <path d="M1 8V2a1 1 0 011-1h6"/>
+                                </svg>
+                                make copy
+                              </button>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
                 );
               })}
             </div>
