@@ -1769,6 +1769,22 @@
       demoObs.observe(demoEl);
     }
 
+    function resetDemo() {
+      const msgContainer = document.getElementById('chatMessages');
+      const dots = document.getElementById('typingDots');
+      const genLabel = document.getElementById('genLabel');
+      // Remove all messages except the typing dots
+      Array.from(msgContainer.children).forEach(el => {
+        if (el !== dots) el.remove();
+      });
+      dots.classList.remove('show');
+      genLabel.classList.remove('show');
+      genLabel.innerHTML = '<svg width="7" height="7" viewBox="0 0 8 8" fill="currentColor"><circle cx="4" cy="4" r="4"/></svg> generating';
+      document.getElementById('dp1').innerHTML = '';
+      document.getElementById('dp2').innerHTML = '';
+      document.getElementById('dp3').innerHTML = '';
+    }
+
     function runChat() {
       const msgContainer = document.getElementById('chatMessages');
       const dots = document.getElementById('typingDots');
@@ -1786,6 +1802,11 @@
               setTimeout(() => typeP('dp2', docParas[1], 18, () =>
                 setTimeout(() => typeP('dp3', docParas[2], 16, () => {
                   genLabel.innerHTML = '<svg width="7" height="7" viewBox="0 0 8 8" fill="var(--amber)"><circle cx="4" cy="4" r="4"/></svg> complete';
+                  // Pause at the end then loop
+                  setTimeout(() => {
+                    resetDemo();
+                    setTimeout(runChat, 600);
+                  }, 4000);
                 }), 300)
               ), 300)
             );
