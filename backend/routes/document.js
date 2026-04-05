@@ -175,9 +175,48 @@ router.post('/update-document', docLimiter, docDailyLimiter, validate(updateDocS
   }
 });
 
+const CRITIQUE_CRITERIA = {
+  essay: `Evaluate as a personal essay. Focus on:
+- Opening hook — does it grab attention immediately?
+- Voice authenticity — does it sound like a real person, not an AI?
+- Specificity — are there real stories and concrete details, or vague generalizations?
+- Structure — does each paragraph advance the argument?
+- Emotional resonance — does the ending land?`,
+
+  'cover letter': `Evaluate as a cover letter. Focus on:
+- Specificity — does it name the company/role and explain WHY this one, or is it generic?
+- The "fit" moment — is there one clear, compelling reason they're the right person?
+- Tone — professional but not stiff, confident but not arrogant?
+- Length and clarity — is it concise and easy to skim?
+- Call to action — does it close with forward momentum?`,
+
+  resume: `Evaluate as a resume. Focus on:
+- Impact — do bullet points lead with strong action verbs and show results (numbers, outcomes)?
+- Clarity — is it easy to scan in 6 seconds?
+- Relevance — is every line earning its place?
+- Formatting — consistent structure, clean sections?
+- Summary — if present, does it actually say something specific?`,
+
+  bio: `Evaluate as a professional bio. Focus on:
+- Opening — does it establish who they are immediately?
+- Voice — does it sound like them, or like a generic LinkedIn profile?
+- Specificity — real details and accomplishments, not vague claims?
+- Flow — does it read naturally in third person?
+- Ending — does it close on something memorable?`,
+
+  'email response': `Evaluate as an email reply. Focus on:
+- Tone match — does the reply match the tone and register of the original context (formal/casual)?
+- Directness — does it get to the point without unnecessary filler?
+- Completeness — does it address all key points that needed a response?
+- Natural voice — does it sound like a real person wrote it, not a template?
+- Sign-off — is the closing appropriate and natural?`,
+};
+
 // POST /api/critique-document
 router.post('/critique-document', docLimiter, docDailyLimiter, validate(critiqueDocSchema), async (req, res) => {
   const { documentContent, documentType = 'essay' } = req.body;
+
+  const criteriaBlock = CRITIQUE_CRITERIA[documentType?.toLowerCase()] || CRITIQUE_CRITERIA.essay;
 
   try {
     const response = await anthropic.messages.create({
@@ -185,7 +224,9 @@ router.post('/critique-document', docLimiter, docDailyLimiter, validate(critique
       max_tokens: 512,
       system: `You are a tough but fair writing coach. Give honest, specific feedback — not generic praise.
 
-Analyze the writing and return ONLY a valid JSON object with this exact structure:
+${criteriaBlock}
+
+Return ONLY a valid JSON object with this exact structure:
 {
   "strengths": ["specific thing working well", "another strength"],
   "weaknesses": ["specific thing that could be stronger", "another weakness"],
@@ -194,7 +235,6 @@ Analyze the writing and return ONLY a valid JSON object with this exact structur
 }
 
 Score is out of 10. Be honest — 8 or above should be genuinely excellent writing.
-Focus on: voice authenticity, specificity, structure, and emotional impact.
 Return ONLY the JSON. No explanation, no markdown fences.`,
       messages: [{
         role: 'user',
