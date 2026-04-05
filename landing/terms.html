@@ -41,10 +41,27 @@
       color: var(--text); text-decoration: none; letter-spacing: -0.025em;
     }
     .nav-back {
-      font-size: 0.8rem; color: var(--text-muted); text-decoration: none;
+      font-size: 0.8rem; color: var(--text-dim); text-decoration: none;
       display: flex; align-items: center; gap: 6px; transition: color 0.2s;
     }
-    .nav-back:hover { color: var(--text-dim); }
+    .nav-back:hover { color: var(--text); }
+    .page-tabs {
+      display: flex; gap: 2px;
+      margin-bottom: 44px;
+    }
+    .page-tab {
+      padding: 7px 18px; border-radius: 100px;
+      font-size: 0.78rem; text-decoration: none; font-family: 'DM Sans', sans-serif;
+      transition: all 0.2s;
+    }
+    .page-tab-on {
+      background: var(--amber); color: #0a0a0f; font-weight: 500;
+    }
+    .page-tab-off {
+      background: transparent; color: var(--text-dim);
+      border: 1px solid var(--border);
+    }
+    .page-tab-off:hover { color: var(--text); border-color: rgba(255,255,255,0.14); }
     .wrap { max-width: 720px; margin: 0 auto; padding: 80px 24px 120px; }
     .page-label {
       font-size: 0.65rem; letter-spacing: 0.14em; text-transform: uppercase;
@@ -116,13 +133,18 @@
     <h1>Terms of Service</h1>
     <p class="meta">Effective date: April 6, 2026 · Last updated: April 6, 2026</p>
 
+    <div class="page-tabs">
+      <a href="/privacy" class="page-tab page-tab-off">Privacy Policy</a>
+      <a href="/terms"   class="page-tab page-tab-on">Terms of Service</a>
+    </div>
+
     <div class="callout">
       Please read these Terms carefully. By creating an account or using Verova, you agree to be bound by these Terms. If you don't agree, don't use the service.
     </div>
 
     <h2>1. About Verova</h2>
     <p>
-      Verova is an AI-assisted writing tool that helps users express their own voice through structured conversations. It is operated as a sole proprietorship. Questions: <a href="mailto:hello@verova.co">hello@verova.co</a>.
+      Verova is an AI-assisted writing tool that helps users express their own voice through structured conversations. It is operated as a sole proprietorship. Questions: <a href="mailto:verova.info@gmail.com">verova.info@gmail.com</a>.
     </p>
 
     <hr class="divider" />
@@ -179,7 +201,7 @@
 
     <p><strong style="color:var(--text)">Pro subscription:</strong> The Pro plan is currently priced at $10 USD/month (pricing may vary by region). Pro subscriptions are billed monthly through <strong style="color:var(--text)">LemonSqueezy</strong>, our payment processor.</p>
 
-    <p><strong style="color:var(--text)">Refund policy:</strong> Verova operates a <strong style="color:var(--text)">no-refund policy</strong> for subscription payments. If you believe you were charged in error, contact us at <a href="mailto:hello@verova.co">hello@verova.co</a> within 7 days of the charge and we will review it in good faith.</p>
+    <p><strong style="color:var(--text)">Refund policy:</strong> Verova operates a <strong style="color:var(--text)">no-refund policy</strong> for subscription payments. If you believe you were charged in error, contact us at <a href="mailto:verova.info@gmail.com">verova.info@gmail.com</a> within 7 days of the charge and we will review it in good faith.</p>
 
     <p><strong style="color:var(--text)">Cancellation:</strong> You may cancel your Pro subscription at any time through your account settings or via LemonSqueezy's customer portal. Cancellation takes effect at the end of the current billing period. You retain Pro access until that date.</p>
 
@@ -247,7 +269,7 @@
 
     <h2>14. Contact</h2>
     <p>
-      Questions about these Terms? Email us at <a href="mailto:hello@verova.co">hello@verova.co</a>.
+      Questions about these Terms? Email us at <a href="mailto:verova.info@gmail.com">verova.info@gmail.com</a>.
     </p>
   </div>
 

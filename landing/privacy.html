@@ -41,11 +41,28 @@
       color: var(--text); text-decoration: none; letter-spacing: -0.025em;
     }
     .nav-back {
-      font-size: 0.8rem; color: var(--text-muted); text-decoration: none;
+      font-size: 0.8rem; color: var(--text-dim); text-decoration: none;
       display: flex; align-items: center; gap: 6px;
       transition: color 0.2s;
     }
-    .nav-back:hover { color: var(--text-dim); }
+    .nav-back:hover { color: var(--text); }
+    .page-tabs {
+      display: flex; gap: 2px;
+      margin-bottom: 44px;
+    }
+    .page-tab {
+      padding: 7px 18px; border-radius: 100px;
+      font-size: 0.78rem; text-decoration: none; font-family: 'DM Sans', sans-serif;
+      transition: all 0.2s;
+    }
+    .page-tab-on {
+      background: var(--amber); color: #0a0a0f; font-weight: 500;
+    }
+    .page-tab-off {
+      background: transparent; color: var(--text-dim);
+      border: 1px solid var(--border);
+    }
+    .page-tab-off:hover { color: var(--text); border-color: rgba(255,255,255,0.14); }
     .wrap {
       max-width: 720px; margin: 0 auto;
       padding: 80px 24px 120px;
@@ -129,13 +146,18 @@
     <h1>Privacy Policy</h1>
     <p class="meta">Effective date: April 6, 2026 · Last updated: April 6, 2026</p>
 
+    <div class="page-tabs">
+      <a href="/privacy" class="page-tab page-tab-on">Privacy Policy</a>
+      <a href="/terms"   class="page-tab page-tab-off">Terms of Service</a>
+    </div>
+
     <div class="callout">
       Verova is designed to help you write better. We collect only what we need to run the product, and we never sell your data. This policy explains clearly what we collect, why, and how you can control it.
     </div>
 
     <h2>1. Who We Are</h2>
     <p>
-      Verova ("Verova," "we," "us," or "our") is an AI-assisted writing tool operated as a sole proprietorship. We can be contacted at <a href="mailto:hello@verova.co">hello@verova.co</a>.
+      Verova ("Verova," "we," "us," or "our") is an AI-assisted writing tool operated as a sole proprietorship. We can be contacted at <a href="mailto:verova.info@gmail.com">verova.info@gmail.com</a>.
     </p>
 
     <hr class="divider" />
@@ -248,8 +270,8 @@
       <li><strong style="color:var(--text)">Objection</strong> — object to certain processing activities</li>
       <li><strong style="color:var(--text)">Opt out of sale</strong> — we do not sell your data, but you may request confirmation</li>
     </ul>
-    <p>To exercise any of these rights, email us at <a href="mailto:hello@verova.co">hello@verova.co</a>. We will respond within 30 days.</p>
-    <p>California residents: Verova does not sell personal information as defined under the CCPA. For CCPA requests, contact <a href="mailto:hello@verova.co">hello@verova.co</a>.</p>
+    <p>To exercise any of these rights, email us at <a href="mailto:verova.info@gmail.com">verova.info@gmail.com</a>. We will respond within 30 days.</p>
+    <p>California residents: Verova does not sell personal information as defined under the CCPA. For CCPA requests, contact <a href="mailto:verova.info@gmail.com">verova.info@gmail.com</a>.</p>
 
     <hr class="divider" />
 
@@ -269,7 +291,7 @@
 
     <h2>11. Contact</h2>
     <p>
-      Questions about this policy? Email us at <a href="mailto:hello@verova.co">hello@verova.co</a>. We're a small team and we respond to every message.
+      Questions about this policy? Email us at <a href="mailto:verova.info@gmail.com">verova.info@gmail.com</a>. We're a small team and we respond to every message.
     </p>
   </div>
 
