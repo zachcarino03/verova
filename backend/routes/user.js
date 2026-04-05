@@ -1,0 +1,58 @@
+const express = require('express');
+const { pool } = require('../db');
+const logger = require('../logger');
+
+const router = express.Router();
+
+/**
+ * POST /api/user/accept-terms
+ * Records that the authenticated user has accepted the Terms of Service.
+ * Idempotent — safe to call multiple times (only writes if not already set).
+ */
+router.post('/accept-terms', async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `UPDATE users
+       SET terms_accepted_at = NOW()
+       WHERE id = $1 AND terms_accepted_at IS NULL
+       RETURNING terms_accepted_at`,
+      [req.userId]
+    );
+
+    // Whether it was just set or already existed, return the current timestamp
+    if (rows.length === 0) {
+      const { rows: existing } = await pool.query(
+        `SELECT terms_accepted_at FROM users WHERE id = $1`,
+        [req.userId]
+      );
+      return res.json({ terms_accepted_at: existing[0]?.terms_accepted_at ?? null });
+    }
+
+    logger.info('[accept-terms] recorded', { userId: req.userId });
+    res.json({ terms_accepted_at: rows[0].terms_accepted_at });
+  } catch (err) {
+    logger.error('[accept-terms error]', { message: err.message });
+    res.status(500).json({ error: 'Failed to record acceptance' });
+  }
+});
+
+/**
+ * GET /api/user/me
+ * Returns the current user's record, including terms_accepted_at.
+ * Used by the frontend on load to decide whether to show the consent modal.
+ */
+router.get('/me', async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT id, email, plan, terms_accepted_at, created_at FROM users WHERE id = $1`,
+      [req.userId]
+    );
+    if (!rows[0]) return res.status(404).json({ error: 'User not found' });
+    res.json(rows[0]);
+  } catch (err) {
+    logger.error('[user/me error]', { message: err.message });
+    res.status(500).json({ error: 'Failed to fetch user' });
+  }
+});
+
+module.exports = router;

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Terms of Service — Verova</title>
+  <meta name="description" content="Verova's Terms of Service — your rights, responsibilities, and what you can expect from us." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://verova.co/terms" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0a0f; --bg2: #0e0e18;
+      --text: #f0ece4; --text-dim: rgba(240,236,228,0.55); --text-muted: rgba(240,236,228,0.22);
+      --amber: #f5a623; --amber-dim: rgba(245,166,35,0.10); --amber-border: rgba(245,166,35,0.22);
+      --border: rgba(255,255,255,0.06);
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: 'DM Sans', sans-serif; font-weight: 300;
+      line-height: 1.7; -webkit-font-smoothing: antialiased;
+    }
+    body::before {
+      content: ''; position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 9999; opacity: 0.28;
+    }
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 52px;
+      background: rgba(10,10,15,0.92); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-logo {
+      font-family: 'Instrument Serif', serif; font-size: 1.35rem;
+      color: var(--text); text-decoration: none; letter-spacing: -0.025em;
+    }
+    .nav-back {
+      font-size: 0.8rem; color: var(--text-muted); text-decoration: none;
+      display: flex; align-items: center; gap: 6px; transition: color 0.2s;
+    }
+    .nav-back:hover { color: var(--text-dim); }
+    .wrap { max-width: 720px; margin: 0 auto; padding: 80px 24px 120px; }
+    .page-label {
+      font-size: 0.65rem; letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--amber); margin-bottom: 14px;
+    }
+    h1 {
+      font-family: 'Instrument Serif', serif;
+      font-size: clamp(2.2rem, 5vw, 3.4rem);
+      line-height: 1.1; letter-spacing: -0.03em; margin-bottom: 10px;
+    }
+    .meta { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 60px; }
+    h2 {
+      font-family: 'Instrument Serif', serif;
+      font-size: 1.35rem; color: var(--text);
+      letter-spacing: -0.02em; margin: 48px 0 14px;
+    }
+    h2:first-of-type { margin-top: 0; }
+    p { color: var(--text-dim); margin-bottom: 16px; font-size: 0.95rem; }
+    ul {
+      color: var(--text-dim); font-size: 0.95rem;
+      padding-left: 0; list-style: none;
+      display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px;
+    }
+    ul li { display: flex; align-items: flex-start; gap: 10px; }
+    ul li::before {
+      content: ''; display: block;
+      width: 4px; height: 4px; border-radius: 50%;
+      background: var(--amber); flex-shrink: 0; margin-top: 10px;
+    }
+    a { color: var(--amber); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .divider { border: none; border-top: 1px solid var(--border); margin: 48px 0; }
+    .callout {
+      background: var(--amber-dim); border: 1px solid var(--amber-border);
+      border-radius: 12px; padding: 20px 24px;
+      font-size: 0.875rem; color: var(--text-dim); margin: 24px 0;
+    }
+    footer {
+      border-top: 1px solid var(--border); padding: 28px 52px;
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--bg2);
+    }
+    .footer-logo { font-family: 'Instrument Serif', serif; font-size: 1.1rem; color: var(--text-muted); }
+    .footer-links { display: flex; gap: 24px; }
+    .footer-links a { font-size: 0.75rem; color: var(--text-muted); text-decoration: none; transition: color 0.2s; }
+    .footer-links a:hover { color: var(--text-dim); }
+    .footer-note { font-size: 0.72rem; color: var(--text-muted); }
+    @media (max-width: 768px) {
+      nav { padding: 14px 20px; }
+      footer { flex-direction: column; gap: 14px; text-align: center; padding: 24px 20px; }
+      .footer-links { flex-wrap: wrap; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <a href="/" class="nav-logo">verova</a>
+    <a href="/" class="nav-back">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+        <path d="M8 2L4 6l4 4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      back to home
+    </a>
+  </nav>
+
+  <div class="wrap">
+    <div class="page-label">legal</div>
+    <h1>Terms of Service</h1>
+    <p class="meta">Effective date: April 6, 2026 · Last updated: April 6, 2026</p>
+
+    <div class="callout">
+      Please read these Terms carefully. By creating an account or using Verova, you agree to be bound by these Terms. If you don't agree, don't use the service.
+    </div>
+
+    <h2>1. About Verova</h2>
+    <p>
+      Verova is an AI-assisted writing tool that helps users express their own voice through structured conversations. It is operated as a sole proprietorship. Questions: <a href="mailto:hello@verova.co">hello@verova.co</a>.
+    </p>
+
+    <hr class="divider" />
+
+    <h2>2. Eligibility</h2>
+    <p>You must be at least 13 years old to use Verova. If you are between 13 and 18, you must have parental or guardian consent. By using Verova, you represent that you meet these requirements.</p>
+
+    <hr class="divider" />
+
+    <h2>3. Your Account</h2>
+    <p>
+      You are responsible for maintaining the security of your account credentials. Verova uses Clerk for authentication — you may sign in via email/password or supported OAuth providers. You are responsible for all activity that occurs under your account.
+    </p>
+    <p>
+      Do not share your account with others. Do not create accounts to circumvent restrictions or abuse the free tier.
+    </p>
+
+    <hr class="divider" />
+
+    <h2>4. Acceptable Use</h2>
+    <p>You agree not to use Verova to:</p>
+    <ul>
+      <li>Generate content that is illegal, defamatory, harassing, threatening, or incites violence</li>
+      <li>Create spam, phishing content, or fraudulent materials</li>
+      <li>Infringe on the intellectual property rights of others</li>
+      <li>Impersonate any person or entity</li>
+      <li>Attempt to access or interfere with Verova's systems, infrastructure, or other users' accounts</li>
+      <li>Reverse-engineer, scrape, or extract data from Verova's systems beyond normal product use</li>
+      <li>Use Verova to train competing AI models or datasets</li>
+      <li>Violate any applicable laws or regulations</li>
+    </ul>
+    <p>
+      Verova reserves the right to suspend or terminate accounts that violate these terms without notice.
+    </p>
+
+    <hr class="divider" />
+
+    <h2>5. Your Content</h2>
+    <p>
+      You own the content you create with Verova. By using the service, you grant Verova a limited license to process, store, and transmit your content for the sole purpose of providing the service to you.
+    </p>
+    <p>
+      <strong style="color:var(--text)">Content responsibility:</strong> You are solely responsible for the content you generate using Verova. Verova-generated content is produced based on your inputs and profile. You are responsible for reviewing, editing, and verifying any output before using it. Verova makes no warranty that generated content is accurate, original, plagiarism-free, or suitable for any particular purpose.
+    </p>
+    <p>
+      <strong style="color:var(--text)">Academic and professional use:</strong> Submitting AI-assisted content to institutions or employers without disclosure may violate their policies. You are responsible for ensuring compliance with any applicable rules.
+    </p>
+
+    <hr class="divider" />
+
+    <h2>6. Subscription and Billing</h2>
+
+    <p><strong style="color:var(--text)">Free tier:</strong> Verova offers a free tier that includes one complete project. No credit card is required.</p>
+
+    <p><strong style="color:var(--text)">Pro subscription:</strong> The Pro plan is currently priced at $10 USD/month (pricing may vary by region). Pro subscriptions are billed monthly through <strong style="color:var(--text)">LemonSqueezy</strong>, our payment processor.</p>
+
+    <p><strong style="color:var(--text)">Refund policy:</strong> Verova operates a <strong style="color:var(--text)">no-refund policy</strong> for subscription payments. If you believe you were charged in error, contact us at <a href="mailto:hello@verova.co">hello@verova.co</a> within 7 days of the charge and we will review it in good faith.</p>
+
+    <p><strong style="color:var(--text)">Cancellation:</strong> You may cancel your Pro subscription at any time through your account settings or via LemonSqueezy's customer portal. Cancellation takes effect at the end of the current billing period. You retain Pro access until that date.</p>
+
+    <p><strong style="color:var(--text)">Price changes:</strong> We reserve the right to change pricing with at least 30 days' notice to existing subscribers.</p>
+
+    <hr class="divider" />
+
+    <h2>7. Termination</h2>
+    <p>
+      <strong style="color:var(--text)">By you:</strong> You may delete your account at any time from your account settings. Deletion is permanent and removes all your data within 30 days.
+    </p>
+    <p>
+      <strong style="color:var(--text)">By Verova:</strong> We reserve the right to suspend or terminate your account at any time for violation of these Terms, abuse of the platform, or for any reason with reasonable notice. In the case of termination for cause, no refunds will be issued.
+    </p>
+    <p>
+      Verova may discontinue the service entirely at any time. In that case, Pro subscribers will receive a prorated refund for unused time.
+    </p>
+
+    <hr class="divider" />
+
+    <h2>8. Disclaimer of Warranties</h2>
+    <p>
+      Verova is provided "as is" and "as available" without any warranties of any kind, express or implied, including but not limited to warranties of merchantability, fitness for a particular purpose, or non-infringement. We do not warrant that the service will be uninterrupted, error-free, or that the AI outputs will be accurate or appropriate for your intended use.
+    </p>
+
+    <hr class="divider" />
+
+    <h2>9. Limitation of Liability</h2>
+    <p>
+      To the maximum extent permitted by applicable law, Verova and its operators shall not be liable for any indirect, incidental, special, consequential, or punitive damages — including loss of data, loss of revenue, or harm arising from AI-generated content — even if Verova has been advised of the possibility of such damages.
+    </p>
+    <p>
+      Verova's total liability to you for any claim arising from your use of the service shall not exceed the amount you paid for the service in the 3 months preceding the claim.
+    </p>
+
+    <hr class="divider" />
+
+    <h2>10. Third-Party Services</h2>
+    <p>
+      Verova uses third-party services including Clerk, OpenAI, Anthropic, Deepgram, LemonSqueezy, Sentry, Supabase, Vercel, and Railway. Your use of Verova means your data may be processed by these services in accordance with their respective terms and privacy policies. Verova is not responsible for the actions or policies of these third parties.
+    </p>
+
+    <hr class="divider" />
+
+    <h2>11. Intellectual Property</h2>
+    <p>
+      Verova's name, branding, interface, and underlying software are owned by Verova. Nothing in these Terms grants you any right to use Verova's name, logo, or trademarks without prior written permission.
+    </p>
+
+    <hr class="divider" />
+
+    <h2>12. Governing Law</h2>
+    <p>
+      These Terms are governed by the laws of the State of California, United States, without regard to conflict of law principles. Any disputes shall be resolved in the courts located in California.
+    </p>
+
+    <hr class="divider" />
+
+    <h2>13. Changes to These Terms</h2>
+    <p>
+      We may update these Terms from time to time. We'll notify you of material changes via email or in-app notice at least 14 days in advance. Continued use of Verova after the effective date of updated Terms constitutes your acceptance.
+    </p>
+
+    <hr class="divider" />
+
+    <h2>14. Contact</h2>
+    <p>
+      Questions about these Terms? Email us at <a href="mailto:hello@verova.co">hello@verova.co</a>.
+    </p>
+  </div>
+
+  <footer>
+    <div class="footer-logo">verova</div>
+    <div class="footer-links">
+      <a href="/">home</a>
+      <a href="/privacy">privacy policy</a>
+      <a href="/terms">terms of service</a>
+      <a href="https://app.verova.co">sign in</a>
+    </div>
+    <div class="footer-note">© 2026 Verova</div>
+  </footer>
+
+</body>
+</html>

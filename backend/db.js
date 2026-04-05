@@ -114,6 +114,9 @@ async function init() {
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_usage_logs_user     ON usage_logs(user_id, created_at)`);
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_usage_logs_event    ON usage_logs(event, created_at)`);
 
+  // --- legal consent (added for GDPR/ToS compliance) ---
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMPTZ`);
+
   // --- subscription columns (added after initial launch) ---
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS plan TEXT NOT NULL DEFAULT 'free'`);
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS ls_subscription_id TEXT`);

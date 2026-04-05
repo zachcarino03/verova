@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — Verova</title>
+  <meta name="description" content="Verova's Privacy Policy — how we collect, use, and protect your data." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://verova.co/privacy" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0a0f; --bg2: #0e0e18;
+      --text: #f0ece4; --text-dim: rgba(240,236,228,0.55); --text-muted: rgba(240,236,228,0.22);
+      --amber: #f5a623; --amber-dim: rgba(245,166,35,0.10); --amber-border: rgba(245,166,35,0.22);
+      --border: rgba(255,255,255,0.06);
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: 'DM Sans', sans-serif; font-weight: 300;
+      line-height: 1.7; -webkit-font-smoothing: antialiased;
+    }
+    body::before {
+      content: ''; position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 9999; opacity: 0.28;
+    }
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 52px;
+      background: rgba(10,10,15,0.92); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-logo {
+      font-family: 'Instrument Serif', serif; font-size: 1.35rem;
+      color: var(--text); text-decoration: none; letter-spacing: -0.025em;
+    }
+    .nav-back {
+      font-size: 0.8rem; color: var(--text-muted); text-decoration: none;
+      display: flex; align-items: center; gap: 6px;
+      transition: color 0.2s;
+    }
+    .nav-back:hover { color: var(--text-dim); }
+    .wrap {
+      max-width: 720px; margin: 0 auto;
+      padding: 80px 24px 120px;
+    }
+    .page-label {
+      font-size: 0.65rem; letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--amber); margin-bottom: 14px;
+    }
+    h1 {
+      font-family: 'Instrument Serif', serif;
+      font-size: clamp(2.2rem, 5vw, 3.4rem);
+      line-height: 1.1; letter-spacing: -0.03em;
+      margin-bottom: 10px;
+    }
+    .meta {
+      font-size: 0.78rem; color: var(--text-muted); margin-bottom: 60px;
+    }
+    h2 {
+      font-family: 'Instrument Serif', serif;
+      font-size: 1.35rem; color: var(--text);
+      letter-spacing: -0.02em; margin: 48px 0 14px;
+    }
+    h2:first-of-type { margin-top: 0; }
+    p { color: var(--text-dim); margin-bottom: 16px; font-size: 0.95rem; }
+    ul {
+      color: var(--text-dim); font-size: 0.95rem;
+      padding-left: 0; list-style: none;
+      display: flex; flex-direction: column; gap: 8px;
+      margin-bottom: 16px;
+    }
+    ul li { display: flex; align-items: flex-start; gap: 10px; }
+    ul li::before {
+      content: ''; display: block;
+      width: 4px; height: 4px; border-radius: 50%;
+      background: var(--amber); flex-shrink: 0; margin-top: 10px;
+    }
+    a { color: var(--amber); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .divider {
+      border: none; border-top: 1px solid var(--border);
+      margin: 48px 0;
+    }
+    .callout {
+      background: var(--amber-dim); border: 1px solid var(--amber-border);
+      border-radius: 12px; padding: 20px 24px;
+      font-size: 0.875rem; color: var(--text-dim);
+      margin: 24px 0;
+    }
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 52px;
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--bg2);
+    }
+    .footer-logo { font-family: 'Instrument Serif', serif; font-size: 1.1rem; color: var(--text-muted); }
+    .footer-links { display: flex; gap: 24px; }
+    .footer-links a { font-size: 0.75rem; color: var(--text-muted); text-decoration: none; transition: color 0.2s; }
+    .footer-links a:hover { color: var(--text-dim); }
+    .footer-note { font-size: 0.72rem; color: var(--text-muted); }
+    @media (max-width: 768px) {
+      nav { padding: 14px 20px; }
+      footer { flex-direction: column; gap: 14px; text-align: center; padding: 24px 20px; }
+      .footer-links { flex-wrap: wrap; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <a href="/" class="nav-logo">verova</a>
+    <a href="/" class="nav-back">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+        <path d="M8 2L4 6l4 4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      back to home
+    </a>
+  </nav>
+
+  <div class="wrap">
+    <div class="page-label">legal</div>
+    <h1>Privacy Policy</h1>
+    <p class="meta">Effective date: April 6, 2026 · Last updated: April 6, 2026</p>
+
+    <div class="callout">
+      Verova is designed to help you write better. We collect only what we need to run the product, and we never sell your data. This policy explains clearly what we collect, why, and how you can control it.
+    </div>
+
+    <h2>1. Who We Are</h2>
+    <p>
+      Verova ("Verova," "we," "us," or "our") is an AI-assisted writing tool operated as a sole proprietorship. We can be contacted at <a href="mailto:hello@verova.co">hello@verova.co</a>.
+    </p>
+
+    <hr class="divider" />
+
+    <h2>2. What We Collect</h2>
+
+    <p><strong style="color:var(--text)">Account information</strong></p>
+    <ul>
+      <li>Name and email address, provided when you sign up via Clerk (our authentication provider)</li>
+      <li>Account identifiers (a unique Clerk user ID and an internal Verova user ID)</li>
+    </ul>
+
+    <p><strong style="color:var(--text)">Content you create</strong></p>
+    <ul>
+      <li>Messages you send in Verova conversations</li>
+      <li>Documents and writing you generate or edit in the app</li>
+      <li>Your writing profile — voice traits, tone descriptors, and themes extracted from your conversations</li>
+    </ul>
+
+    <p><strong style="color:var(--text)">Usage data</strong></p>
+    <ul>
+      <li>Events such as project creation, document generation, and subscription changes (stored in our <code style="font-size:0.85em;background:rgba(255,255,255,0.06);padding:1px 6px;border-radius:4px;">usage_logs</code> table)</li>
+      <li>Error logs and performance data collected via Sentry</li>
+      <li>Approximate location (country/region) derived from IP address for analytics — not stored precisely</li>
+    </ul>
+
+    <p><strong style="color:var(--text)">API interaction data</strong></p>
+    <ul>
+      <li>Text sent to OpenAI's API to power conversation and document generation</li>
+      <li>Text sent to Anthropic's API for certain writing assistance features</li>
+      <li>Audio data sent to Deepgram's API when you use voice input (processed in real-time, not stored by Verova)</li>
+    </ul>
+
+    <p><strong style="color:var(--text)">Payment information</strong></p>
+    <ul>
+      <li>Subscription status and plan type (free/pro)</li>
+      <li>LemonSqueezy customer and subscription IDs</li>
+      <li>We never store credit card numbers or payment details — these are handled entirely by LemonSqueezy</li>
+    </ul>
+
+    <p><strong style="color:var(--text)">Consent records</strong></p>
+    <ul>
+      <li>Timestamp of when you accepted these Terms of Service and Privacy Policy (<code style="font-size:0.85em;background:rgba(255,255,255,0.06);padding:1px 6px;border-radius:4px;">terms_accepted_at</code>)</li>
+    </ul>
+
+    <hr class="divider" />
+
+    <h2>3. How We Use Your Data</h2>
+    <ul>
+      <li>To provide and improve the Verova writing experience</li>
+      <li>To maintain your writing profile across sessions so you never have to repeat yourself</li>
+      <li>To process payments and manage your subscription via LemonSqueezy</li>
+      <li>To send transactional emails (e.g., receipt, account notifications) via Clerk</li>
+      <li>To diagnose errors and improve reliability via Sentry</li>
+      <li>To understand aggregate usage patterns and improve the product</li>
+    </ul>
+    <p>We do <strong style="color:var(--text)">not</strong> use your content to train AI models. We do not sell your data to third parties. We do not run targeted advertising.</p>
+
+    <hr class="divider" />
+
+    <h2>4. How We Store Your Data</h2>
+    <p>
+      All user data — accounts, projects, conversations, and writing profiles — is stored in a PostgreSQL database hosted on <strong style="color:var(--text)">Supabase</strong>, with servers located in the United States. Data is encrypted at rest and in transit.
+    </p>
+    <p>
+      Our backend API is hosted on <strong style="color:var(--text)">Railway</strong>. Our frontend applications are hosted on <strong style="color:var(--text)">Vercel</strong>.
+    </p>
+
+    <hr class="divider" />
+
+    <h2>5. Third-Party Services</h2>
+    <ul>
+      <li><strong style="color:var(--text)">Clerk</strong> — Authentication. Handles sign-up, login, and session management. <a href="https://clerk.com/privacy" target="_blank" rel="noopener">Privacy policy</a></li>
+      <li><strong style="color:var(--text)">Supabase / PostgreSQL</strong> — Database hosting. <a href="https://supabase.com/privacy" target="_blank" rel="noopener">Privacy policy</a></li>
+      <li><strong style="color:var(--text)">OpenAI</strong> — AI conversation and document generation. Your messages may be processed by OpenAI's API under their data usage policies. <a href="https://openai.com/policies/privacy-policy" target="_blank" rel="noopener">Privacy policy</a></li>
+      <li><strong style="color:var(--text)">Anthropic</strong> — AI assistance features. <a href="https://www.anthropic.com/privacy" target="_blank" rel="noopener">Privacy policy</a></li>
+      <li><strong style="color:var(--text)">Deepgram</strong> — Speech-to-text for voice input. Audio is processed in real-time and not stored by Verova or Deepgram beyond the request. <a href="https://deepgram.com/privacy" target="_blank" rel="noopener">Privacy policy</a></li>
+      <li><strong style="color:var(--text)">LemonSqueezy</strong> — Payment processing and subscription management. <a href="https://www.lemonsqueezy.com/privacy" target="_blank" rel="noopener">Privacy policy</a></li>
+      <li><strong style="color:var(--text)">Sentry</strong> — Error monitoring. Stack traces and user context may be included in error reports. <a href="https://sentry.io/privacy/" target="_blank" rel="noopener">Privacy policy</a></li>
+      <li><strong style="color:var(--text)">Vercel</strong> — Frontend hosting and edge functions. <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener">Privacy policy</a></li>
+      <li><strong style="color:var(--text)">Railway</strong> — Backend hosting. <a href="https://railway.app/legal/privacy" target="_blank" rel="noopener">Privacy policy</a></li>
+    </ul>
+
+    <hr class="divider" />
+
+    <h2>6. Data Retention</h2>
+    <ul>
+      <li>Account data is retained for as long as your account is active</li>
+      <li>Conversation messages for completed projects older than 6 months are automatically deleted</li>
+      <li>Usage logs are deleted after 1 year</li>
+      <li>If you delete your account, all associated data is permanently deleted within 30 days</li>
+    </ul>
+
+    <hr class="divider" />
+
+    <h2>7. Cookies and Local Storage</h2>
+    <p>
+      Verova uses local storage (not cookies) to remember your preferences — including your theme selection (dark/light mode) and whether you've accepted this policy. Clerk uses session cookies to maintain your authentication state. We do not use advertising or cross-site tracking cookies.
+    </p>
+
+    <hr class="divider" />
+
+    <h2>8. Your Rights (GDPR &amp; CCPA)</h2>
+    <p>Depending on where you live, you may have the right to:</p>
+    <ul>
+      <li><strong style="color:var(--text)">Access</strong> — request a copy of the data we hold about you</li>
+      <li><strong style="color:var(--text)">Correction</strong> — request that we correct inaccurate data</li>
+      <li><strong style="color:var(--text)">Deletion</strong> — request deletion of your account and data</li>
+      <li><strong style="color:var(--text)">Portability</strong> — request your data in a machine-readable format</li>
+      <li><strong style="color:var(--text)">Objection</strong> — object to certain processing activities</li>
+      <li><strong style="color:var(--text)">Opt out of sale</strong> — we do not sell your data, but you may request confirmation</li>
+    </ul>
+    <p>To exercise any of these rights, email us at <a href="mailto:hello@verova.co">hello@verova.co</a>. We will respond within 30 days.</p>
+    <p>California residents: Verova does not sell personal information as defined under the CCPA. For CCPA requests, contact <a href="mailto:hello@verova.co">hello@verova.co</a>.</p>
+
+    <hr class="divider" />
+
+    <h2>9. Children's Privacy</h2>
+    <p>
+      Verova is not directed at children under 13. We do not knowingly collect personal information from anyone under 13. If you believe we have inadvertently collected such information, please contact us immediately.
+    </p>
+
+    <hr class="divider" />
+
+    <h2>10. Changes to This Policy</h2>
+    <p>
+      We may update this Privacy Policy from time to time. When we do, we'll update the "Last updated" date at the top. For significant changes, we'll notify you via email or an in-app notice. Continued use of Verova after changes constitutes acceptance of the updated policy.
+    </p>
+
+    <hr class="divider" />
+
+    <h2>11. Contact</h2>
+    <p>
+      Questions about this policy? Email us at <a href="mailto:hello@verova.co">hello@verova.co</a>. We're a small team and we respond to every message.
+    </p>
+  </div>
+
+  <footer>
+    <div class="footer-logo">verova</div>
+    <div class="footer-links">
+      <a href="/">home</a>
+      <a href="/privacy">privacy policy</a>
+      <a href="/terms">terms of service</a>
+      <a href="https://app.verova.co">sign in</a>
+    </div>
+    <div class="footer-note">© 2026 Verova</div>
+  </footer>
+
+</body>
+</html>

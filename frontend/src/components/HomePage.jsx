@@ -276,6 +276,27 @@ export default function HomePage() {
 
       {showTour && <OnboardingTour onComplete={() => setShowTour(false)} />}
 
+      {/* Legal footer */}
+      <div className="shrink-0 px-8 py-3 flex items-center justify-center gap-5 border-t border-white/[0.03]">
+        <a
+          href="https://verova.co/privacy"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-xs text-white/20 font-body hover:text-white/35 transition-colors"
+        >
+          Privacy Policy
+        </a>
+        <span className="text-white/10 text-xs">·</span>
+        <a
+          href="https://verova.co/terms"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-xs text-white/20 font-body hover:text-white/35 transition-colors"
+        >
+          Terms of Service
+        </a>
+      </div>
+
       {/* Pin limit toast */}
       {pinLimitReached && (
         <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-[#1a1a28] border border-white/[0.08] text-white/50 text-xs font-body shadow-xl animate-fade-in">
