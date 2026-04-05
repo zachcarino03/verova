@@ -754,7 +754,10 @@ export default function DocumentPanel({
       {showHistory && versions.length > 0 && (
         <div className="absolute inset-0 z-20 flex animate-fade-in" style={{ top: 0 }}>
           {/* Version list sidebar */}
-          <div className="w-64 shrink-0 bg-[#0a0a0f] border-r border-white/[0.06] flex flex-col h-full">
+          <div className={[
+            'shrink-0 bg-[#0a0a0f] border-r border-white/[0.06] flex-col h-full',
+            previewVersion ? 'hidden md:flex md:w-64' : 'flex w-full md:w-64',
+          ].join(' ')}>
             <div className="px-5 py-4 border-b border-white/[0.06] flex items-center justify-between">
               <span className="text-xs font-body text-white/50 uppercase tracking-widest">version history</span>
               <button onClick={() => { setShowHistory(false); setPreviewVersion(null); }} className="text-white/30 hover:text-white/60 transition-colors">
@@ -888,14 +891,26 @@ export default function DocumentPanel({
           </div>
 
           {/* Preview panel */}
-          <div className="flex-1 flex flex-col bg-[#0f0f1a] overflow-hidden">
+          <div className={[
+            'flex-col bg-[#0f0f1a] overflow-hidden flex-1',
+            previewVersion ? 'flex' : 'hidden md:flex',
+          ].join(' ')}>
             {previewVersion ? (
               <>
                 <div className="px-6 py-3 border-b border-white/[0.06] shrink-0 flex items-center justify-between">
-                  <span className="text-xs font-body text-white/40">
-                    {previewVersion.label} · {new Date(previewVersion.savedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                  </span>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-3 min-w-0">
+                    {/* Mobile back to version list */}
+                    <button
+                      onClick={() => setPreviewVersion(null)}
+                      className="md:hidden text-white/40 hover:text-white/70 transition-colors shrink-0"
+                    >
+                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 3L5 8l5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                    </button>
+                    <span className="text-xs font-body text-white/40 truncate">
+                      {previewVersion.label} · {new Date(previewVersion.savedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
                     <button
                       onClick={() => { setShowHistory(false); setPreviewVersion(null); }}
                       className="px-3 py-1.5 rounded-full text-xs font-body text-white/40 hover:text-white/60 bg-white/[0.05] hover:bg-white/[0.08] transition-all"

@@ -1,4 +1,2 @@
 User-agent: *
-Allow: /
-
-Sitemap: https://app.verova.co/sitemap.xml
+Disallow: /
