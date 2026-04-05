@@ -14,10 +14,16 @@ export default function SignInPage() {
   }
 
   return (
-    <div className="h-screen w-screen bg-[#0a0a0f] flex flex-col items-center justify-center font-body">
-      <div className="mb-8 text-center">
-        <h1 className="font-heading text-4xl text-[#f0ece4] tracking-tight">verova</h1>
-        <p className="text-sm text-white/30 mt-2">your writing partner</p>
+    <div className="h-screen w-screen bg-[#0a0a0f] flex flex-col items-center justify-center font-body relative overflow-hidden">
+      {/* Ambient glow */}
+      <div className="absolute inset-0 pointer-events-none">
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-[60%] w-[600px] h-[600px] rounded-full bg-amber-400/[0.04] blur-[120px]" />
+      </div>
+
+      <div className="mb-10 text-center relative">
+        <h1 className="font-heading text-5xl text-[#f0ece4] tracking-[-0.04em] leading-none">verova</h1>
+        <div className="w-px h-6 bg-gradient-to-b from-amber-400/30 to-transparent mx-auto mt-4 mb-4" />
+        <p className="text-sm text-white/30 font-body">your writing partner</p>
       </div>
 
       <SignIn

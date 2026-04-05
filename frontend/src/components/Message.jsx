@@ -27,24 +27,24 @@ export default function Message({ role, content, animate = true }) {
     <div
       ref={ref}
       className={[
-        'flex items-end gap-2 px-4 py-1',
+        'flex items-end gap-2.5 px-5 py-1',
         'transition-all duration-300 ease-out',
         animate ? 'opacity-0 translate-y-2' : '',
         isUser ? 'flex-row-reverse' : 'flex-row',
       ].join(' ')}
     >
-      {/* Avatar dot */}
+      {/* Verova accent dot */}
       {!isUser && (
-        <div className="mb-1 w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
+        <div className="mb-1.5 w-1.5 h-1.5 rounded-full bg-amber-400/70 shrink-0 shadow-[0_0_6px_rgba(245,166,35,0.5)]" />
       )}
 
       {/* Bubble */}
       <div
         className={[
-          'max-w-[78%] px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap break-words',
+          'max-w-[76%] px-4 py-3 text-[13.5px] leading-[1.65] whitespace-pre-wrap break-words',
           isUser
-            ? 'rounded-2xl rounded-br-sm bg-[#1a1a24] border border-white/[0.06] text-[#f0ece4] ml-auto'
-            : 'rounded-2xl rounded-tl-sm bg-[#141420] border-l-2 border-amber-400 text-[#f0ece4]',
+            ? 'rounded-[18px] rounded-br-[5px] bg-[#181824] border border-white/[0.07] text-[#f0ece4]/90 ml-auto'
+            : 'rounded-[18px] rounded-tl-[5px] bg-[#101018] border-l border-amber-400/50 text-[#f0ece4]/85 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.03)]',
         ].join(' ')}
       >
         {content}

@@ -30,7 +30,7 @@ export default function TermsModal({ onAccepted }) {
   return (
     <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center z-[200] p-4">
       <div
-        className="bg-[#0f0f1a] border border-white/[0.08] rounded-2xl p-8 max-w-md w-full"
+        className="bg-[#0f0f1a] border border-white/[0.08] rounded-2xl p-8 max-w-md w-full animate-slide-up"
         role="dialog"
         aria-modal="true"
         aria-labelledby="terms-modal-title"

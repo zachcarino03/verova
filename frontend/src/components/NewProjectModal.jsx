@@ -27,57 +27,64 @@ export default function NewProjectModal({ onClose, onCreate }) {
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
       onClick={e => e.target === e.currentTarget && onClose()}
     >
-      <div className="w-full max-w-md bg-[#141420] border border-white/[0.08] rounded-2xl p-6 shadow-2xl">
-        <h2 className="font-heading text-xl text-[#f0ece4] mb-5">new project</h2>
+      <div className="w-full max-w-md bg-[#0f0f1a] border border-white/[0.07] rounded-2xl shadow-[0_32px_80px_rgba(0,0,0,0.6)] overflow-hidden animate-slide-up">
+        {/* Amber top rule */}
+        <div className="h-px bg-gradient-to-r from-transparent via-amber-400/40 to-transparent" />
 
-        <div className="mb-4">
-          <label className="block text-xs text-white/30 font-body mb-2">give it a name</label>
-          <input
-            type="text"
-            value={title}
-            onChange={e => setTitle(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && handleCreate()}
-            placeholder="e.g. LinkedIn bio, internship cover letter..."
-            autoFocus
-            className="w-full bg-white/[0.04] border border-white/[0.08] rounded-xl px-4 py-3 text-sm text-[#f0ece4] placeholder-white/20 outline-none focus:border-amber-400/40 font-body transition-colors"
-          />
-        </div>
+        <div className="p-7">
+          <h2 className="font-heading text-2xl text-[#f0ece4] tracking-[-0.025em] mb-1">new project</h2>
+          <p className="text-[11px] text-white/25 font-body mb-6">tell verova what you're working on</p>
 
-        <div className="mb-6">
-          <label className="block text-xs text-white/30 font-body mb-2">document type</label>
-          <div className="flex gap-2 flex-wrap">
-            {DOC_TYPES.map(type => (
-              <button
-                key={type}
-                onClick={() => setDocType(type)}
-                className={[
-                  'px-3 py-1.5 rounded-full text-xs font-body capitalize transition-all duration-200',
-                  docType === type
-                    ? 'bg-amber-400 text-[#0a0a0f] font-medium'
-                    : 'bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08]',
-                ].join(' ')}
-              >
-                {type}
-              </button>
-            ))}
+          <div className="mb-5">
+            <label className="block text-[10px] text-white/30 font-body mb-2 uppercase tracking-widest">name</label>
+            <input
+              type="text"
+              value={title}
+              onChange={e => setTitle(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && handleCreate()}
+              placeholder="e.g. LinkedIn bio, internship cover letter..."
+              autoFocus
+              className="w-full bg-white/[0.03] border border-white/[0.07] rounded-xl px-4 py-3 text-sm text-[#f0ece4] placeholder-white/18 outline-none focus:border-amber-400/35 focus:bg-white/[0.04] font-body transition-all duration-200"
+            />
           </div>
-        </div>
 
-        {error && <p className="text-red-400 text-xs font-body mb-3">{error}</p>}
-        <div className="flex gap-2 justify-end">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 rounded-full text-sm font-body text-white/30 hover:text-white/60 transition-colors"
-          >
-            cancel
-          </button>
-          <button
-            onClick={handleCreate}
-            disabled={loading}
-            className="px-5 py-2 rounded-full text-sm font-body bg-amber-400 text-[#0a0a0f] font-medium hover:bg-amber-300 disabled:opacity-50 transition-all duration-200"
-          >
-            {loading ? 'creating...' : 'start writing'}
-          </button>
+          <div className="mb-7">
+            <label className="block text-[10px] text-white/30 font-body mb-3 uppercase tracking-widest">type</label>
+            <div className="flex gap-2 flex-wrap">
+              {DOC_TYPES.map(type => (
+                <button
+                  key={type}
+                  onClick={() => setDocType(type)}
+                  className={[
+                    'px-3.5 py-1.5 rounded-full text-xs font-body capitalize transition-all duration-200',
+                    docType === type
+                      ? 'bg-amber-400 text-[#0a0a0f] font-medium shadow-[0_0_20px_rgba(245,166,35,0.2)]'
+                      : 'bg-white/[0.04] text-white/35 hover:text-white/60 hover:bg-white/[0.07] border border-white/[0.06]',
+                  ].join(' ')}
+                >
+                  {type}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {error && <p className="text-red-400/70 text-xs font-body mb-4">{error}</p>}
+
+          <div className="flex gap-2.5 justify-end">
+            <button
+              onClick={onClose}
+              className="px-5 py-2.5 rounded-full text-sm font-body text-white/25 hover:text-white/50 transition-colors duration-200"
+            >
+              cancel
+            </button>
+            <button
+              onClick={handleCreate}
+              disabled={loading}
+              className="px-6 py-2.5 rounded-full text-sm font-body bg-amber-400 text-[#0a0a0f] font-medium hover:bg-amber-300 disabled:opacity-40 transition-all duration-200 shadow-[0_0_24px_rgba(245,166,35,0.18)] hover:shadow-[0_0_32px_rgba(245,166,35,0.28)]"
+            >
+              {loading ? 'creating...' : 'start writing →'}
+            </button>
+          </div>
         </div>
       </div>
     </div>

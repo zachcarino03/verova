@@ -50,10 +50,10 @@ export default function ProjectCard({ project, onClick, onDelete, onRename, onPi
       <button
         onClick={isRenaming ? undefined : onClick}
         className={[
-          'w-full text-left p-5 rounded-2xl transition-all duration-200 group',
+          'w-full text-left p-5 rounded-2xl transition-all duration-300 group',
           project.pinned
-            ? 'bg-amber-400/[0.04] border border-amber-400/20 hover:bg-amber-400/[0.07] hover:border-amber-400/35'
-            : 'bg-white/[0.03] border border-white/[0.06] hover:bg-white/[0.06] hover:border-white/[0.12]',
+            ? 'bg-amber-400/[0.035] border border-amber-400/18 hover:bg-amber-400/[0.065] hover:border-amber-400/30 hover:shadow-[0_8px_32px_rgba(245,166,35,0.08)]'
+            : 'bg-white/[0.025] border border-white/[0.055] hover:bg-white/[0.05] hover:border-white/[0.10] hover:shadow-[0_8px_24px_rgba(0,0,0,0.3)]',
         ].join(' ')}
       >
         {/* Title row — pr-8 leaves room for the ⋮ button */}
@@ -72,7 +72,7 @@ export default function ProjectCard({ project, onClick, onDelete, onRename, onPi
               className="w-full bg-white/[0.06] border border-amber-400/40 rounded-lg px-2 py-0.5 text-[#f0ece4] font-heading text-base outline-none focus:border-amber-400/70 transition-colors"
             />
           ) : (
-            <h3 className="font-heading text-[#f0ece4] text-base leading-snug line-clamp-2 group-hover:text-amber-400/90 transition-colors">
+            <h3 className="font-heading text-[#f0ece4] text-[1.05rem] leading-snug line-clamp-2 group-hover:text-amber-400/85 transition-colors duration-200 tracking-[-0.01em]">
               {project.title}
             </h3>
           )}
@@ -100,18 +100,18 @@ export default function ProjectCard({ project, onClick, onDelete, onRename, onPi
         </div>
 
         {project.preview ? (
-          <p className="font-body text-xs text-white/25 leading-relaxed line-clamp-3">
+          <p className="font-body text-[11px] text-white/22 leading-relaxed line-clamp-3">
             {project.preview}
           </p>
         ) : (
-          <p className="font-body text-xs text-white/15 italic">no content yet</p>
+          <p className="font-body text-[11px] text-white/12 italic">no content yet</p>
         )}
 
-        <div className="flex items-center justify-between mt-4">
-          <span className="font-body text-[10px] text-white/20 capitalize">
+        <div className="flex items-center justify-between mt-4 pt-3.5 border-t border-white/[0.04]">
+          <span className="font-body text-[10px] text-white/20 capitalize tracking-wide">
             {project.document_type}
           </span>
-          <span className="font-body text-[10px] text-white/20">
+          <span className="font-body text-[10px] text-white/18">
             {formatTimeAgo(project.updated_at)}
           </span>
         </div>

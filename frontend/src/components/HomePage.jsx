@@ -111,10 +111,10 @@ export default function HomePage() {
   return (
     <div className="h-screen w-screen bg-[#0a0a0f] flex flex-col font-body overflow-hidden">
       {/* Header */}
-      <div className="px-8 pt-10 pb-6 shrink-0 border-b border-white/[0.04] flex items-center justify-between">
+      <div className="px-8 pt-8 pb-5 shrink-0 border-b border-white/[0.05] flex items-center justify-between">
         <div>
-          <h1 className="font-heading text-2xl text-[#f0ece4] tracking-tight">verova</h1>
-          <p className="text-xs text-white/25 mt-1 font-body">your writing partner</p>
+          <h1 className="font-heading text-[1.6rem] text-[#f0ece4] tracking-[-0.035em] leading-none">verova</h1>
+          <p className="text-[11px] text-white/22 mt-1.5 font-body tracking-wide">your writing partner</p>
         </div>
         <div className="flex items-center gap-3">
           <Tooltip text={isLight ? 'switch to dark mode' : 'switch to light mode'} position="bottom">
@@ -165,24 +165,24 @@ export default function HomePage() {
             <span className="text-white/15 text-sm font-body">loading...</span>
           </div>
         ) : projects.length === 0 ? (
-          <div className="flex flex-col items-center justify-center text-center min-h-[50vh]">
-            <div className="w-px h-12 bg-gradient-to-b from-transparent to-amber-400/20 mb-8" />
-            <h2 className="font-heading text-2xl text-white/20 leading-snug">
-              ready to tell your story?
+          <div className="flex flex-col items-center justify-center text-center min-h-[60vh]">
+            <div className="w-px h-16 bg-gradient-to-b from-transparent via-amber-400/25 to-amber-400/10 mb-10" />
+            <h2 className="font-heading text-[2.2rem] text-white/18 leading-[1.1] tracking-[-0.03em] max-w-[280px]">
+              ready to tell<br />your story?
             </h2>
-            <p className="font-body text-sm text-white/15 mt-3 max-w-[220px] leading-relaxed">
+            <p className="font-body text-sm text-white/12 mt-4 max-w-[200px] leading-relaxed">
               every great piece starts with a single conversation
             </p>
             <button
               onClick={() => setShowModal(true)}
-              className="mt-8 px-8 py-3 rounded-full bg-amber-400 text-[#0a0a0f] font-body font-medium text-sm hover:bg-amber-300 transition-all duration-200 shadow-[0_0_30px_rgba(245,166,35,0.2)]"
+              className="mt-10 px-9 py-3 rounded-full bg-amber-400 text-[#0a0a0f] font-body font-medium text-sm hover:bg-amber-300 transition-all duration-200 shadow-[0_0_40px_rgba(245,166,35,0.18)] hover:shadow-[0_0_50px_rgba(245,166,35,0.28)]"
             >
               start your first project
             </button>
-            <div className="w-px h-12 bg-gradient-to-t from-transparent to-amber-400/20 mt-8" />
+            <div className="w-px h-16 bg-gradient-to-t from-transparent via-amber-400/25 to-amber-400/10 mt-10" />
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-5xl">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-w-5xl">
             {projects.map(p => (
               <ProjectCard
                 key={p.id}

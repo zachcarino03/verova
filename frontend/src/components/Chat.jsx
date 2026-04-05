@@ -351,10 +351,10 @@ export default function Chat({
   return (
     <div className="flex flex-col flex-1 min-h-0">
       {/* Header */}
-      <div className="px-6 py-4 border-b border-white/[0.06] shrink-0 flex items-center justify-between">
+      <div className="px-6 py-3.5 border-b border-white/[0.05] shrink-0 flex items-center justify-between">
         <div>
-          <h1 className="font-heading text-xl text-[#f0ece4] tracking-tight">verova</h1>
-          <p className="text-xs text-white/30 mt-0.5 font-body">your writing partner</p>
+          <h1 className="font-heading text-[1.25rem] text-[#f0ece4] tracking-[-0.03em] leading-none">verova</h1>
+          <p className="text-[10px] text-white/25 mt-1.5 font-body tracking-wide">your writing partner</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -459,7 +459,7 @@ export default function Chat({
       </div>
 
       {/* Input */}
-      <div className="px-4 pb-5 pt-2 shrink-0 border-t border-white/[0.06]">
+      <div className="px-4 pb-5 pt-2 shrink-0 border-t border-white/[0.04]">
         {/* Hidden file input */}
         <input
           ref={fileInputRef}
@@ -512,10 +512,10 @@ export default function Chat({
           <div
             className={[
               'flex items-center gap-3 px-4 py-3 rounded-2xl',
-              'bg-[#141420] border transition-colors duration-200',
+              'bg-[#0e0e18] border transition-all duration-200',
               isListening && !isSpeaking
-                ? 'border-amber-400/60 shadow-[0_0_20px_rgba(245,166,35,0.12)]'
-                : 'border-white/[0.08]',
+                ? 'border-amber-400/50 shadow-[0_0_24px_rgba(245,166,35,0.10)]'
+                : 'border-white/[0.07]',
             ].join(' ')}
           >
             {/* Waveform bars */}
@@ -561,10 +561,10 @@ export default function Chat({
             <div
               className={[
                 'flex items-end gap-2 px-4 py-3 rounded-2xl',
-                'bg-[#141420] border transition-colors duration-200',
+                'bg-[#0e0e18] border transition-all duration-200',
                 disabled
-                  ? 'border-white/[0.04] opacity-60'
-                  : 'border-white/[0.08] focus-within:border-amber-400/40',
+                  ? 'border-white/[0.03] opacity-60'
+                  : 'border-white/[0.07] focus-within:border-amber-400/35 focus-within:shadow-[0_0_0_3px_rgba(245,166,35,0.05)]',
               ].join(' ')}
             >
               <textarea
