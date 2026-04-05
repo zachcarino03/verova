@@ -78,10 +78,26 @@ export default function ProjectCard({ project, onClick, onDelete, onRename, onPi
           )}
         </div>
 
-        {/* Status + pinned badges */}
-        <div className="flex items-center gap-1.5 mb-3">
+        {/* Type + status + pinned badges */}
+        <div className="flex items-center gap-1.5 mb-3 flex-wrap">
+          {project.document_type && (
+            <span className={[
+              'px-2 py-0.5 rounded-full text-[10px] font-body capitalize',
+              project.document_type === 'email response'
+                ? 'bg-sky-400/10 text-sky-400/70 border border-sky-400/15'
+                : project.document_type === 'cover letter'
+                  ? 'bg-violet-400/10 text-violet-400/70 border border-violet-400/15'
+                  : project.document_type === 'resume'
+                    ? 'bg-emerald-400/10 text-emerald-400/70 border border-emerald-400/15'
+                    : project.document_type === 'bio'
+                      ? 'bg-rose-400/10 text-rose-400/70 border border-rose-400/15'
+                      : 'bg-amber-400/10 text-amber-400/70 border border-amber-400/15',
+            ].join(' ')}>
+              {project.document_type}
+            </span>
+          )}
           {project.pinned && (
-            <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400/10 text-amber-400/80 text-[10px] font-body">
+            <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400/10 text-amber-400/80 text-[10px] font-body border border-amber-400/15">
               <svg width="8" height="9" viewBox="0 0 10 12" fill="currentColor">
                 <path d="M7 0 L10 3 L7.5 5.5 L7.5 8 L5 11 L5 5.5 L2.5 3 Z"/>
                 <path d="M0 12 L3.5 8.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" fill="none"/>
@@ -107,10 +123,7 @@ export default function ProjectCard({ project, onClick, onDelete, onRename, onPi
           <p className="font-body text-[11px] text-white/12 italic">no content yet</p>
         )}
 
-        <div className="flex items-center justify-between mt-4 pt-3.5 border-t border-white/[0.04]">
-          <span className="font-body text-[10px] text-white/20 capitalize tracking-wide">
-            {project.document_type}
-          </span>
+        <div className="flex items-center justify-end mt-4 pt-3.5 border-t border-white/[0.04]">
           <span className="font-body text-[10px] text-white/18">
             {formatTimeAgo(project.updated_at)}
           </span>

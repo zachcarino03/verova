@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
+import { updateProfileKey } from '../api';
 
 const SECTIONS = [
   { key: 'traits',      label: 'Traits',       icon: '🧠' },
@@ -21,10 +22,36 @@ const DISPLAY_LIMITS = { traits: 10, experiences: 8, values: 8, goals: 8, raw_qu
  *   isOpen   - boolean
  *   onClose  - callback
  */
-export default function ProfileSidebar({ profile, isOpen, onClose }) {
+export default function ProfileSidebar({ profile, isOpen, onClose, onProfileUpdate }) {
   const prevProfileRef = useRef({});
   const [newKeys, setNewKeys] = useState(new Set());
   const [expandedSections, setExpandedSections] = useState({});
+  const [editMode, setEditMode] = useState(false);
+  const [localProfile, setLocalProfile] = useState(profile);
+
+  // Keep localProfile in sync with prop unless we're mid-edit
+  useEffect(() => {
+    if (!editMode) setLocalProfile(profile);
+  }, [profile, editMode]);
+
+  const handleDeleteItem = useCallback(async (key, item) => {
+    const current = localProfile[key];
+    let updated;
+    if (Array.isArray(current)) {
+      updated = current.filter(v => v !== item);
+    } else {
+      updated = null; // delete single-value key
+    }
+    const next = { ...localProfile, [key]: updated };
+    setLocalProfile(next);
+    try {
+      const res = await updateProfileKey(key, updated);
+      onProfileUpdate?.(res.profile);
+    } catch (err) {
+      console.error('[profile delete item]', err);
+      setLocalProfile(localProfile); // revert on error
+    }
+  }, [localProfile, onProfileUpdate]);
 
   const toggleExpand = (key) =>
     setExpandedSections(prev => ({ ...prev, [key]: !prev[key] }));
@@ -66,7 +93,7 @@ export default function ProfileSidebar({ profile, isOpen, onClose }) {
   }, [profile]);
 
   const hasAnyData = SECTIONS.some(({ key }) => {
-    const val = profile[key];
+    const val = localProfile[key];
     return val && (Array.isArray(val) ? val.length > 0 : true);
   });
 
@@ -94,15 +121,30 @@ export default function ProfileSidebar({ profile, isOpen, onClose }) {
             <h2 className="font-heading text-base text-[#f0ece4]">what verova knows</h2>
             <p className="text-[10px] text-white/25 font-body mt-0.5">builds as you talk</p>
           </div>
-          <button
-            onClick={onClose}
-            className="w-7 h-7 rounded-full flex items-center justify-center text-white/30 hover:text-white/60 hover:bg-white/[0.06] transition-all duration-200"
-            aria-label="Close sidebar"
-          >
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-              <path d="M1 1l10 10M11 1L1 11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-          </button>
+          <div className="flex items-center gap-2">
+            {hasAnyData && (
+              <button
+                onClick={() => setEditMode(v => !v)}
+                className={[
+                  'px-2.5 py-1 rounded-full text-[10px] font-body transition-all duration-200',
+                  editMode
+                    ? 'bg-amber-400/15 text-amber-400/80 border border-amber-400/25'
+                    : 'text-white/25 hover:text-white/50 hover:bg-white/[0.05]',
+                ].join(' ')}
+              >
+                {editMode ? 'done' : 'edit'}
+              </button>
+            )}
+            <button
+              onClick={onClose}
+              className="w-7 h-7 rounded-full flex items-center justify-center text-white/30 hover:text-white/60 hover:bg-white/[0.06] transition-all duration-200"
+              aria-label="Close sidebar"
+            >
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                <path d="M1 1l10 10M11 1L1 11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              </svg>
+            </button>
+          </div>
         </div>
 
         {/* Content */}
@@ -117,7 +159,7 @@ export default function ProfileSidebar({ profile, isOpen, onClose }) {
           ) : (
             <div className="space-y-6">
               {SECTIONS.map(({ key, label, icon }) => {
-                const val = profile[key];
+                const val = localProfile[key];
                 if (!val || (Array.isArray(val) && val.length === 0)) return null;
 
                 return (
@@ -129,7 +171,7 @@ export default function ProfileSidebar({ profile, isOpen, onClose }) {
 
                     {/* Tone is a single string */}
                     {key === 'tone' && typeof val === 'string' && (
-                      <Tag tagKey={`${key}:${val}`} isNew={newKeys.has(`${key}:${val}`)}>
+                      <Tag tagKey={`${key}:${val}`} isNew={newKeys.has(`${key}:${val}`)} editMode={editMode} onDelete={() => handleDeleteItem(key, val)}>
                         {val}
                       </Tag>
                     )}
@@ -145,11 +187,11 @@ export default function ProfileSidebar({ profile, isOpen, onClose }) {
                           <div className={key === 'raw_quotes' ? 'space-y-2' : 'flex flex-wrap gap-1.5'}>
                             {visible.map((item, i) => (
                               key === 'raw_quotes' ? (
-                                <Quote key={i} tagKey={`${key}:${item}`} isNew={newKeys.has(`${key}:${item}`)}>
+                                <Quote key={i} tagKey={`${key}:${item}`} isNew={newKeys.has(`${key}:${item}`)} editMode={editMode} onDelete={() => handleDeleteItem(key, item)}>
                                   {item}
                                 </Quote>
                               ) : (
-                                <Tag key={i} tagKey={`${key}:${item}`} isNew={newKeys.has(`${key}:${item}`)}>
+                                <Tag key={i} tagKey={`${key}:${item}`} isNew={newKeys.has(`${key}:${item}`)} editMode={editMode} onDelete={() => handleDeleteItem(key, item)}>
                                   {item}
                                 </Tag>
                               )
@@ -181,7 +223,7 @@ export default function ProfileSidebar({ profile, isOpen, onClose }) {
 // Sub-components
 // ---------------------------------------------------------------------------
 
-function Tag({ children, isNew }) {
+function Tag({ children, isNew, editMode, onDelete }) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -193,18 +235,29 @@ function Tag({ children, isNew }) {
     <span
       ref={ref}
       className={[
-        'inline-block px-2.5 py-1 rounded-full text-xs font-body',
+        'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-body',
         'bg-white/[0.05] text-white/50 border border-white/[0.06]',
         'transition-all duration-500 ease-out',
         isNew ? 'opacity-0 scale-90' : '',
       ].join(' ')}
     >
       {children}
+      {editMode && (
+        <button
+          onClick={(e) => { e.stopPropagation(); onDelete?.(); }}
+          className="ml-0.5 text-white/25 hover:text-red-400/70 transition-colors"
+          aria-label="Remove"
+        >
+          <svg width="8" height="8" viewBox="0 0 8 8" fill="none">
+            <path d="M1 1l6 6M7 1L1 7" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+          </svg>
+        </button>
+      )}
     </span>
   );
 }
 
-function Quote({ children, isNew }) {
+function Quote({ children, isNew, editMode, onDelete }) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -216,12 +269,23 @@ function Quote({ children, isNew }) {
     <blockquote
       ref={ref}
       className={[
-        'pl-3 border-l-2 border-amber-400/30 text-xs font-body text-white/40 italic leading-relaxed',
+        'flex items-start gap-2 pl-3 border-l-2 border-amber-400/30 text-xs font-body text-white/40 italic leading-relaxed',
         'transition-all duration-500 ease-out',
         isNew ? 'opacity-0 translate-y-1' : '',
       ].join(' ')}
     >
-      "{children}"
+      <span className="flex-1">"{children}"</span>
+      {editMode && (
+        <button
+          onClick={(e) => { e.stopPropagation(); onDelete?.(); }}
+          className="shrink-0 mt-0.5 text-white/20 hover:text-red-400/70 transition-colors not-italic"
+          aria-label="Remove"
+        >
+          <svg width="8" height="8" viewBox="0 0 8 8" fill="none">
+            <path d="M1 1l6 6M7 1L1 7" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+          </svg>
+        </button>
+      )}
     </blockquote>
   );
 }

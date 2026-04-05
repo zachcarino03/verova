@@ -55,6 +55,8 @@ export default function DocumentPanel({
   projectId,
   initialDocument,
   onImproveRequest,
+  onOriginalEmailChange,
+  onClearDocument,
 }) {
   const [document, setDocument] = useState(initialDocument || '');
   const [isStreaming, setIsStreaming] = useState(false);
@@ -63,6 +65,10 @@ export default function DocumentPanel({
     if (!projectId) return '';
     try { return localStorage.getItem(`email_source_${projectId}`) || ''; } catch { return ''; }
   });
+  const [emailPanelHeight, setEmailPanelHeight] = useState(160); // px, draggable
+  const emailDragRef = useRef(false);
+  const emailDragStartYRef = useRef(0);
+  const emailDragStartHRef = useRef(0);
   const [updateInput, setUpdateInput] = useState('');
   const [showUpdateBox, setShowUpdateBox] = useState(false);
   const [diffView, setDiffView] = useState(null); // { segments, prevDoc } | null
@@ -125,13 +131,40 @@ export default function DocumentPanel({
     } catch {}
   }, [projectId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Persist originalEmail to localStorage when it changes
+  // Persist originalEmail to localStorage when it changes + notify parent
   const handleOriginalEmailChange = useCallback((val) => {
     setOriginalEmail(val);
+    onOriginalEmailChange?.(val);
     if (projectId) {
       try { localStorage.setItem(`email_source_${projectId}`, val); } catch {}
     }
-  }, [projectId]);
+  }, [projectId, onOriginalEmailChange]);
+
+  // Notify parent of initial originalEmail on mount
+  useEffect(() => { onOriginalEmailChange?.(originalEmail); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Drag-to-resize for the original email panel
+  useEffect(() => {
+    const onMove = (clientY) => {
+      if (!emailDragRef.current) return;
+      const delta = clientY - emailDragStartYRef.current;
+      const next = Math.min(400, Math.max(72, emailDragStartHRef.current + delta));
+      setEmailPanelHeight(next);
+    };
+    const onUp = () => { emailDragRef.current = false; document.body.style.cursor = ''; document.body.style.userSelect = ''; };
+    const onMouseMove = (e) => onMove(e.clientY);
+    const onTouchMove = (e) => onMove(e.touches[0].clientY);
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onUp);
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
+    window.addEventListener('touchend', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onUp);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onUp);
+    };
+  }, []);
 
   const saveVersion = useCallback((text, label) => {
     if (!text?.trim() || !projectId) return;
@@ -323,6 +356,7 @@ export default function DocumentPanel({
           setStreamingState(false);
           markSaved();
           saveVersion(newDocRef.current, `refined: ${instruction.slice(0, 40)}`);
+          fetchCritique(newDocRef.current);
           // Compute and show diff
           const segments = computeWordDiff(prevDocRef.current, newDocRef.current);
           const hasChanges = segments.some(s => s.type !== 'equal');
@@ -615,15 +649,34 @@ export default function DocumentPanel({
           )}
 
           {!isStreaming && (
-            <Tooltip text={document ? 'rewrite from scratch' : 'generate your document'} position="bottom">
-              <button
-                id="tour-regenerate"
-                onClick={startGeneration}
-                className="px-3 py-1 rounded-full text-xs font-body bg-amber-400/10 text-amber-400/80 hover:bg-amber-400/20 hover:text-amber-400 transition-all duration-200 border border-amber-400/20"
-              >
-                {document ? 'regenerate' : 'generate'}
-              </button>
-            </Tooltip>
+            <div className="flex items-center gap-1">
+              {document && (
+                <Tooltip text="clear document (keeps chat)" position="bottom">
+                  <button
+                    onClick={() => {
+                      setDocument('');
+                      setCritique(null);
+                      setDiffView(null);
+                      if (editor) { loadingEditorRef.current = true; editor.commands.clearContent(); loadingEditorRef.current = false; }
+                      if (projectId) updateProjectFields(projectId, { document_content: '' }).catch(console.error);
+                      onClearDocument?.();
+                    }}
+                    className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/30 hover:text-red-400/60 hover:bg-red-400/[0.06] transition-all duration-200"
+                  >
+                    clear
+                  </button>
+                </Tooltip>
+              )}
+              <Tooltip text={document ? 'rewrite from scratch' : 'generate your document'} position="bottom">
+                <button
+                  id="tour-regenerate"
+                  onClick={startGeneration}
+                  className="px-3 py-1 rounded-full text-xs font-body bg-amber-400/10 text-amber-400/80 hover:bg-amber-400/20 hover:text-amber-400 transition-all duration-200 border border-amber-400/20"
+                >
+                  {document ? 'regenerate' : 'generate'}
+                </button>
+              </Tooltip>
+            </div>
           )}
 
           {versions.length > 0 && (
@@ -1001,20 +1054,39 @@ export default function DocumentPanel({
 
       {/* Original email panel — shown only for email response projects */}
       {documentType === 'email response' && (
-        <div className="border-b border-white/[0.06] shrink-0 flex flex-col" style={{ maxHeight: '40%' }}>
-          <div className="px-6 py-2.5 flex items-center justify-between shrink-0">
+        <div className="border-b border-white/[0.06] shrink-0 flex flex-col" style={{ height: emailPanelHeight }}>
+          <div className="px-6 pt-2.5 pb-1 flex items-center justify-between shrink-0">
             <span className="text-[10px] font-body text-white/30 uppercase tracking-widest">original email</span>
-            {originalEmail && (
-              <span className="text-[10px] font-body text-white/20">paste the email you're replying to</span>
+            {!originalEmail && (
+              <span className="text-[10px] font-body text-amber-400/40">paste the email you're replying to</span>
             )}
           </div>
           <textarea
             value={originalEmail}
             onChange={e => handleOriginalEmailChange(e.target.value)}
             placeholder="paste the email you're replying to here..."
-            className="flex-1 px-6 pb-4 bg-transparent text-sm text-[#f0ece4]/70 placeholder-white/15 outline-none font-body resize-none leading-relaxed min-h-[80px] max-h-[200px]"
+            className="flex-1 px-6 pb-2 bg-transparent text-sm text-[#f0ece4]/70 placeholder-white/15 outline-none font-body resize-none leading-relaxed overflow-y-auto scrollbar-hide"
             spellCheck={false}
           />
+          {/* Drag handle */}
+          <div
+            className="h-3 flex items-center justify-center cursor-row-resize shrink-0 group"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              emailDragRef.current = true;
+              emailDragStartYRef.current = e.clientY;
+              emailDragStartHRef.current = emailPanelHeight;
+              document.body.style.cursor = 'row-resize';
+              document.body.style.userSelect = 'none';
+            }}
+            onTouchStart={(e) => {
+              emailDragRef.current = true;
+              emailDragStartYRef.current = e.touches[0].clientY;
+              emailDragStartHRef.current = emailPanelHeight;
+            }}
+          >
+            <div className="w-8 h-[3px] rounded-full bg-white/[0.08] group-hover:bg-amber-400/30 transition-colors duration-200" />
+          </div>
         </div>
       )}
 

@@ -38,6 +38,7 @@ export default function Chat({
   onAISentence,
   onRegisterVoiceControls,
   onRegisterTriggerMessage,
+  originalEmail,
 }) {
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
@@ -450,6 +451,17 @@ export default function Chat({
         </div>
       </div>
 
+
+      {/* Email nudge — shown for email response projects when no email is pasted */}
+      {documentType === 'email response' && !originalEmail && (
+        <div className="mx-4 mt-3 mb-1 flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-400/[0.06] border border-amber-400/15 shrink-0">
+          <svg width="12" height="12" viewBox="0 0 14 14" fill="none" className="shrink-0 text-amber-400/60">
+            <rect x="1.5" y="3.5" width="11" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.3"/>
+            <path d="M1.5 5l5.5 3.5L12.5 5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+          <p className="text-[11px] font-body text-amber-400/60">paste the email you're replying to on the right →</p>
+        </div>
+      )}
 
       {/* Messages */}
       <div id="tour-chat" className="flex-1 overflow-y-auto py-4 scrollbar-hide">

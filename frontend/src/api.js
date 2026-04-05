@@ -66,6 +66,16 @@ export async function fetchProfile() {
   return res.json();
 }
 
+export async function updateProfileKey(key, value) {
+  const res = await fetch(`${BASE_URL}/api/profile`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...await authHeaders() },
+    body: JSON.stringify({ key, value }),
+  });
+  if (!res.ok) throw new Error(`Update profile failed: ${res.status}`);
+  return res.json();
+}
+
 // ---------------------------------------------------------------------------
 // Projects
 // ---------------------------------------------------------------------------

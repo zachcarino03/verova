@@ -34,6 +34,7 @@ export default function ProjectView() {
   const autoListenRef = useRef(null);
   const voiceControlsRef = useRef(null); // { pauseSTT, resumeSTT } from Chat's useVoice instance
   const triggerChatMessageRef = useRef(null); // programmatic message send for "improve" button
+  const [originalEmail, setOriginalEmail] = useState('');
   const [leftWidth, setLeftWidth] = useState(45); // percent — desktop only
   // Mobile-specific
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
@@ -331,6 +332,7 @@ export default function ProjectView() {
             onShouldStartDoc={handleShouldStartDoc}
             isStreaming={isStreaming}
             documentType={documentType}
+            originalEmail={originalEmail}
             onAIResponse={handleAIResponse}
             onAISentence={handleAISentence}
             stopSpeaking={stopSpeaking}
@@ -379,6 +381,8 @@ export default function ProjectView() {
             projectId={projectId}
             initialDocument={initialDocument}
             onImproveRequest={handleImproveRequest}
+            onOriginalEmailChange={setOriginalEmail}
+            onClearDocument={() => { setHasDocument(false); setMobileTab('chat'); }}
           />
         </div>
       </div>
@@ -461,6 +465,7 @@ export default function ProjectView() {
         profile={profile}
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
+        onProfileUpdate={(updated) => setProfile(updated)}
       />
 
       {/* In-project onboarding tours */}
