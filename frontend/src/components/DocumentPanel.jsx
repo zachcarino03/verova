@@ -151,7 +151,7 @@ export default function DocumentPanel({
       const next = Math.min(400, Math.max(72, emailDragStartHRef.current + delta));
       setEmailPanelHeight(next);
     };
-    const onUp = () => { emailDragRef.current = false; document.body.style.cursor = ''; document.body.style.userSelect = ''; };
+    const onUp = () => { emailDragRef.current = false; window.document.body.style.cursor = ''; window.document.body.style.userSelect = ''; };
     const onMouseMove = (e) => onMove(e.clientY);
     const onTouchMove = (e) => onMove(e.touches[0].clientY);
     window.addEventListener('mousemove', onMouseMove);
@@ -1076,8 +1076,8 @@ export default function DocumentPanel({
               emailDragRef.current = true;
               emailDragStartYRef.current = e.clientY;
               emailDragStartHRef.current = emailPanelHeight;
-              document.body.style.cursor = 'row-resize';
-              document.body.style.userSelect = 'none';
+              window.document.body.style.cursor = 'row-resize';
+              window.document.body.style.userSelect = 'none';
             }}
             onTouchStart={(e) => {
               emailDragRef.current = true;
