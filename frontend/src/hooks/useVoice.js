@@ -171,22 +171,40 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
   // ---------------------------------------------------------------------------
 
   const audioCtxRef = useRef(null);
-  const audioFallbackRef = useRef(null); // { audio, url } for current playing Audio element
+  const audioElRef = useRef(null);   // single persistent Audio element — pre-unlocked on iOS
+  const currentUrlRef = useRef(null); // blob URL currently loaded into audioElRef
   const speakAbortRef = useRef(null);
   const speedRef = useRef(1.0);
   const [speedDisplay, setSpeedDisplay] = useState(1.0);
   const speechQueueRef = useRef([]);
   const isPlayingRef = useRef(false);
 
-  // Unlock AudioContext on first user gesture — required for iOS Safari autoplay policy.
-  // Playing a real (silent) 1-sample buffer is more reliable than just resume() on iOS.
+  // Create ONE persistent Audio element at mount time.
+  // iOS Safari requires that .play() be called on the *same* element that was
+  // unlocked during a user gesture — creating new Audio() after an async fetch
+  // loses the gesture context and gets blocked.
   useEffect(() => {
+    const audio = new Audio();
+    audio.preload = 'auto';
+    audioElRef.current = audio;
+    return () => { audio.pause(); };
+  }, []);
+
+  // Unlock both AudioContext and the persistent Audio element on first user gesture.
+  // Using a minimal silent WAV data-URL is the most reliable unlock strategy on iOS.
+  const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+
+  useEffect(() => {
+    let unlocked = false;
     const unlock = () => {
+      if (unlocked) return;
+      unlocked = true;
+
+      // Unlock AudioContext
       if (!audioCtxRef.current) {
         audioCtxRef.current = new (window.AudioContext || window.webkitAudioContext)();
       }
       const ctx = audioCtxRef.current;
-      // Play a 1-sample silent buffer — this fully unlocks iOS AudioContext
       try {
         const buf = ctx.createBuffer(1, 1, 22050);
         const src = ctx.createBufferSource();
@@ -195,9 +213,24 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
         src.start(0);
       } catch {}
       if (ctx.state === 'suspended') ctx.resume();
+
+      // Unlock the persistent Audio element synchronously within the gesture
+      const audio = audioElRef.current;
+      if (audio) {
+        audio.src = SILENT_WAV;
+        audio.volume = 0;
+        audio.play().then(() => {
+          audio.pause();
+          audio.volume = 1;
+          audio.src = '';
+        }).catch(() => {
+          audio.volume = 1;
+          audio.src = '';
+        });
+      }
     };
-    document.addEventListener('touchstart', unlock, { once: true, passive: true });
-    document.addEventListener('click', unlock, { once: true, passive: true });
+    document.addEventListener('touchstart', unlock, { passive: true });
+    document.addEventListener('click', unlock, { passive: true });
     return () => {
       document.removeEventListener('touchstart', unlock);
       document.removeEventListener('click', unlock);
@@ -208,7 +241,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
     const clamped = Math.min(2.0, Math.max(0.5, newSpeed));
     speedRef.current = clamped;
     setSpeedDisplay(clamped);
-    if (audioFallbackRef.current?.audio) audioFallbackRef.current.audio.playbackRate = clamped;
+    if (audioElRef.current) audioElRef.current.playbackRate = clamped;
   }, []);
 
   const _drainQueueRef = useRef(null);
@@ -235,14 +268,30 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
       const blob = await res.blob();
       if (controller.signal.aborted) { _drainQueueRef.current?.(); return; }
 
+      // Revoke any previous blob URL before loading the new one
+      if (currentUrlRef.current) {
+        URL.revokeObjectURL(currentUrlRef.current);
+        currentUrlRef.current = null;
+      }
+
       const url = URL.createObjectURL(blob);
-      const audio = new Audio(url);
-      audioFallbackRef.current = { audio, url };
+      currentUrlRef.current = url;
+
+      // Reuse the pre-unlocked Audio element — never create new Audio() here.
+      // New Audio elements created after async await are NOT unlocked on iOS Safari.
+      const audio = audioElRef.current;
+      if (!audio) { _drainQueueRef.current?.(); return; }
+
+      audio.src = url;
       audio.playbackRate = speedRef.current;
 
       const onDone = () => {
-        URL.revokeObjectURL(url);
-        if (audioFallbackRef.current?.url === url) audioFallbackRef.current = null;
+        audio.removeEventListener('ended', onDone);
+        audio.removeEventListener('error', onDone);
+        if (currentUrlRef.current === url) {
+          URL.revokeObjectURL(url);
+          currentUrlRef.current = null;
+        }
         _drainQueueRef.current?.();
       };
       audio.addEventListener('ended', onDone, { once: true });
@@ -251,8 +300,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
       try {
         await audio.play();
       } catch {
-        // audio.play() rejected — AudioContext unlock propagates to HTML audio on iOS.
-        // If it still fails here, try forcing AudioContext resume and retry once.
+        // Last-resort: resume AudioContext and retry once
         try {
           if (audioCtxRef.current?.state === 'suspended') await audioCtxRef.current.resume();
           await audio.play();
@@ -281,10 +329,14 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
   const stopSpeaking = useCallback(() => {
     speechQueueRef.current = [];
     speakAbortRef.current?.abort();
-    if (audioFallbackRef.current) {
-      audioFallbackRef.current.audio.pause();
-      URL.revokeObjectURL(audioFallbackRef.current.url);
-      audioFallbackRef.current = null;
+    const audio = audioElRef.current;
+    if (audio) {
+      audio.pause();
+      audio.src = '';
+    }
+    if (currentUrlRef.current) {
+      URL.revokeObjectURL(currentUrlRef.current);
+      currentUrlRef.current = null;
     }
     isPlayingRef.current = false;
     setIsSpeaking(false);
