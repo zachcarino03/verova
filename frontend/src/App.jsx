@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { useAuth } from '@clerk/clerk-react';
 import HomePage from './components/HomePage';
 import ProjectView from './components/ProjectView';
@@ -7,8 +7,24 @@ import SharedProjectView from './components/SharedProjectView';
 import SignInPage from './components/SignInPage';
 import AdminDashboard from './components/AdminDashboard';
 import TermsModal from './components/TermsModal';
+import PageTransition from './components/PageTransition';
 import { setGetToken, fetchMe } from './api';
 import { setVoiceGetToken } from './hooks/useVoice';
+
+// AnimatedRoutes must live inside BrowserRouter so useLocation works
+function AnimatedRoutes() {
+  const location = useLocation();
+  return (
+    <PageTransition key={location.key}>
+      <Routes location={location}>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/project/:id" element={<ProjectView />} />
+        <Route path="/shared/:token" element={<SharedProjectView />} />
+        <Route path="/admin" element={<AdminDashboard />} />
+      </Routes>
+    </PageTransition>
+  );
+}
 
 // Apply saved theme before first render
 if (localStorage.getItem('verova_theme') === 'light') {
@@ -59,6 +75,7 @@ export default function App() {
     );
   }
 
+
   if (!isLoaded) {
     return (
       <div className="h-screen w-screen bg-[#0a0a0f] flex items-center justify-center">
@@ -87,12 +104,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/project/:id" element={<ProjectView />} />
-        <Route path="/shared/:token" element={<SharedProjectView />} />
-        <Route path="/admin" element={<AdminDashboard />} />
-      </Routes>
+      <AnimatedRoutes />
     </BrowserRouter>
   );
 }
