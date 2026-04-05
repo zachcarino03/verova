@@ -37,6 +37,7 @@ export default function Chat({
   onListeningChange,
   onAISentence,
   onRegisterVoiceControls,
+  onRegisterTriggerMessage,
 }) {
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
@@ -305,6 +306,12 @@ export default function Chat({
   }, [input, attachment, isTyping, isChatStreaming, isStreaming, documentType, voiceMode, onMessagesChange, onAITyping, onShouldStartDoc, onAIResponse]);
 
   sendRef.current = handleSend;
+
+  // Expose handleSend to parent (ProjectView) so it can programmatically send messages
+  // e.g. the "improve" button in Verova's Take injects a targeted improvement prompt
+  useEffect(() => {
+    onRegisterTriggerMessage?.((text) => { handleSend(text); });
+  }, [handleSend]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleMicClick = () => {
     hasInteractedRef.current = true;

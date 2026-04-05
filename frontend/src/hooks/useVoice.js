@@ -282,7 +282,12 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
       const audio = audioElRef.current;
       if (!audio) { _drainQueueRef.current?.(); return; }
 
+      // Setting .src alone is not enough on Android Chrome — .load() must be
+      // called explicitly to put the element back into a loadable state after
+      // a previous playback or a src change. Without it, .play() may silently
+      // no-op or reject on Android.
       audio.src = url;
+      audio.load();
       audio.playbackRate = speedRef.current;
 
       const onDone = () => {

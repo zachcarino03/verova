@@ -17,6 +17,7 @@ const docTypeField = z.string().max(100).optional();
 const streamDocSchema = z.object({
   documentType: docTypeField,
   projectId: projectIdField,
+  originalEmail: z.string().max(20000).optional(),
 });
 
 const updateDocSchema = z.object({
@@ -24,6 +25,7 @@ const updateDocSchema = z.object({
   currentDocument: z.string().min(1, 'currentDocument is required').max(100000, 'currentDocument too long'),
   documentType: docTypeField,
   projectId: projectIdField,
+  originalEmail: z.string().max(20000).optional(),
 });
 
 const critiqueDocSchema = z.object({
@@ -41,7 +43,7 @@ function sendSSE(res, event, data) {
 
 // POST /api/stream-document
 router.post('/stream-document', docLimiter, docDailyLimiter, validate(streamDocSchema), async (req, res) => {
-  const { documentType = 'essay', projectId = null } = req.body;
+  const { documentType = 'essay', projectId = null, originalEmail } = req.body;
   const pid = projectId ? Number(projectId) : null;
 
   res.setHeader('Content-Type', 'text/event-stream');
@@ -58,6 +60,7 @@ router.post('/stream-document', docLimiter, docDailyLimiter, validate(streamDocS
       documentType,
       profile,
       conversation,
+      originalEmail,
     });
 
     sendSSE(res, 'start', { documentType });
@@ -107,7 +110,7 @@ router.post('/stream-document', docLimiter, docDailyLimiter, validate(streamDocS
 
 // POST /api/update-document
 router.post('/update-document', docLimiter, docDailyLimiter, validate(updateDocSchema), async (req, res) => {
-  const { instruction, currentDocument, documentType = 'essay', projectId = null } = req.body;
+  const { instruction, currentDocument, documentType = 'essay', projectId = null, originalEmail } = req.body;
   const pid = projectId ? Number(projectId) : null;
 
   res.setHeader('Content-Type', 'text/event-stream');
@@ -126,6 +129,7 @@ router.post('/update-document', docLimiter, docDailyLimiter, validate(updateDocS
       conversation,
       instruction: instruction.trim(),
       currentDoc: currentDocument,
+      originalEmail,
     });
 
     sendSSE(res, 'start', { documentType });

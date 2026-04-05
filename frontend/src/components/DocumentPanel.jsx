@@ -8,7 +8,7 @@ import StarterKit from '@tiptap/starter-kit';
 import TextAlign from '@tiptap/extension-text-align';
 import { marked } from 'marked';
 
-const DOC_TYPES = ['essay', 'cover letter', 'resume', 'bio'];
+const DOC_TYPES = ['essay', 'cover letter', 'resume', 'bio', 'email response'];
 
 // Word-level diff — returns array of { type: 'equal'|'added'|'removed', text: string }
 function computeWordDiff(oldText, newText) {
@@ -54,10 +54,15 @@ export default function DocumentPanel({
   onDocumentChange,
   projectId,
   initialDocument,
+  onImproveRequest,
 }) {
   const [document, setDocument] = useState(initialDocument || '');
   const [isStreaming, setIsStreaming] = useState(false);
   const [status, setStatus] = useState('idle');
+  const [originalEmail, setOriginalEmail] = useState(() => {
+    if (!projectId) return '';
+    try { return localStorage.getItem(`email_source_${projectId}`) || ''; } catch { return ''; }
+  });
   const [updateInput, setUpdateInput] = useState('');
   const [showUpdateBox, setShowUpdateBox] = useState(false);
   const [diffView, setDiffView] = useState(null); // { segments, prevDoc } | null
@@ -119,6 +124,14 @@ export default function DocumentPanel({
       if (saved) setVersions(JSON.parse(saved));
     } catch {}
   }, [projectId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Persist originalEmail to localStorage when it changes
+  const handleOriginalEmailChange = useCallback((val) => {
+    setOriginalEmail(val);
+    if (projectId) {
+      try { localStorage.setItem(`email_source_${projectId}`, val); } catch {}
+    }
+  }, [projectId]);
 
   const saveVersion = useCallback((text, label) => {
     if (!text?.trim() || !projectId) return;
@@ -224,6 +237,7 @@ export default function DocumentPanel({
       await streamDocument({
         projectId,
         documentType,
+        originalEmail: originalEmail || undefined,
         onToken: (text) => {
           generatedDocRef.current += text;
           setDocument(prev => prev + text);
@@ -299,6 +313,7 @@ export default function DocumentPanel({
         instruction,
         currentDocument: prevDocRef.current,
         documentType,
+        originalEmail: originalEmail || undefined,
         signal: controller.signal,
         onToken: (text) => {
           newDocRef.current += text;
@@ -984,6 +999,25 @@ export default function DocumentPanel({
         </div>
       )}
 
+      {/* Original email panel — shown only for email response projects */}
+      {documentType === 'email response' && (
+        <div className="border-b border-white/[0.06] shrink-0 flex flex-col" style={{ maxHeight: '40%' }}>
+          <div className="px-6 py-2.5 flex items-center justify-between shrink-0">
+            <span className="text-[10px] font-body text-white/30 uppercase tracking-widest">original email</span>
+            {originalEmail && (
+              <span className="text-[10px] font-body text-white/20">paste the email you're replying to</span>
+            )}
+          </div>
+          <textarea
+            value={originalEmail}
+            onChange={e => handleOriginalEmailChange(e.target.value)}
+            placeholder="paste the email you're replying to here..."
+            className="flex-1 px-6 pb-4 bg-transparent text-sm text-[#f0ece4]/70 placeholder-white/15 outline-none font-body resize-none leading-relaxed min-h-[80px] max-h-[200px]"
+            spellCheck={false}
+          />
+        </div>
+      )}
+
       {/* Document body */}
       <div id="tour-document" className="flex-1 overflow-y-auto px-8 py-8 scrollbar-show">
         {isEmpty ? (
@@ -1000,10 +1034,10 @@ export default function DocumentPanel({
             />
             <div className="w-px h-16 bg-gradient-to-b from-transparent to-amber-400/20 mb-6" />
             <p className="font-heading text-2xl text-white/10 leading-snug pointer-events-none">
-              your story will<br />appear here...
+              {documentType === 'email response' ? <>your reply will<br />appear here...</> : <>your story will<br />appear here...</>}
             </p>
             <p className="font-body text-xs text-white/15 mt-4 max-w-[200px] leading-relaxed pointer-events-none">
-              keep talking — verova is listening
+              {documentType === 'email response' ? 'paste the email above, then chat with verova' : 'keep talking — verova is listening'}
             </p>
             <div className="w-px h-16 bg-gradient-to-t from-transparent to-amber-400/20 mt-6 pointer-events-none" />
           </div>
@@ -1067,6 +1101,16 @@ export default function DocumentPanel({
                       <path d="M2 3.5l3 3 3-3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                   </button>
+                  {/* Improve button — ask Verova for targeted questions to reach 10/10 */}
+                  {critique && onImproveRequest && (
+                    <button
+                      onClick={() => onImproveRequest(document, critique, documentType)}
+                      title="ask verova to help improve this to a 10/10"
+                      className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-body uppercase tracking-widest bg-amber-400/10 text-amber-400/70 hover:bg-amber-400/20 hover:text-amber-400 transition-all duration-200 border border-amber-400/20"
+                    >
+                      improve ↑
+                    </button>
+                  )}
                   {critique && document && document.trim() !== critiqueDocSnapshot.trim() && (
                     <button
                       onClick={() => fetchCritique(document)}

@@ -175,21 +175,21 @@ export async function speakText(text) {
 // Document streaming
 // ---------------------------------------------------------------------------
 
-export async function streamDocument({ projectId = null, documentType, onToken, onStart, onDone, onError }) {
+export async function streamDocument({ projectId = null, documentType, originalEmail, onToken, onStart, onDone, onError }) {
   await _streamSSE({
     url: `${BASE_URL}/api/stream-document`,
-    body: { projectId, documentType },
+    body: { projectId, documentType, ...(originalEmail ? { originalEmail } : {}) },
     onToken, onStart, onDone, onError,
   });
 }
 
 export async function updateDocument({
-  projectId = null, instruction, currentDocument, documentType,
+  projectId = null, instruction, currentDocument, documentType, originalEmail,
   onToken, onStart, onDone, onError, signal,
 }) {
   await _streamSSE({
     url: `${BASE_URL}/api/update-document`,
-    body: { projectId, instruction, currentDocument, documentType },
+    body: { projectId, instruction, currentDocument, documentType, ...(originalEmail ? { originalEmail } : {}) },
     onToken, onStart, onDone, onError, signal,
   });
 }

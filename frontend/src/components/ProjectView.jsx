@@ -33,6 +33,7 @@ export default function ProjectView() {
   const voiceModeRef = useRef(false);
   const autoListenRef = useRef(null);
   const voiceControlsRef = useRef(null); // { pauseSTT, resumeSTT } from Chat's useVoice instance
+  const triggerChatMessageRef = useRef(null); // programmatic message send for "improve" button
   const [leftWidth, setLeftWidth] = useState(45); // percent — desktop only
   // Mobile-specific
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
@@ -188,6 +189,19 @@ export default function ProjectView() {
     setTriggerGenerate(false);
   }, []);
 
+  // Called by DocumentPanel's "improve" button — injects a targeted improvement prompt
+  // into the chat based on Verova's Take weaknesses, then switches to chat tab
+  const handleImproveRequest = useCallback((document, critique, docType) => {
+    if (!triggerChatMessageRef.current) return;
+    const weaknesses = critique?.weaknesses?.length
+      ? critique.weaknesses.join('; ')
+      : 'areas that could be stronger';
+    const score = critique?.score ?? '?';
+    const msg = `I want to improve my ${docType} to a 10/10. It's currently a ${score}/10. The areas that need work: ${weaknesses}. What do you need from me to fix those?`;
+    setMobileTab('chat');
+    setTimeout(() => triggerChatMessageRef.current?.(msg), 100);
+  }, []);
+
   const handleReset = async () => {
     if (!window.confirm('Clear this conversation? The document will remain.')) return;
     try {
@@ -338,6 +352,7 @@ export default function ProjectView() {
             voiceMode={voiceMode}
             onRegisterAutoListen={(fn) => { autoListenRef.current = fn; }}
             onRegisterVoiceControls={(controls) => { voiceControlsRef.current = controls; }}
+            onRegisterTriggerMessage={(fn) => { triggerChatMessageRef.current = fn; }}
             onEnterVoiceMode={handleEnterVoiceMode}
             onExitVoiceMode={handleExitVoiceMode}
           />
@@ -363,6 +378,7 @@ export default function ProjectView() {
             onDocumentChange={setHasDocument}
             projectId={projectId}
             initialDocument={initialDocument}
+            onImproveRequest={handleImproveRequest}
           />
         </div>
       </div>

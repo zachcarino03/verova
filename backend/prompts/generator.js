@@ -13,9 +13,10 @@ const FORMAT_INSTRUCTIONS = {
   'cover letter': `Format: Date on first line. "Dear [Hiring Team / specific name]," greeting — bold the recipient name or team: **Dear [Name],**. Paragraph 1: why this specific role and company excite you (be specific, not generic) — bold the company name on first mention. Paragraph 2: the specific experience or moment that makes you the right fit. Paragraph 3: forward-looking — what you'll bring, and a clear call to action. Sign off with "Sincerely," or "Best," followed by their **[Full Name]** on the next line (bolded). No bullet points. Professional letter format. Use markdown bold (**text**) only for: recipient name, company name, sender name in sign-off.`,
   resume: `Format: Use markdown. **[Full Name]** on the first line (bold). Then clear sections using markdown ## headings: ## SUMMARY, ## EXPERIENCE, ## EDUCATION, ## SKILLS. Each EXPERIENCE entry on its own line: **Role Title** | **Company Name** | Start – End dates (role title and company name bolded). Followed by 2–3 bullet points starting with strong past-tense action verbs (Built, Led, Designed, Increased, etc.). Under EDUCATION: **Degree** | **Institution** | Year (degree and institution bolded). SKILLS as a comma-separated list. Clean, scannable, no paragraphs. Use markdown bold (**text**) consistently for: full name, role titles, company names, degree names, institutions.`,
   bio: `Format: Written in third person throughout. Bold their name on first mention: **[Full Name]**. 2–3 paragraphs. Paragraph 1: who they are and what they do. Paragraph 2: background or what shaped them. Paragraph 3: current focus, what they're building, or what drives them. Conversational but polished. Ends on something memorable. Only bold the name — no other bold formatting.`,
+  'email response': `Format: No subject line — output the reply body only. Match the tone of the original email (if formal, be formal; if casual, be casual) unless the user specified a different tone. Keep it focused — say exactly what needs to be said, nothing more. Use the person's natural voice. No filler phrases like "I hope this email finds you well." Sign off naturally with their name. No markdown formatting — plain prose only.`,
 };
 
-function buildGeneratorPrompt({ documentType, profile, conversation, instruction, currentDoc }) {
+function buildGeneratorPrompt({ documentType, profile, conversation, instruction, currentDoc, originalEmail }) {
   const formatBlock = FORMAT_INSTRUCTIONS[documentType?.toLowerCase()];
 
   const system = `You are a world-class personal writer.
@@ -44,10 +45,14 @@ ${JSON.stringify(profile, null, 2)}`
 
   let userPrompt;
 
+  const originalEmailBlock = originalEmail?.trim()
+    ? `\nOriginal Email (the message they are replying to):\n---\n${originalEmail.trim()}\n---`
+    : '';
+
   if (instruction && currentDoc) {
     // Update mode — refine existing document based on instruction
     userPrompt = `${profileBlock}
-
+${originalEmailBlock}
 Full Conversation:
 ${conversationBlock}
 
@@ -60,7 +65,7 @@ Apply the update instruction to the document above. Keep everything that wasn't 
   } else {
     // Generation mode — write from scratch
     userPrompt = `${profileBlock}
-
+${originalEmailBlock}
 Full Conversation:
 ${conversationBlock}
 
