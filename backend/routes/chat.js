@@ -1,7 +1,7 @@
 const express = require('express');
 const { z } = require('zod');
 const Anthropic = require('@anthropic-ai/sdk');
-const { insertMessage, getAllMessages, getProfile, upsertProfileKey, clearConversation, clearProfile, logUsage } = require('../db');
+const { insertMessage, getAllMessages, getProfile, upsertProfileKey, clearConversation, clearProfile, logUsage, getProjectById } = require('../db');
 const { INTERVIEWER_SYSTEM_PROMPT } = require('../prompts/interviewer');
 const { buildProfileExtractionPrompt } = require('../prompts/generator');
 const { chatLimiter, chatDailyLimiter } = require('../middleware/rateLimiter');
@@ -92,8 +92,11 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
 
     await insertMessage('user', dbContent, uid, pid);
 
-    const history = await getAllMessages(uid, pid);
-    const profile = await getProfile(uid);
+    const [history, profile, project] = await Promise.all([
+      getAllMessages(uid, pid),
+      getProfile(uid),
+      pid ? getProjectById(pid, uid) : Promise.resolve(null),
+    ]);
 
     const recentMessages = history.slice(-20);
     // Replace the last message's content with the (possibly multimodal) claudeContent
@@ -104,10 +107,13 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
       return { role: m.role, content: m.content };
     });
 
+    const currentDocument = project?.document_content || null;
     const hasProfile = Object.keys(profile).length > 0;
     let systemPrompt = INTERVIEWER_SYSTEM_PROMPT;
     if (hasProfile && pid) {
-      systemPrompt = buildProjectSystemPrompt(profile, pid);
+      systemPrompt = buildProjectSystemPrompt(profile, pid, currentDocument);
+    } else if (currentDocument) {
+      systemPrompt = INTERVIEWER_SYSTEM_PROMPT + buildDocumentContext(currentDocument, project?.document_type);
     }
 
     // SSE headers
@@ -184,20 +190,28 @@ router.post('/init', chatLimiter, chatDailyLimiter, validate(projectOnlySchema),
   const uid = req.userId;
 
   try {
-    const history = await getAllMessages(uid, pid);
-    const profile = await getProfile(uid);
+    const [history, profile, project] = await Promise.all([
+      getAllMessages(uid, pid),
+      getProfile(uid),
+      pid ? getProjectById(pid, uid) : Promise.resolve(null),
+    ]);
 
     if (history.length > 0) {
       return res.json({ message: history[0].content, shouldStartDocument: false });
     }
 
+    const currentDocument = project?.document_content || null;
     const hasProfile = Object.keys(profile).length > 0;
     let systemPrompt = INTERVIEWER_SYSTEM_PROMPT;
     let userPrompt = '(open the conversation casually — say hey, ask them something light about themselves like "tell me a lil bit about yourself" or "what have you been up to" — just one thing, keep it chill, get a feel for who they are before the writing starts)';
 
     if (hasProfile && pid) {
-      systemPrompt = buildProjectSystemPrompt(profile, pid);
-      userPrompt = '(start the project conversation — you already know this person)';
+      systemPrompt = buildProjectSystemPrompt(profile, pid, currentDocument);
+      userPrompt = currentDocument
+        ? '(you already know this person and there is already a document in the editor — acknowledge it naturally and ask how they want to approach it)'
+        : '(start the project conversation — you already know this person)';
+    } else if (currentDocument) {
+      systemPrompt = INTERVIEWER_SYSTEM_PROMPT + buildDocumentContext(currentDocument, project?.document_type);
     }
 
     const response = await anthropic.messages.create({
@@ -242,7 +256,21 @@ router.post('/reset', validate(projectOnlySchema), async (req, res) => {
 // Helpers
 // ---------------------------------------------------------------------------
 
-function buildProjectSystemPrompt(profile, projectId) {
+function buildDocumentContext(documentContent, documentType) {
+  if (!documentContent?.trim()) return '';
+  // Strip HTML tags for cleaner context
+  const clean = documentContent.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const preview = clean.length > 3000 ? clean.slice(0, 3000) + '\n[...truncated]' : clean;
+  return `
+
+---
+Current document in the editor (${documentType || 'document'} — this is what the user is looking at right now):
+${preview}
+---
+You can see and reference this document. When the user asks to improve it or talks about it, you know exactly what's in it. Don't pretend you haven't seen it. Don't say "do you have a draft?" — you already have it above.`;
+}
+
+function buildProjectSystemPrompt(profile, projectId, currentDocument = null) {
   const profileStr = JSON.stringify(profile, null, 2);
   return `You are Verova — a warm, sharp, and slightly casual AI writing partner. You talk like a smart friend.
 
@@ -295,7 +323,7 @@ For email response projects specifically:
 - The user will paste the email they're replying to in a field on the right side of the screen
 - Your job is to ask 2-3 focused questions: tone (formal/casual), key points they want to make, anything specific about the relationship or context
 - Once you have enough, trigger the document generation with __START_DOCUMENT__
-- If the user wants to improve their reply, ask what specifically they want to change or improve`;
+- If the user wants to improve their reply, ask what specifically they want to change or improve${buildDocumentContext(currentDocument)}`;
 }
 
 async function extractAndSaveProfile(userId, projectId = null) {
