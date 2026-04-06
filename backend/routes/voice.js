@@ -10,48 +10,52 @@ const speakSchema = z.object({
 });
 
 // POST /api/speak
-// Proxies Deepgram Aura TTS — key stays server-side, browser gets raw audio.
+// Proxies OpenAI TTS — key stays server-side, streams audio directly to browser.
 router.post('/speak', voiceLimiter, validate(speakSchema), async (req, res) => {
   const { text } = req.body;
 
-  const apiKey = process.env.DEEPGRAM_API_KEY;
+  const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
-    console.error('[voice] DEEPGRAM_API_KEY is not set');
+    console.error('[voice] OPENAI_API_KEY is not set');
     return res.status(503).json({ error: 'TTS not configured' });
   }
 
   try {
-    const dgRes = await fetch(
-      'https://api.deepgram.com/v1/speak?model=aura-asteria-en&encoding=mp3',
-      {
-        method: 'POST',
-        headers: { Authorization: `Token ${apiKey}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: text.trim() }),
-      }
-    );
+    const ttsRes = await fetch('https://api.openai.com/v1/audio/speech', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'tts-1',
+        voice: 'nova',
+        input: text.trim(),
+        response_format: 'mp3',
+      }),
+    });
 
-    if (!dgRes.ok) {
-      const err = await dgRes.text();
-      console.error('[voice] Deepgram TTS error', dgRes.status, err);
-      return res.status(dgRes.status).json({ error: 'Deepgram TTS request failed' });
+    if (!ttsRes.ok) {
+      const err = await ttsRes.text();
+      console.error('[voice] OpenAI TTS error', ttsRes.status, err);
+      return res.status(ttsRes.status).json({ error: 'TTS request failed' });
     }
-
-    // Buffer the full response before sending — iOS Safari's arrayBuffer() can
-    // mishandle chunked transfer encoding, causing silent decode failures.
-    const reader = dgRes.body.getReader();
-    const chunks = [];
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      chunks.push(value);
-    }
-    const totalLength = chunks.reduce((sum, c) => sum + c.length, 0);
-    const audio = Buffer.concat(chunks.map(c => Buffer.from(c)));
 
     res.setHeader('Content-Type', 'audio/mpeg');
-    res.setHeader('Content-Length', totalLength);
+    res.setHeader('Transfer-Encoding', 'chunked');
     res.setHeader('Cache-Control', 'no-cache');
-    res.end(audio);
+
+    // Pipe OpenAI's stream directly — no buffering, browser gets bytes as they arrive.
+    const reader = ttsRes.body.getReader();
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        res.write(Buffer.from(value));
+      }
+    } finally {
+      res.end();
+    }
   } catch (err) {
     console.error('[speak error]', err);
     if (!res.headersSent) {
