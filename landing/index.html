@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
   <!-- Primary SEO -->
-  <title>Verova — Your AI Writing Partner</title>
-  <meta name="description" content="Verova is your AI writing partner that learns your voice and generates essays, cover letters, resumes, and bios that actually sound like you — not like AI." />
-  <meta name="keywords" content="Verova, AI writing partner, essay writer, cover letter generator, resume writer, bio writer, AI writing tool, personal statement writer" />
+  <title>Verova — AI Writing That Sounds Like You, Not a Bot | Essays, Cover Letters & Bios</title>
+  <meta name="description" content="Verova is the AI writing tool that learns your voice through conversation and writes essays, cover letters, resumes, and bios that actually sound like you — not generic AI. Start free, no credit card needed." />
+  <meta name="keywords" content="Verova, Verova AI, AI writing tool, AI writing partner, essay writer AI, cover letter generator, resume writer AI, bio writer, personal statement writer, AI that sounds human, write in my voice, authentic AI writing, college essay AI, job application writer, voice-based writing tool, AI writing assistant" />
   <meta name="author" content="Verova" />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://verova.co" />
@@ -16,34 +16,48 @@
   <!-- Open Graph -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://verova.co" />
-  <meta property="og:title" content="Verova — Your AI Writing Partner" />
-  <meta property="og:description" content="Verova learns your voice and generates essays, cover letters, resumes, and bios that actually sound like you — not like AI." />
+  <meta property="og:title" content="Verova — AI Writing That Sounds Like You, Not a Bot" />
+  <meta property="og:description" content="Verova learns your voice through conversation and writes essays, cover letters, resumes, and bios that actually sound like you — not generic AI. Start free." />
   <meta property="og:site_name" content="Verova" />
   <meta property="og:image" content="https://verova.co/og-image.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Verova — AI writing that sounds like you" />
 
   <!-- Twitter / X Card -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:site" content="@verovaapp" />
-  <meta name="twitter:title" content="Verova — Your AI Writing Partner" />
-  <meta name="twitter:description" content="Verova learns your voice and generates essays, cover letters, resumes, and bios that actually sound like you — not like AI." />
+  <meta name="twitter:creator" content="@verovaapp" />
+  <meta name="twitter:title" content="Verova — AI Writing That Sounds Like You, Not a Bot" />
+  <meta name="twitter:description" content="Verova learns your voice through conversation and writes essays, cover letters, resumes, and bios that actually sound like you — not generic AI." />
   <meta name="twitter:image" content="https://verova.co/og-image.png" />
+  <meta name="twitter:image:alt" content="Verova — AI writing that sounds like you" />
 
   <!-- Structured data — Organization (brand entity signal) -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "Organization",
+    "@id": "https://verova.co/#organization",
     "name": "Verova",
     "url": "https://verova.co",
-    "logo": "https://verova.co/og-image.png",
-    "description": "Verova is an AI writing partner that learns your voice and generates essays, cover letters, resumes, and bios that sound authentically like you.",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://verova.co/og-image.png",
+      "width": 1200,
+      "height": 630
+    },
+    "description": "Verova is an AI writing tool that learns your voice through conversation and generates essays, cover letters, resumes, and bios that sound authentically like you — not like AI.",
     "sameAs": [
       "https://app.verova.co",
       "https://www.instagram.com/verova.co/",
       "https://www.tiktok.com/@verova.co"
-    ]
+    ],
+    "contactPoint": {
+      "@type": "ContactPoint",
+      "contactType": "customer support",
+      "url": "https://verova.co"
+    }
   }
   </script>
 
@@ -52,8 +66,10 @@
   {
     "@context": "https://schema.org",
     "@type": "WebSite",
+    "@id": "https://verova.co/#website",
     "name": "Verova",
     "url": "https://verova.co",
+    "publisher": { "@id": "https://verova.co/#organization" },
     "potentialAction": {
       "@type": "SearchAction",
       "target": {
@@ -70,16 +86,93 @@
   {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
+    "@id": "https://verova.co/#app",
     "name": "Verova",
     "url": "https://app.verova.co",
     "applicationCategory": "ProductivityApplication",
+    "applicationSubCategory": "Writing Assistant",
     "operatingSystem": "Web",
-    "description": "Verova is an AI writing partner that learns your voice and generates essays, cover letters, resumes, and bios that sound authentically like you.",
-    "offers": {
-      "@type": "Offer",
-      "price": "0",
-      "priceCurrency": "USD"
-    }
+    "description": "Verova is an AI writing tool that learns your voice through conversation and generates essays, cover letters, resumes, and bios that sound authentically like you — not generic AI.",
+    "featureList": [
+      "Conversational voice learning",
+      "AI essay writer",
+      "AI cover letter generator",
+      "AI resume writer",
+      "AI bio writer",
+      "Personal statement writer",
+      "Voice-based document creation",
+      "Persistent user profile",
+      "Export to .docx, .pdf, .txt"
+    ],
+    "screenshot": "https://verova.co/og-image.png",
+    "offers": [
+      {
+        "@type": "Offer",
+        "name": "Free",
+        "price": "0",
+        "priceCurrency": "USD",
+        "description": "1 complete project, full voice experience, profile learning included"
+      },
+      {
+        "@type": "Offer",
+        "name": "Pro",
+        "price": "10",
+        "priceCurrency": "USD",
+        "billingIncrement": "month",
+        "description": "Unlimited projects, Verova remembers you across all projects, priority responses"
+      }
+    ],
+    "publisher": { "@id": "https://verova.co/#organization" }
+  }
+  </script>
+
+  <!-- Structured data — FAQPage (rich snippet eligibility) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What is Verova?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Verova is an AI writing tool that learns your voice through natural conversation and generates documents — essays, cover letters, resumes, and bios — that actually sound like you, not generic AI."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How is Verova different from ChatGPT?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "ChatGPT writes for anyone. Verova writes as you. Instead of accepting prompts, Verova asks real questions to understand your personality, stories, and voice — then generates documents that read like you wrote every word."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What can Verova write for me?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Verova can write college essays, personal statements, cover letters, resumes, professional bios, and more — all in your authentic voice, generated from a single conversation."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is Verova free to use?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Verova offers a free plan that includes 1 complete project with the full voice experience and profile learning — no credit card required. The Pro plan is $10/month and includes unlimited projects and persistent memory across all your writing."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Will my writing sound like AI?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. Verova builds a profile of your specific voice, tone, and stories through conversation. Every document it generates is grounded in your own words and experiences — so it reads like you, not like a chatbot."
+        }
+      }
+    ]
   }
   </script>
 
@@ -1323,7 +1416,7 @@
 
     <div class="hero-eyebrow">
       <span class="eyebrow-dot"></span>
-      your thoughts · your voice · your words
+      Verova · your voice · your words
     </div>
 
     <h1 class="hero-title">
