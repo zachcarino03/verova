@@ -247,17 +247,24 @@ export async function fetchAdminUsage() {
 
 async function _streamSSE({ url, body, onToken, onStart, onDone, onError, signal }) {
   let res;
-  try {
-    res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...await authHeaders() },
-      body: JSON.stringify(body),
-      signal,
-    });
-  } catch (err) {
-    if (err.name === 'AbortError') return;
-    throw err;
+  let lastFetchErr;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt > 0) await new Promise(r => setTimeout(r, 2500));
+    try {
+      res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...await authHeaders() },
+        body: JSON.stringify(body),
+        signal,
+      });
+      lastFetchErr = null;
+      break;
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+      lastFetchErr = err;
+    }
   }
+  if (lastFetchErr) throw lastFetchErr;
 
   if (!res.ok) {
     const msg = `Stream request failed: ${res.status}`;

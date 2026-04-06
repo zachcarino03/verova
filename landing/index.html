@@ -956,6 +956,47 @@
       align-self: flex-end;
     }
 
+    .mini-attach {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--amber-dim);
+      border: 1px solid var(--amber-border);
+      border-radius: 10px 10px 2px 10px;
+      padding: 9px 13px;
+      font-size: 0.75rem;
+      color: var(--amber);
+      align-self: flex-end;
+      max-width: 88%;
+    }
+
+    .mini-attach-icon {
+      width: 26px;
+      height: 30px;
+      background: rgba(245,166,35,0.18);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 0.6rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--amber);
+    }
+
+    .mini-attach-name {
+      font-size: 0.75rem;
+      color: var(--text);
+      font-weight: 400;
+    }
+
+    .mini-attach-size {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
     /* ── Stats ── */
     .stats-section {
       background: var(--bg3);
@@ -1452,8 +1493,10 @@
       <div class="marquee-item"><span class="marquee-dot"></span>college applications</div>
       <div class="marquee-item"><span class="marquee-dot"></span>resumes</div>
       <div class="marquee-item"><span class="marquee-dot"></span>personal statements</div>
+      <div class="marquee-item"><span class="marquee-dot"></span>study notes</div>
       <div class="marquee-item"><span class="marquee-dot"></span>scholarship essays</div>
       <div class="marquee-item"><span class="marquee-dot"></span>grad school applications</div>
+      <div class="marquee-item"><span class="marquee-dot"></span>summaries</div>
       <div class="marquee-item"><span class="marquee-dot"></span>artist statements</div>
       <div class="marquee-item"><span class="marquee-dot"></span>email responses</div>
       <!-- duplicate for seamless loop -->
@@ -1463,8 +1506,10 @@
       <div class="marquee-item"><span class="marquee-dot"></span>college applications</div>
       <div class="marquee-item"><span class="marquee-dot"></span>resumes</div>
       <div class="marquee-item"><span class="marquee-dot"></span>personal statements</div>
+      <div class="marquee-item"><span class="marquee-dot"></span>study notes</div>
       <div class="marquee-item"><span class="marquee-dot"></span>scholarship essays</div>
       <div class="marquee-item"><span class="marquee-dot"></span>grad school applications</div>
+      <div class="marquee-item"><span class="marquee-dot"></span>summaries</div>
       <div class="marquee-item"><span class="marquee-dot"></span>artist statements</div>
       <div class="marquee-item"><span class="marquee-dot"></span>email responses</div>
     </div>
@@ -1682,6 +1727,64 @@
         <div style="margin-top: 12px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px 22px; display: flex; align-items: center; gap: 12px;">
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5L12 3" stroke="var(--amber)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <span style="font-size: 0.8rem; color: var(--text-dim);">Verova doesn't write for you — it helps you write like yourself.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Feature 4: Drop anything in ── -->
+  <section class="feature-section">
+    <div class="feature-inner flip">
+      <div class="feature-text reveal-right">
+        <div class="feature-tag">not just personal</div>
+        <h2 class="feature-heading">Drop anything in.<br />Get something <em>useful</em> out.</h2>
+        <p class="feature-body">
+          Not everything you need to write is about yourself. Paste your notes, attach a PDF, drop in an email thread — Verova reads it and helps you write from it. Summaries, study guides, breakdowns — whatever the task actually needs.
+        </p>
+        <div class="feature-points">
+          <div class="feature-point">
+            <div class="fp-icon">
+              <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 5l2.5 2.5L8 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            Attach PDFs, images, or text files directly.
+          </div>
+          <div class="feature-point">
+            <div class="fp-icon">
+              <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 5l2.5 2.5L8 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            Ask for a summary, rewrite, or breakdown.
+          </div>
+          <div class="feature-point">
+            <div class="fp-icon">
+              <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 5l2.5 2.5L8 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            Output shaped to your task — not a generic template.
+          </div>
+        </div>
+      </div>
+      <div class="feature-visual reveal-left">
+        <div class="visual-card">
+          <div class="mini-label">paste anything · get what you need</div>
+          <div class="chat-mini">
+            <div class="mini-attach">
+              <div class="mini-attach-icon">PDF</div>
+              <div>
+                <div class="mini-attach-name">chem_equilibrium_notes.pdf</div>
+                <div class="mini-attach-size">84 KB</div>
+              </div>
+            </div>
+            <div class="mini-user">make a summary for this</div>
+            <div class="mini-ai">chemistry stuff — study notes or an actual assignment?</div>
+            <div class="mini-user">notes for a test</div>
+            <div class="mini-ai">got it — generating your study notes now</div>
+          </div>
+        </div>
+        <div style="margin-top: 12px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px;">
+          <div style="font-size: 0.63rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 10px;">output</div>
+          <div style="font-size: 0.8rem; color: var(--text-dim); line-height: 1.6;">
+            <strong style="color: var(--text); font-weight: 500;">Chemical Equilibrium</strong> — when forward and reverse reaction rates balance. Concentrations stay constant, not equal. Think: both teams scoring at the same rate.<br />
+            <span style="color: var(--text-muted); font-size: 0.75rem; margin-top: 6px; display: block;">+ 4 more sections →</span>
+          </div>
         </div>
       </div>
     </div>

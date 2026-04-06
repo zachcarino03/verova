@@ -295,7 +295,10 @@ export default function Chat({
       });
     } catch (err) {
       console.error('[chat send error]', err);
-      const errMsg = "sorry, something went wrong on my end — want to try that again?";
+      const isNetworkErr = err instanceof TypeError && !err.status;
+      const errMsg = isNetworkErr
+        ? "having trouble connecting — give it a second and try again?"
+        : "sorry, something went wrong on my end — want to try that again?";
       onMessagesChange(prev => [...prev, { id: aiMsgId, role: 'assistant', content: errMsg }]);
       onAIResponse?.(errMsg);
     } finally {
