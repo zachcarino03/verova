@@ -210,6 +210,13 @@ const CRITIQUE_CRITERIA = {
 - Completeness — does it address all key points that needed a response?
 - Natural voice — does it sound like a real person wrote it, not a template?
 - Sign-off — is the closing appropriate and natural?`,
+
+  other: `First, identify what type of writing this actually is (summary, analysis, rewrite, outline, etc.) and evaluate it on those terms — not as a personal essay. Focus on:
+- Purpose — does it accomplish what this type of writing is supposed to do?
+- Clarity — is it easy to follow and understand?
+- Completeness — does it cover what it needs to, without padding?
+- Accuracy and logic — are claims and structure sound?
+- Usefulness — would the intended reader get real value from this?`,
 };
 
 // POST /api/critique-document
