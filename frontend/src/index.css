@@ -486,7 +486,7 @@ html.light .bg-\[\#0a0a0f\]\/60   { background-color: rgba(245, 241, 234, 0.85) 
 
 /* Pinned project card — amber tints too faint on parchment */
 html.light .bg-amber-400\/\[0\.035\]              { background-color: rgba(180, 110, 0, 0.08) !important; }
-html.light .border-amber-400\/18                  { border-color: rgba(180, 110, 0, 0.40) !important; }
+html.light .border-amber-400\/\[0\.28\]            { border-color: rgba(180, 110, 0, 0.50) !important; }
 html.light .hover\:bg-amber-400\/\[0\.065\]:hover { background-color: rgba(180, 110, 0, 0.13) !important; }
 html.light .hover\:border-amber-400\/30:hover     { border-color: rgba(180, 110, 0, 0.55) !important; }
 

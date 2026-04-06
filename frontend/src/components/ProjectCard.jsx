@@ -47,7 +47,7 @@ export default function ProjectCard({ project, onClick, onDelete, onRename, onPi
         className={[
           'w-full text-left p-5 rounded-2xl transition-all duration-300 group relative overflow-hidden',
           project.pinned
-            ? 'bg-amber-400/[0.035] border border-amber-400/18 hover:bg-amber-400/[0.065] hover:border-amber-400/30 hover:shadow-[0_8px_32px_rgba(245,166,35,0.08)]'
+            ? 'bg-amber-400/[0.035] border border-amber-400/[0.28] hover:bg-amber-400/[0.065] hover:border-amber-400/[0.42] hover:shadow-[0_8px_32px_rgba(245,166,35,0.08)]'
             : 'bg-white/[0.025] border border-white/[0.055] hover:bg-white/[0.05] hover:border-white/[0.10] hover:shadow-[0_8px_24px_rgba(0,0,0,0.3)]',
         ].join(' ')}
       >
