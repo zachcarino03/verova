@@ -167,16 +167,21 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
   }, [sttSupported, isListening, stopListening]);
 
   // ---------------------------------------------------------------------------
-  // TTS — Deepgram Aura via backend proxy (fast, key stays server-side)
+  // TTS — OpenAI nova via backend proxy with pre-fetch pipeline
+  //
+  // Pre-fetch: the moment speak(text) is called, we kick off the HTTP request
+  // immediately. By the time the previous sentence finishes playing, the next
+  // blob is already in memory — eliminating the inter-sentence gap.
+  //
+  // Queue items: { abortController, blobPromise }
   // ---------------------------------------------------------------------------
 
   const audioCtxRef = useRef(null);
   const audioElRef = useRef(null);   // single persistent Audio element — pre-unlocked on iOS
-  const currentUrlRef = useRef(null); // blob URL currently loaded into audioElRef
-  const speakAbortRef = useRef(null);
+  const currentUrlRef = useRef(null);
   const speedRef = useRef(1.0);
   const [speedDisplay, setSpeedDisplay] = useState(1.0);
-  const speechQueueRef = useRef([]);
+  const speechQueueRef = useRef([]); // { abortController, blobPromise }[]
   const isPlayingRef = useRef(false);
 
   // Create ONE persistent Audio element at mount time.
@@ -202,7 +207,9 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
 
       // Unlock AudioContext
       if (!audioCtxRef.current) {
-        audioCtxRef.current = new (window.AudioContext || window.webkitAudioContext)();
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const AC = window.AudioContext || (/** @type {any} */ (window)).webkitAudioContext;
+        audioCtxRef.current = new AC();
       }
       const ctx = audioCtxRef.current;
       try {
@@ -244,161 +251,73 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
     if (audioElRef.current) audioElRef.current.playbackRate = clamped;
   }, []);
 
+  // Pre-fetch a single sentence — returns a blobPromise immediately.
+  // The fetch starts in the background; caller awaits the promise when ready to play.
+  const _prefetch = useCallback(async (text, controller) => {
+    const clerkToken = await _getToken();
+    const res = await fetch(`${BASE_URL}/api/speak`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(clerkToken ? { Authorization: `Bearer ${clerkToken}` } : {}),
+      },
+      body: JSON.stringify({ text }),
+      signal: controller.signal,
+    });
+    if (!res.ok) throw new Error(`TTS ${res.status}`);
+    return res.blob();
+  }, []);
+
   const _drainQueueRef = useRef(null);
 
-  // True streaming via MediaSource — Chrome/Firefox only.
-  // Safari/iOS doesn't support audio/mpeg in MSE, so we detect at call time.
-  const CAN_MSE = typeof MediaSource !== 'undefined' &&
-    typeof MediaSource.isTypeSupported === 'function' &&
-    MediaSource.isTypeSupported('audio/mpeg');
-
-  const _playNext = useCallback(async (text) => {
-    speakAbortRef.current?.abort();
-    const controller = new AbortController();
-    speakAbortRef.current = controller;
-
+  const _playBlob = useCallback(async (blobPromise, controller) => {
+    let blob;
     try {
-      const clerkToken = await _getToken();
-      const res = await fetch(`${BASE_URL}/api/speak`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(clerkToken ? { Authorization: `Bearer ${clerkToken}` } : {}),
-        },
-        body: JSON.stringify({ text }),
-        signal: controller.signal,
-      });
-
-      if (!res.ok || controller.signal.aborted) { _drainQueueRef.current?.(); return; }
-
-      const audio = audioElRef.current;
-      if (!audio) { _drainQueueRef.current?.(); return; }
-
-      if (CAN_MSE) {
-        // ── Streaming path (Chrome / Firefox) ──────────────────────────────
-        // Feed MP3 chunks into MediaSource as they arrive from OpenAI,
-        // start playback after a small initial buffer (~8 KB ≈ ~0.5s).
-        const mediaSource = new MediaSource();
-        if (currentUrlRef.current) URL.revokeObjectURL(currentUrlRef.current);
-        const msUrl = URL.createObjectURL(mediaSource);
-        currentUrlRef.current = msUrl;
-
-        audio.src = msUrl;
-        audio.load();
-        audio.playbackRate = speedRef.current;
-
-        await new Promise(r => mediaSource.addEventListener('sourceopen', r, { once: true }));
-        if (controller.signal.aborted) {
-          try { mediaSource.endOfStream(); } catch {}
-          _drainQueueRef.current?.();
-          return;
-        }
-
-        const sourceBuffer = mediaSource.addSourceBuffer('audio/mpeg');
-
-        const onDone = () => {
-          audio.removeEventListener('ended', onDone);
-          audio.removeEventListener('error', onDone);
-          if (currentUrlRef.current === msUrl) {
-            URL.revokeObjectURL(msUrl);
-            currentUrlRef.current = null;
-          }
-          _drainQueueRef.current?.();
-        };
-        audio.addEventListener('ended', onDone, { once: true });
-        audio.addEventListener('error', onDone, { once: true });
-
-        const waitForUpdate = () =>
-          new Promise(r => sourceBuffer.addEventListener('updateend', r, { once: true }));
-
-        const THRESHOLD = 8 * 1024; // 8 KB before starting playback
-        let bufferedBytes = 0;
-        let started = false;
-
-        const tryPlay = async () => {
-          if (started) return;
-          started = true;
-          try {
-            await audio.play();
-          } catch {
-            try {
-              if (audioCtxRef.current?.state === 'suspended') await audioCtxRef.current.resume();
-              await audio.play();
-            } catch { /* ignore — onDone will drain queue via error event */ }
-          }
-        };
-
-        const reader = res.body.getReader();
-        try {
-          while (true) {
-            const { done, value } = await reader.read();
-            if (controller.signal.aborted) break;
-
-            if (done) {
-              if (sourceBuffer.updating) await waitForUpdate();
-              try { mediaSource.endOfStream(); } catch {}
-              if (!started) await tryPlay(); // short clip — never hit threshold
-              break;
-            }
-
-            if (sourceBuffer.updating) await waitForUpdate();
-            sourceBuffer.appendBuffer(value);
-            bufferedBytes += value.length;
-
-            if (!started && bufferedBytes >= THRESHOLD) await tryPlay();
-          }
-        } catch (err) {
-          if (err.name !== 'AbortError') {
-            try { mediaSource.endOfStream('network'); } catch {}
-            _drainQueueRef.current?.();
-          }
-        }
-      } else {
-        // ── Blob fallback (Safari / iOS) ────────────────────────────────────
-        // Backend no longer buffers, so we still benefit from faster TTFB
-        // even though we wait for the full blob here.
-        const blob = await res.blob();
-        if (controller.signal.aborted) { _drainQueueRef.current?.(); return; }
-
-        if (currentUrlRef.current) {
-          URL.revokeObjectURL(currentUrlRef.current);
-          currentUrlRef.current = null;
-        }
-
-        const url = URL.createObjectURL(blob);
-        currentUrlRef.current = url;
-
-        audio.src = url;
-        audio.load();
-        audio.playbackRate = speedRef.current;
-
-        const onDone = () => {
-          audio.removeEventListener('ended', onDone);
-          audio.removeEventListener('error', onDone);
-          if (currentUrlRef.current === url) {
-            URL.revokeObjectURL(url);
-            currentUrlRef.current = null;
-          }
-          _drainQueueRef.current?.();
-        };
-        audio.addEventListener('ended', onDone, { once: true });
-        audio.addEventListener('error', onDone, { once: true });
-
-        try {
-          await audio.play();
-        } catch {
-          try {
-            if (audioCtxRef.current?.state === 'suspended') await audioCtxRef.current.resume();
-            await audio.play();
-          } catch {
-            onDone();
-          }
-        }
-      }
+      blob = await blobPromise;
     } catch (err) {
       if (err.name !== 'AbortError') _drainQueueRef.current?.();
+      return;
     }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+    if (controller.signal.aborted) { _drainQueueRef.current?.(); return; }
+
+    const audio = audioElRef.current;
+    if (!audio) { _drainQueueRef.current?.(); return; }
+
+    if (currentUrlRef.current) {
+      URL.revokeObjectURL(currentUrlRef.current);
+      currentUrlRef.current = null;
+    }
+
+    const url = URL.createObjectURL(blob);
+    currentUrlRef.current = url;
+    audio.src = url;
+    audio.load();
+    audio.playbackRate = speedRef.current;
+
+    const onDone = () => {
+      audio.removeEventListener('ended', onDone);
+      audio.removeEventListener('error', onDone);
+      if (currentUrlRef.current === url) {
+        URL.revokeObjectURL(url);
+        currentUrlRef.current = null;
+      }
+      _drainQueueRef.current?.();
+    };
+    audio.addEventListener('ended', onDone, { once: true });
+    audio.addEventListener('error', onDone, { once: true });
+
+    try {
+      await audio.play();
+    } catch {
+      try {
+        if (audioCtxRef.current?.state === 'suspended') await audioCtxRef.current.resume();
+        await audio.play();
+      } catch {
+        onDone();
+      }
+    }
+  }, []);
 
   const _drainQueue = useCallback(() => {
     if (speechQueueRef.current.length === 0) {
@@ -407,15 +326,16 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
       onSpeakEndRef.current?.();
       return;
     }
-    const next = speechQueueRef.current.shift();
-    _playNext(next);
-  }, [_playNext]);
+    const { blobPromise, abortController } = speechQueueRef.current.shift();
+    _playBlob(blobPromise, abortController);
+  }, [_playBlob]);
 
   useEffect(() => { _drainQueueRef.current = _drainQueue; }, [_drainQueue]);
 
   const stopSpeaking = useCallback(() => {
+    // Abort all pending fetches
+    speechQueueRef.current.forEach(({ abortController }) => abortController.abort());
     speechQueueRef.current = [];
-    speakAbortRef.current?.abort();
     const audio = audioElRef.current;
     if (audio) {
       audio.pause();
@@ -450,7 +370,11 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
       .trim();
 
     if (!clean) return;
-    speechQueueRef.current.push(clean);
+
+    // Kick off the HTTP request immediately — don't wait for the previous sentence to finish.
+    const abortController = new AbortController();
+    const blobPromise = _prefetch(clean, abortController);
+    speechQueueRef.current.push({ blobPromise, abortController });
 
     if (!isPlayingRef.current) {
       isPlayingRef.current = true;
@@ -458,7 +382,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
       onSpeakStartRef.current?.();
       _drainQueue();
     }
-  }, [_drainQueue]);
+  }, [_prefetch, _drainQueue]);
 
   useEffect(() => {
     return () => {
