@@ -531,31 +531,35 @@ export default function DocumentPanel({
     <div className="flex flex-col h-full bg-[#0f0f1a] relative">
 
       {/* Header */}
-      <div className="px-6 py-4 border-b border-white/[0.06] shrink-0 flex items-center gap-4 overflow-x-auto scrollbar-hide">
+      <div className="px-6 py-4 border-b border-white/[0.06] shrink-0 flex items-center gap-3 min-w-0">
 
-        {/* Doc type pills */}
-        <div id="tour-doc-types" className="flex gap-1.5 flex-nowrap shrink-0">
-          {DOC_TYPES.map(type => (
-            <Tooltip key={type} text={`write a ${type}`} position="bottom">
-              <button
-                onClick={() => !isStreaming && onDocumentTypeChange?.(type)}
-                disabled={isStreaming}
-                className={[
-                  'px-3 py-1 rounded-full text-xs font-body capitalize transition-all duration-200',
-                  documentType === type
-                    ? 'bg-amber-400 text-[#0a0a0f] font-medium'
-                    : 'bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08]',
-                  isStreaming ? 'cursor-not-allowed' : 'cursor-pointer',
-                ].join(' ')}
-              >
-                {type}
-              </button>
-            </Tooltip>
-          ))}
+        {/* Doc type pills — scrollable with fade hint */}
+        <div className="relative flex-1 min-w-0">
+          <div id="tour-doc-types" className="flex gap-1.5 flex-nowrap overflow-x-auto scrollbar-hide">
+            {DOC_TYPES.map(type => (
+              <Tooltip key={type} text={`write a ${type}`} position="bottom">
+                <button
+                  onClick={() => !isStreaming && onDocumentTypeChange?.(type)}
+                  disabled={isStreaming}
+                  className={[
+                    'px-3 py-1 rounded-full text-xs font-body capitalize transition-all duration-200 whitespace-nowrap',
+                    documentType === type
+                      ? 'bg-amber-400 text-[#0a0a0f] font-medium'
+                      : 'bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08]',
+                    isStreaming ? 'cursor-not-allowed' : 'cursor-pointer',
+                  ].join(' ')}
+                >
+                  {type}
+                </button>
+              </Tooltip>
+            ))}
+          </div>
+          {/* Fade hint — signals more pills are scrollable */}
+          <div className="doc-pills-fade absolute inset-y-0 right-0 w-8 pointer-events-none" />
         </div>
 
-        {/* Status + actions — pushed to the far right */}
-        <div className="flex items-center gap-2 shrink-0 ml-auto">
+        {/* Status + actions — always visible, never clipped */}
+        <div className="flex items-center gap-2 shrink-0">
           {status === 'streaming' && (
             <span className="flex items-center gap-1.5 text-xs text-amber-400/80 font-body">
               <span className="inline-block w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
@@ -606,7 +610,7 @@ export default function DocumentPanel({
                 </Tooltip>
               </div>
 
-              <span className="text-white/[0.12] text-xs select-none">|</span>
+              <div className="w-px h-3.5 bg-white/[0.15] shrink-0 mx-0.5" />
 
               {/* Export group */}
               <div id="tour-export" className="flex items-center gap-1">
@@ -644,7 +648,7 @@ export default function DocumentPanel({
                 </Tooltip>
               </div>
 
-              <span className="text-white/[0.12] text-xs select-none">|</span>
+              <div className="w-px h-3.5 bg-white/[0.15] shrink-0 mx-0.5" />
             </>
           )}
 
@@ -681,7 +685,7 @@ export default function DocumentPanel({
 
           {versions.length > 0 && (
             <>
-              <span className="text-white/[0.12] text-xs select-none">|</span>
+              <div className="w-px h-3.5 bg-white/[0.15] shrink-0 mx-0.5" />
               <Tooltip text="browse saved versions" position="bottom">
                 <button
                   id="tour-history"

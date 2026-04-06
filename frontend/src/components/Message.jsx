@@ -23,6 +23,11 @@ export default function Message({ role, content, animate = true }) {
 
   const isUser = role === 'user';
 
+  // Capitalize the first letter of each sentence in assistant messages
+  const displayContent = isUser
+    ? content
+    : (content || '').replace(/(^|(?<=[.!?])\s+)([a-z])/gu, (_, prefix, letter) => prefix + letter.toUpperCase());
+
   return (
     <div
       ref={ref}
@@ -47,7 +52,7 @@ export default function Message({ role, content, animate = true }) {
             : 'rounded-[18px] rounded-tl-[5px] bg-[#101018] border-l border-amber-400/50 text-[#f0ece4]/85 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.03)]',
         ].join(' ')}
       >
-        {content}
+        {displayContent}
       </div>
     </div>
   );

@@ -73,6 +73,13 @@
     display: none;
   }
 
+  .doc-pills-fade {
+    background: linear-gradient(to left, #0f0f1a, transparent);
+  }
+  html.light .doc-pills-fade {
+    background: linear-gradient(to left, #ece8df, transparent);
+  }
+
   .scrollbar-show {
     scrollbar-width: thin;
     -ms-overflow-style: auto;
@@ -401,32 +408,32 @@ html.light .text-\[\#f0ece4\]               { color: #1c1714 !important; }
 html.light .text-\[\#0a0a0f\]              { color: #f5f1ea !important; } /* text on amber buttons */
 
 /* White opacity text → dark opacity text */
-html.light .text-white\/10                  { color: rgba(28, 23, 20, 0.12) !important; }
-html.light .text-white\/12                  { color: rgba(28, 23, 20, 0.18) !important; }
-html.light .text-white\/15                  { color: rgba(28, 23, 20, 0.20) !important; }
-html.light .text-white\/18                  { color: rgba(28, 23, 20, 0.26) !important; }
-html.light .text-white\/20                  { color: rgba(28, 23, 20, 0.28) !important; }
-html.light .text-white\/22                  { color: rgba(28, 23, 20, 0.32) !important; }
-html.light .text-white\/25                  { color: rgba(28, 23, 20, 0.38) !important; }
-html.light .text-white\/30                  { color: rgba(28, 23, 20, 0.45) !important; }
-html.light .text-white\/35                  { color: rgba(28, 23, 20, 0.50) !important; }
-html.light .text-white\/40                  { color: rgba(28, 23, 20, 0.55) !important; }
-html.light .text-white\/50                  { color: rgba(28, 23, 20, 0.65) !important; }
-html.light .text-white\/60                  { color: rgba(28, 23, 20, 0.72) !important; }
-html.light .text-white\/70                  { color: rgba(28, 23, 20, 0.80) !important; }
-html.light .text-white\/75                  { color: rgba(28, 23, 20, 0.85) !important; }
-html.light .text-white\/80                  { color: rgba(28, 23, 20, 0.90) !important; }
+html.light .text-white\/10                  { color: rgba(28, 23, 20, 0.30) !important; }
+html.light .text-white\/12                  { color: rgba(28, 23, 20, 0.36) !important; }
+html.light .text-white\/15                  { color: rgba(28, 23, 20, 0.40) !important; }
+html.light .text-white\/18                  { color: rgba(28, 23, 20, 0.44) !important; }
+html.light .text-white\/20                  { color: rgba(28, 23, 20, 0.48) !important; }
+html.light .text-white\/22                  { color: rgba(28, 23, 20, 0.52) !important; }
+html.light .text-white\/25                  { color: rgba(28, 23, 20, 0.56) !important; }
+html.light .text-white\/30                  { color: rgba(28, 23, 20, 0.60) !important; }
+html.light .text-white\/35                  { color: rgba(28, 23, 20, 0.65) !important; }
+html.light .text-white\/40                  { color: rgba(28, 23, 20, 0.68) !important; }
+html.light .text-white\/50                  { color: rgba(28, 23, 20, 0.74) !important; }
+html.light .text-white\/60                  { color: rgba(28, 23, 20, 0.80) !important; }
+html.light .text-white\/70                  { color: rgba(28, 23, 20, 0.86) !important; }
+html.light .text-white\/75                  { color: rgba(28, 23, 20, 0.88) !important; }
+html.light .text-white\/80                  { color: rgba(28, 23, 20, 0.92) !important; }
 
 /* Bracket-variant opacity classes (arbitrary values) */
-html.light .text-white\/\[0\.12\]           { color: rgba(28, 23, 20, 0.18) !important; }
+html.light .text-white\/\[0\.12\]           { color: rgba(28, 23, 20, 0.36) !important; }
 
 /* Hover: white opacity text */
-html.light .hover\:text-white\/40:hover     { color: rgba(28, 23, 20, 0.55) !important; }
-html.light .hover\:text-white\/50:hover     { color: rgba(28, 23, 20, 0.65) !important; }
-html.light .hover\:text-white\/55:hover     { color: rgba(28, 23, 20, 0.70) !important; }
-html.light .hover\:text-white\/60:hover     { color: rgba(28, 23, 20, 0.72) !important; }
-html.light .hover\:text-white\/70:hover     { color: rgba(28, 23, 20, 0.80) !important; }
-html.light .hover\:text-white\/80:hover     { color: rgba(28, 23, 20, 0.90) !important; }
+html.light .hover\:text-white\/40:hover     { color: rgba(28, 23, 20, 0.70) !important; }
+html.light .hover\:text-white\/50:hover     { color: rgba(28, 23, 20, 0.76) !important; }
+html.light .hover\:text-white\/55:hover     { color: rgba(28, 23, 20, 0.78) !important; }
+html.light .hover\:text-white\/60:hover     { color: rgba(28, 23, 20, 0.82) !important; }
+html.light .hover\:text-white\/70:hover     { color: rgba(28, 23, 20, 0.88) !important; }
+html.light .hover\:text-white\/80:hover     { color: rgba(28, 23, 20, 0.93) !important; }
 
 /* White opacity backgrounds */
 html.light .bg-white\/\[0\.025\]            { background-color: rgba(28, 23, 20, 0.04) !important; }
@@ -437,6 +444,7 @@ html.light .bg-white\/\[0\.06\]             { background-color: rgba(28, 23, 20,
 html.light .bg-white\/\[0\.07\]             { background-color: rgba(28, 23, 20, 0.08) !important; }
 html.light .bg-white\/\[0\.08\]             { background-color: rgba(28, 23, 20, 0.09) !important; }
 html.light .bg-white\/\[0\.10\]             { background-color: rgba(28, 23, 20, 0.11) !important; }
+html.light .bg-white\/\[0\.15\]             { background-color: rgba(28, 23, 20, 0.14) !important; }
 
 /* Hover: white opacity backgrounds */
 html.light .hover\:bg-white\/\[0\.04\]:hover { background-color: rgba(28, 23, 20, 0.06) !important; }
