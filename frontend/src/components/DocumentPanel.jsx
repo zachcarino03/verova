@@ -69,6 +69,8 @@ export default function DocumentPanel({
   const emailDragRef = useRef(false);
   const emailDragStartYRef = useRef(0);
   const emailDragStartHRef = useRef(0);
+  const pillsScrollRef = useRef(null);
+  const toolbarScrollRef = useRef(null);
   const [updateInput, setUpdateInput] = useState('');
   const [showUpdateBox, setShowUpdateBox] = useState(false);
   const [diffView, setDiffView] = useState(null); // { segments, prevDoc } | null
@@ -187,6 +189,21 @@ export default function DocumentPanel({
   const prevDocRef = useRef('');
   const newDocRef = useRef('');
   const generatedDocRef = useRef('');
+
+  // Wheel-to-horizontal scroll for mouse users (pills + toolbar)
+  useEffect(() => {
+    const els = [pillsScrollRef.current, toolbarScrollRef.current].filter(Boolean);
+    const handlers = els.map(el => {
+      const fn = (e) => {
+        if (e.deltaY === 0) return;
+        e.preventDefault();
+        el.scrollLeft += e.deltaY;
+      };
+      el.addEventListener('wheel', fn, { passive: false });
+      return { el, fn };
+    });
+    return () => handlers.forEach(({ el, fn }) => el.removeEventListener('wheel', fn));
+  }, []);
 
   // Load document into Tiptap when streaming finishes or externally set (version restore).
   // Detects HTML (from manual edits) vs markdown (from AI) automatically.
@@ -535,7 +552,7 @@ export default function DocumentPanel({
 
         {/* Doc type pills — scrollable with fade hint */}
         <div className="relative flex-1 min-w-0">
-          <div id="tour-doc-types" className="flex gap-1.5 flex-nowrap overflow-x-auto scrollbar-hide">
+          <div id="tour-doc-types" ref={pillsScrollRef} className="flex gap-1.5 flex-nowrap overflow-x-auto scrollbar-hide">
             {DOC_TYPES.map(type => (
               <Tooltip key={type} text={`write a ${type}`} position="bottom">
                 <button
@@ -711,7 +728,7 @@ export default function DocumentPanel({
 
       {/* Formatting toolbar — shown when document exists */}
       {document && !isStreaming && (
-        <div className="px-5 py-2 border-b border-white/[0.04] shrink-0 flex items-center gap-0.5 bg-[#0a0a0f]/60 overflow-x-auto scrollbar-hide animate-fade-in">
+        <div ref={toolbarScrollRef} className="px-5 py-2 border-b border-white/[0.04] shrink-0 flex items-center gap-0.5 bg-[#0a0a0f]/60 overflow-x-auto scrollbar-hide animate-fade-in">
 
           {/* Bold */}
           <Tooltip text="bold" position="bottom">
