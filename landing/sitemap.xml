@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://www.verova.co/</loc>
+    <loc>https://verova.co/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://www.verova.co/privacy</loc>
+    <loc>https://verova.co/privacy</loc>
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://www.verova.co/terms</loc>
+    <loc>https://verova.co/terms</loc>
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>
