@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-const DOC_TYPES = ['essay', 'cover letter', 'resume', 'bio', 'email response'];
+const DOC_TYPES = ['essay', 'cover letter', 'resume', 'bio', 'email response', 'other'];
 
 export default function NewProjectModal({ onClose, onCreate }) {
   const [title, setTitle] = useState('');

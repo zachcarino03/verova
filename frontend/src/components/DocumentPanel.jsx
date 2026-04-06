@@ -8,7 +8,7 @@ import StarterKit from '@tiptap/starter-kit';
 import TextAlign from '@tiptap/extension-text-align';
 import { marked } from 'marked';
 
-const DOC_TYPES = ['essay', 'cover letter', 'resume', 'bio', 'email response'];
+const DOC_TYPES = ['essay', 'cover letter', 'resume', 'bio', 'email response', 'other'];
 
 // Word-level diff — returns array of { type: 'equal'|'added'|'removed', text: string }
 function computeWordDiff(oldText, newText) {
