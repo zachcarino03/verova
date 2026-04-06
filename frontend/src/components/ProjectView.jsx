@@ -4,6 +4,7 @@ import Chat from './Chat';
 import DocumentPanel from './DocumentPanel';
 import ProfileSidebar from './ProfileSidebar';
 import ProjectTour from './ProjectTour';
+import Skeleton from './Skeleton';
 import { fetchConversation, fetchProfile, fetchProject, resetChat, updateProjectFields } from '../api';
 import { useVoice } from '../hooks/useVoice';
 
@@ -15,6 +16,7 @@ export default function ProjectView() {
   const [messages, setMessages] = useState([]);
   const [profile, setProfile] = useState({});
   const [project, setProject] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [documentType, setDocumentType] = useState('essay');
   const [initialDocument, setInitialDocument] = useState('');
   const [triggerGenerate, setTriggerGenerate] = useState(false);
@@ -154,6 +156,7 @@ export default function ProjectView() {
       }
       if (msgs.length > 0) setMessages(msgs.map(m => ({ ...m, animate: false })));
       setProfile(prof);
+      setLoading(false);
     }).catch(() => navigate('/'));
   }, [projectId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -216,6 +219,71 @@ export default function ProjectView() {
       console.error('[reset error]', err);
     }
   };
+
+  if (loading) {
+    return (
+      <div className="w-screen bg-[#0a0a0f] flex font-body" style={{ height: '100dvh' }}>
+        {/* Chat skeleton */}
+        <div className="flex flex-col h-full border-r border-white/[0.06] animate-fade-in" style={{ width: '45%' }}>
+          {/* Header */}
+          <div className="px-5 py-4 border-b border-white/[0.06] flex items-center gap-3">
+            <Skeleton className="h-4 w-24" />
+          </div>
+          {/* Messages */}
+          <div className="flex-1 flex flex-col gap-5 px-5 py-6 overflow-hidden">
+            <div className="flex gap-3 items-end">
+              <div className="w-1.5 h-1.5 rounded-full bg-amber-400/30 shrink-0 mb-1" />
+              <Skeleton className="h-14 w-3/4 rounded-2xl rounded-tl-sm" />
+            </div>
+            <div className="flex justify-end">
+              <Skeleton className="h-10 w-1/2 rounded-2xl rounded-br-sm" />
+            </div>
+            <div className="flex gap-3 items-end">
+              <div className="w-1.5 h-1.5 rounded-full bg-amber-400/30 shrink-0 mb-1" />
+              <Skeleton className="h-20 w-4/5 rounded-2xl rounded-tl-sm" />
+            </div>
+            <div className="flex justify-end">
+              <Skeleton className="h-10 w-2/5 rounded-2xl rounded-br-sm" />
+            </div>
+            <div className="flex gap-3 items-end">
+              <div className="w-1.5 h-1.5 rounded-full bg-amber-400/30 shrink-0 mb-1" />
+              <Skeleton className="h-16 w-3/4 rounded-2xl rounded-tl-sm" />
+            </div>
+          </div>
+          {/* Input */}
+          <div className="px-4 py-4 border-t border-white/[0.06]">
+            <Skeleton className="h-11 w-full rounded-2xl" />
+          </div>
+        </div>
+
+        {/* Document skeleton */}
+        <div className="flex-1 flex flex-col h-full animate-fade-in">
+          {/* Toolbar */}
+          <div className="px-6 py-3 border-b border-white/[0.06] flex items-center gap-3">
+            <Skeleton className="h-4 w-16 rounded-full" />
+            <Skeleton className="h-4 w-20 rounded-full" />
+            <div className="ml-auto flex gap-2">
+              <Skeleton className="h-4 w-12 rounded-full" />
+              <Skeleton className="h-4 w-12 rounded-full" />
+            </div>
+          </div>
+          {/* Content */}
+          <div className="flex-1 px-10 py-10 flex flex-col gap-4">
+            <Skeleton className="h-7 w-2/3" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-5/6" />
+            <Skeleton className="h-4 w-full mt-2" />
+            <Skeleton className="h-4 w-4/5" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-3/4 mt-2" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-5/6" />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

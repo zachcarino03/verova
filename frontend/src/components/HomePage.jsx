@@ -6,6 +6,7 @@ import ProjectCard from './ProjectCard';
 import NewProjectModal from './NewProjectModal';
 import OnboardingTour from './OnboardingTour';
 import Tooltip from './Tooltip';
+import Skeleton from './Skeleton';
 
 function useTheme() {
   const [isLight, setIsLight] = useState(() => document.documentElement.classList.contains('light'));
@@ -165,8 +166,26 @@ export default function HomePage() {
       {/* Content */}
       <div className="flex-1 overflow-y-auto px-8 py-8 scrollbar-hide">
         {loading ? (
-          <div className="flex items-center justify-center h-40">
-            <span className="text-white/15 text-sm font-body">loading...</span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-w-5xl animate-fade-in">
+            {[...Array(6)].map((_, i) => (
+              <div key={i} className="p-5 rounded-2xl border border-white/[0.055] bg-white/[0.025]">
+                {/* Title */}
+                <Skeleton className="h-5 w-2/3 mb-4" />
+                {/* Badges */}
+                <div className="flex gap-1.5 mb-4">
+                  <Skeleton className="h-4 w-14 rounded-full" />
+                  <Skeleton className="h-4 w-16 rounded-full" />
+                </div>
+                {/* Preview lines */}
+                <Skeleton className="h-3 w-full mb-2" />
+                <Skeleton className="h-3 w-4/5 mb-2" />
+                <Skeleton className="h-3 w-3/5" />
+                {/* Footer */}
+                <div className="mt-5 pt-3.5 border-t border-white/[0.04] flex justify-end">
+                  <Skeleton className="h-3 w-12 rounded-full" />
+                </div>
+              </div>
+            ))}
           </div>
         ) : projects.length === 0 ? (
           <div className="flex flex-col items-center justify-center text-center min-h-[60vh]">

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { fetchSharedProject } from '../api';
 import { marked } from 'marked';
+import Skeleton from './Skeleton';
 
 const TYPE_COLORS = {
   essay:           { bg: 'bg-amber-400/10',   text: 'text-amber-400/70',   border: 'border-amber-400/20' },
@@ -45,8 +46,19 @@ export default function SharedProjectView() {
 
       <div className="max-w-2xl mx-auto px-6 py-14">
         {loading ? (
-          <div className="flex items-center justify-center h-40">
-            <span className="text-white/15 text-sm">loading...</span>
+          <div className="animate-fade-in">
+            {/* Badge + title */}
+            <div className="mb-10">
+              <Skeleton className="h-5 w-20 rounded-full mb-4" />
+              <Skeleton className="h-8 w-2/3 mb-2" />
+              <Skeleton className="h-8 w-1/2" />
+            </div>
+            {/* Body lines */}
+            <div className="flex flex-col gap-3">
+              {[...Array(12)].map((_, i) => (
+                <Skeleton key={i} className={`h-4 ${i % 5 === 4 ? 'w-2/3' : i % 3 === 0 ? 'w-5/6' : 'w-full'}`} />
+              ))}
+            </div>
           </div>
         ) : error ? (
           <div className="flex flex-col items-center justify-center text-center min-h-[50vh] gap-4">

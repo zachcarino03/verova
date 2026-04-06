@@ -93,6 +93,33 @@
   }
 }
 
+/* ── Skeleton shimmer ────────────────────────────────────── */
+@keyframes shimmer {
+  0%   { background-position: -600px 0; }
+  100% { background-position:  600px 0; }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255,255,255,0.04) 25%,
+    rgba(255,255,255,0.09) 50%,
+    rgba(255,255,255,0.04) 75%
+  );
+  background-size: 600px 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+html.light .skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(28,23,20,0.06) 25%,
+    rgba(28,23,20,0.12) 50%,
+    rgba(28,23,20,0.06) 75%
+  );
+  background-size: 600px 100%;
+}
+
 /* ── Typing indicator dots ───────────────────────────────── */
 .typing-dot {
   display: inline-block;
