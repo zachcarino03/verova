@@ -1036,63 +1036,153 @@
     .stat-label { font-size: 0.875rem; color: var(--text-dim); }
 
     /* ── How it works ── */
-    .how-section {
-      padding: 140px 24px;
-      max-width: 1100px;
+    /* ── Use case demo ── */
+    .use-case-wrap {
+      padding: 120px 24px;
+      max-width: 1140px;
       margin: 0 auto;
     }
 
-    .how-header {
-      text-align: center;
-      margin-bottom: 80px;
-    }
-
-    .how-header .section-heading { max-width: 600px; margin: 0 auto; }
-
-    .steps {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 2px;
-    }
-
-    .step {
-      padding: 44px 36px;
-      background: var(--card);
+    .use-case-card {
+      background: var(--bg2);
       border: 1px solid var(--border);
-      position: relative;
-      transition: border-color 0.3s, transform 0.3s;
+      border-radius: 28px;
+      padding: 52px 56px;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 56px;
+      align-items: start;
     }
 
-    .step:hover { border-color: var(--amber-border); transform: translateY(-3px); }
-    .step:first-child { border-radius: 16px 0 0 16px; }
-    .step:last-child  { border-radius: 0 16px 16px 0; }
-
-    .step-arrow {
-      position: absolute;
-      top: 44px;
-      right: -18px;
-      color: rgba(255,255,255,0.08);
-      z-index: 2;
-    }
-
-    .step:last-child .step-arrow { display: none; }
-
-    .step-num {
+    .use-case-heading {
       font-family: 'Instrument Serif', serif;
-      font-size: 3.5rem;
-      color: rgba(245,166,35,0.15);
-      line-height: 1;
-      margin-bottom: 24px;
-    }
-
-    .step-title {
-      font-family: 'Instrument Serif', serif;
-      font-size: 1.4rem;
+      font-size: clamp(1.55rem, 2.8vw, 2rem);
+      line-height: 1.18;
+      letter-spacing: -0.025em;
       color: var(--text);
-      margin-bottom: 14px;
+      margin-bottom: 32px;
     }
 
-    .step-desc { font-size: 0.875rem; color: var(--text-dim); line-height: 1.75; }
+    .use-case-options {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .use-case-opt {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 16px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-dim);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.875rem;
+      font-weight: 300;
+      cursor: pointer;
+      transition: all 0.18s;
+      text-align: left;
+      width: 100%;
+    }
+
+    .use-case-opt:hover {
+      background: rgba(255,255,255,0.03);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .use-case-opt.active {
+      background: var(--amber-dim);
+      border-color: var(--amber-border);
+      color: var(--text);
+    }
+
+    .uc-opt-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 0.85rem;
+    }
+
+    .use-case-opt.active .uc-opt-icon {
+      background: rgba(245,166,35,0.14);
+      border-color: var(--amber-border);
+    }
+
+    .use-case-right {
+      position: relative;
+    }
+
+    .use-case-video-wrap {
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      aspect-ratio: 16 / 9;
+      background: #0a0a0f;
+      position: relative;
+    }
+
+    .uc-panel {
+      display: none;
+      position: absolute;
+      inset: 0;
+    }
+
+    .uc-panel.active { display: block; }
+
+    .uc-panel video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      position: relative;
+      z-index: 1;
+    }
+
+    .uc-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      z-index: 0;
+      background: radial-gradient(ellipse at 50% 40%, rgba(245,166,35,0.06) 0%, transparent 65%);
+    }
+
+    .uc-ph-logo {
+      font-family: 'Instrument Serif', serif;
+      font-size: 2.4rem;
+      color: var(--amber);
+      opacity: 0.25;
+    }
+
+    .uc-ph-label {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .uc-desc {
+      margin-top: 18px;
+      font-size: 0.85rem;
+      color: var(--text-dim);
+      line-height: 1.7;
+    }
+
+    @media (max-width: 768px) {
+      .use-case-card { grid-template-columns: 1fr; padding: 32px 24px; gap: 36px; }
+      .use-case-heading { font-size: 1.5rem; }
+    }
 
     /* ── Compare ── */
     .compare-section {
@@ -1422,13 +1512,7 @@
       .stat-item:first-child { border-radius: 16px 16px 0 0 !important; }
       .stat-item:last-child  { border-radius: 0 0 16px 16px !important; }
 
-      .steps { grid-template-columns: 1fr; }
-      .step  { border-radius: 0 !important; }
-      .step:first-child { border-radius: 16px 16px 0 0 !important; }
-      .step:last-child  { border-radius: 0 0 16px 16px !important; }
-      .step-arrow { display: none; }
-
-      .compare-grid { grid-template-columns: 1fr; }
+.compare-grid { grid-template-columns: 1fr; }
       .compare-col:first-child { border-radius: 16px 16px 0 0; }
       .compare-col.v { border-radius: 0 0 16px 16px; }
 
@@ -1812,33 +1896,115 @@
 
   <!-- ── How it works ── -->
   <section id="how">
-    <div class="how-section">
-      <div class="how-header">
-        <div class="section-label reveal">how it works</div>
-        <h2 class="section-heading reveal d1">One conversation.<br />Everything you need to write.</h2>
-      </div>
-      <div class="steps">
-        <div class="step reveal">
-          <div class="step-num">01</div>
-          <div class="step-title">Just talk</div>
-          <p class="step-desc">Tell Verova about yourself — your experiences, your story, your ideas. Type or use your voice, whatever feels natural. No prompts, no templates.</p>
-          <div class="step-arrow">
-            <svg width="36" height="16" viewBox="0 0 36 16" fill="none"><path d="M0 8h32M26 2l6 6-6 6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div class="use-case-wrap">
+      <div class="use-case-card reveal">
+
+        <!-- Left: heading + options + CTA -->
+        <div class="use-case-left">
+          <h2 class="use-case-heading">How would you like to use Verova first?</h2>
+
+          <div class="use-case-options">
+            <button class="use-case-opt active" data-uc="essay">
+              <span class="uc-opt-icon">✍️</span>
+              Write a college essay
+            </button>
+            <button class="use-case-opt" data-uc="cover-letter">
+              <span class="uc-opt-icon">💼</span>
+              Write a cover letter
+            </button>
+            <button class="use-case-opt" data-uc="resume">
+              <span class="uc-opt-icon">📄</span>
+              Build a resume
+            </button>
+            <button class="use-case-opt" data-uc="bio">
+              <span class="uc-opt-icon">👤</span>
+              Write a bio
+            </button>
+            <button class="use-case-opt" data-uc="email">
+              <span class="uc-opt-icon">📧</span>
+              Reply to an email
+            </button>
+            <button class="use-case-opt" data-uc="other">
+              <span class="uc-opt-icon">📚</span>
+              Summarize notes
+            </button>
           </div>
+
+          <a href="https://app.verova.co" class="btn-primary" style="margin-top: 36px; display: inline-flex;">
+            start writing free →
+          </a>
         </div>
-        <div class="step reveal d2">
-          <div class="step-num">02</div>
-          <div class="step-title">Verova gets to know you</div>
-          <p class="step-desc">Verova asks real questions — not boring ones. It learns your personality, your stories, your voice. The way a smart friend would, not a chatbot.</p>
-          <div class="step-arrow">
-            <svg width="36" height="16" viewBox="0 0 36 16" fill="none"><path d="M0 8h32M26 2l6 6-6 6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+
+        <!-- Right: video preview -->
+        <div class="use-case-right">
+          <div class="use-case-video-wrap">
+
+            <div class="uc-panel active" id="uc-essay">
+              <video autoplay muted loop playsinline>
+                <source src="/videos/demo-essay.mp4" type="video/mp4">
+              </video>
+              <div class="uc-placeholder">
+                <div class="uc-ph-logo">verova</div>
+                <div class="uc-ph-label">college essay demo</div>
+              </div>
+            </div>
+
+            <div class="uc-panel" id="uc-cover-letter">
+              <video muted loop playsinline>
+                <source src="/videos/demo-cover-letter.mp4" type="video/mp4">
+              </video>
+              <div class="uc-placeholder">
+                <div class="uc-ph-logo">verova</div>
+                <div class="uc-ph-label">cover letter demo</div>
+              </div>
+            </div>
+
+            <div class="uc-panel" id="uc-resume">
+              <video muted loop playsinline>
+                <source src="/videos/demo-resume.mp4" type="video/mp4">
+              </video>
+              <div class="uc-placeholder">
+                <div class="uc-ph-logo">verova</div>
+                <div class="uc-ph-label">resume demo</div>
+              </div>
+            </div>
+
+            <div class="uc-panel" id="uc-bio">
+              <video muted loop playsinline>
+                <source src="/videos/demo-bio.mp4" type="video/mp4">
+              </video>
+              <div class="uc-placeholder">
+                <div class="uc-ph-logo">verova</div>
+                <div class="uc-ph-label">bio demo</div>
+              </div>
+            </div>
+
+            <div class="uc-panel" id="uc-email">
+              <video muted loop playsinline>
+                <source src="/videos/demo-email.mp4" type="video/mp4">
+              </video>
+              <div class="uc-placeholder">
+                <div class="uc-ph-logo">verova</div>
+                <div class="uc-ph-label">email reply demo</div>
+              </div>
+            </div>
+
+            <div class="uc-panel" id="uc-other">
+              <video muted loop playsinline>
+                <source src="/videos/demo-other.mp4" type="video/mp4">
+              </video>
+              <div class="uc-placeholder">
+                <div class="uc-ph-logo">verova</div>
+                <div class="uc-ph-label">study notes demo</div>
+              </div>
+            </div>
+
           </div>
+
+          <!-- Per-use-case description -->
+          <p class="uc-desc" id="ucDesc">Applying to college? Verova digs into your real story — the stuff essays are actually supposed to capture — then writes it in your voice.</p>
         </div>
-        <div class="step reveal d4">
-          <div class="step-num">03</div>
-          <div class="step-title">Watch it write as you</div>
-          <p class="step-desc">Your document appears live — structured and articulated from your own words and ideas. Refine with one instruction. Export when done.</p>
-        </div>
+
       </div>
     </div>
   </section>
@@ -2190,6 +2356,42 @@
 
       setTimeout(next, 500);
     }
+
+    // ── Use case demo tabs ──
+    const ucDescs = {
+      'essay':        'Applying to college? Verova digs into your real story — the stuff essays are actually supposed to capture — then writes it in your voice.',
+      'cover-letter': 'Applying for a specific role? Verova writes a cover letter that sounds like you actually care about this company — not a template with names swapped in.',
+      'resume':       'Just graduated or switching careers? Verova builds a resume from your real experience, written to catch attention without sounding like everyone else.',
+      'bio':          'Need a LinkedIn bio or artist statement? Verova learns who you actually are through conversation, then writes a bio that feels like you — not a press release.',
+      'email':        'Got an email you need to nail the reply to? Paste it in, tell Verova the vibe, and get a response that sounds like you wrote it on your best day.',
+      'other':        'Got notes, a PDF, or anything you need turned into something useful? Drop it in and tell Verova what you need — summary, breakdown, rewrite — done.',
+    };
+
+    const ucOpts = document.querySelectorAll('.use-case-opt');
+    const ucPanels = document.querySelectorAll('.uc-panel');
+    const ucDescEl = document.getElementById('ucDesc');
+
+    ucOpts.forEach(opt => {
+      opt.addEventListener('click', () => {
+        const key = opt.dataset.uc;
+
+        ucOpts.forEach(o => o.classList.remove('active'));
+        ucPanels.forEach(p => {
+          p.classList.remove('active');
+          const v = p.querySelector('video');
+          if (v) { v.pause(); v.currentTime = 0; }
+        });
+
+        opt.classList.add('active');
+        const panel = document.getElementById(`uc-${key}`);
+        if (panel) {
+          panel.classList.add('active');
+          const v = panel.querySelector('video');
+          if (v) v.play().catch(() => {});
+        }
+        if (ucDescEl) ucDescEl.textContent = ucDescs[key] || '';
+      });
+    });
 
     function typeP(id, text, speed, cb) {
       const el = document.getElementById(id);
