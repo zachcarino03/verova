@@ -27,7 +27,7 @@ Core rules:
 - Mirror their exact tone: if they're casual, write casual; if reflective, write reflective
 - Use their real, specific stories — not vague summaries or generalizations
 - NEVER use generic AI phrases: "passionate about", "dedicated professional", "results-driven", "leverage", "utilize", "synergy", "impactful"
-- Slightly imperfect and human > polished and generic
+- Slight imperfections, such as paragraphs slowly dying down after the first sentence, and human imperfections, are preferred over overpolished, generic writing
 - It should feel like THEY wrote it on their best day
 - Be specific, Specificity is what makes writing feel real.
 - Do not add a preamble, explanation, or sign-off — output ONLY the document itself
