@@ -17,6 +17,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [transcript, setTranscript] = useState('');
+  const [micError, setMicError] = useState(null); // 'denied' | 'unavailable' | null
 
   const onSpeakStartRef = useRef(onSpeakStart);
   const onSpeakEndRef = useRef(onSpeakEnd);
@@ -72,6 +73,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
     onSilenceRef.current = onSilence;
     onCommitRef.current = onCommit;
     onSpeechRef.current = onSpeech;
+    setMicError(null);
 
     try {
       const micStream = await navigator.mediaDevices.getUserMedia({
@@ -163,6 +165,11 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
 
     } catch (err) {
       console.error('[mic error]', err);
+      if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+        setMicError('denied');
+      } else {
+        setMicError('unavailable');
+      }
     }
   }, [sttSupported, isListening, stopListening]);
 
@@ -419,6 +426,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
     isListening,
     isSpeaking,
     transcript,
+    micError,
     startListening,
     stopListening,
     speak,

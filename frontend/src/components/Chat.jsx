@@ -102,7 +102,7 @@ export default function Chat({
     }
   };
 
-  const { isListening, transcript, startListening, stopListening, pauseSTT, resumeSTT, supported } = useVoice();
+  const { isListening, transcript, micError, startListening, stopListening, pauseSTT, resumeSTT, supported } = useVoice();
   const startListeningRef = useRef(startListening);
   useEffect(() => { startListeningRef.current = startListening; }, [startListening]);
 
@@ -563,9 +563,13 @@ export default function Chat({
             {/* Status / live transcript */}
             <p className={[
               'flex-1 text-sm font-body leading-relaxed select-none',
-              transcript && !isSpeaking ? 'text-amber-400/90' : 'text-white/25',
+              micError ? 'text-red-400/70' : transcript && !isSpeaking ? 'text-amber-400/90' : 'text-white/25',
             ].join(' ')}>
-              {isSpeaking ? 'verova is talking...' : isTyping ? 'thinking...' : transcript || 'listening...'}
+              {micError === 'denied'
+                ? 'mic blocked — check browser & system permissions'
+                : micError === 'unavailable'
+                ? 'microphone unavailable'
+                : isSpeaking ? 'verova is talking...' : isTyping ? 'thinking...' : transcript || 'listening...'}
             </p>
 
             {/* Stop button — white square-in-circle like ChatGPT */}
@@ -649,24 +653,36 @@ export default function Chat({
 
             {/* Voice conversation button — prominent row below input */}
             {supported.stt && (
-              <button
-                id="tour-mic"
-                onClick={onEnterVoiceMode}
-                disabled={disabled}
-                className={[
-                  'mt-2 w-full flex items-center justify-center gap-2 py-2 rounded-xl',
-                  'border transition-all duration-200 font-body text-xs',
-                  disabled
-                    ? 'border-white/[0.04] text-white/15 cursor-not-allowed'
-                    : 'border-white/[0.06] text-white/30 hover:border-amber-400/30 hover:text-amber-400/70 hover:bg-amber-400/[0.04]',
-                ].join(' ')}
-              >
-                <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
-                  <path d="M2 2h7a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5l-2 2V3a1 1 0 0 1 1-1z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/>
-                  <path d="M11 5h1a1 1 0 0 1 1 1v3.5L11.5 11H8.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
-                voice conversation
-              </button>
+              <>
+                <button
+                  id="tour-mic"
+                  onClick={onEnterVoiceMode}
+                  disabled={disabled}
+                  className={[
+                    'mt-2 w-full flex items-center justify-center gap-2 py-2 rounded-xl',
+                    'border transition-all duration-200 font-body text-xs',
+                    disabled
+                      ? 'border-white/[0.04] text-white/15 cursor-not-allowed'
+                      : 'border-white/[0.06] text-white/30 hover:border-amber-400/30 hover:text-amber-400/70 hover:bg-amber-400/[0.04]',
+                  ].join(' ')}
+                >
+                  <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
+                    <path d="M2 2h7a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5l-2 2V3a1 1 0 0 1 1-1z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/>
+                    <path d="M11 5h1a1 1 0 0 1 1 1v3.5L11.5 11H8.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                  voice conversation
+                </button>
+                {micError === 'denied' && (
+                  <p className="text-center text-red-400/60 text-[10px] mt-1.5 font-body">
+                    microphone access blocked — check your browser and system settings
+                  </p>
+                )}
+                {micError === 'unavailable' && (
+                  <p className="text-center text-red-400/60 text-[10px] mt-1.5 font-body">
+                    microphone unavailable
+                  </p>
+                )}
+              </>
             )}
 
             <p className="text-center text-white/15 text-[10px] mt-2 font-body">
