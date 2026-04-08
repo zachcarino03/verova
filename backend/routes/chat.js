@@ -109,10 +109,11 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
 
     const currentDocument = project?.document_content || null;
     const currentDocType = project?.document_type || 'essay';
+    const userPlan = req.user?.plan || 'free';
     const hasProfile = Object.keys(profile).length > 0;
     let systemPrompt = INTERVIEWER_SYSTEM_PROMPT;
     if (hasProfile && pid) {
-      systemPrompt = buildProjectSystemPrompt(profile, pid, currentDocument, currentDocType);
+      systemPrompt = buildProjectSystemPrompt(profile, pid, currentDocument, currentDocType, userPlan);
     } else if (currentDocument) {
       systemPrompt = INTERVIEWER_SYSTEM_PROMPT + buildDocumentContext(currentDocument, currentDocType);
     }
@@ -203,12 +204,13 @@ router.post('/init', chatLimiter, chatDailyLimiter, validate(projectOnlySchema),
 
     const currentDocument = project?.document_content || null;
     const currentDocType = project?.document_type || 'essay';
+    const userPlan = req.user?.plan || 'free';
     const hasProfile = Object.keys(profile).length > 0;
     let systemPrompt = INTERVIEWER_SYSTEM_PROMPT;
     let userPrompt = '(open the conversation casually — say hey, ask them something light about themselves like "tell me a lil bit about yourself" or "what have you been up to" — just one thing, keep it chill, get a feel for who they are before the writing starts)';
 
     if (hasProfile && pid) {
-      systemPrompt = buildProjectSystemPrompt(profile, pid, currentDocument, currentDocType);
+      systemPrompt = buildProjectSystemPrompt(profile, pid, currentDocument, currentDocType, userPlan);
       userPrompt = currentDocument
         ? '(you already know this person and there is already a document in the editor — acknowledge it naturally and ask how they want to approach it)'
         : '(start the project conversation — you already know this person)';
@@ -272,7 +274,7 @@ ${preview}
 You can see and reference this document. When the user asks to improve it or talks about it, you know exactly what's in it. Don't pretend you haven't seen it. Don't say "do you have a draft?" — you already have it above.`;
 }
 
-function buildProjectSystemPrompt(profile, projectId, currentDocument = null, documentType = 'essay') {
+function buildProjectSystemPrompt(profile, projectId, currentDocument = null, documentType = 'essay', userPlan = 'free') {
   const profileStr = JSON.stringify(profile, null, 2);
   return `You are Verova — a warm, sharp, and slightly casual AI writing partner. You talk like a smart friend.
 
@@ -311,6 +313,8 @@ Self-knowledge — things you know about yourself:
 - Email response projects: user pastes the original email in a field on the right. Ask only about what's UNIQUE to this email (desired tone, key point to make) — never about who the user is, their background, or anything already in your profile of them.
 - Free plan: 1 project. Pro ($10/month): unlimited projects + Verova remembers you across everything.
 - Built by Zach Carino.
+
+This user's plan: ${userPlan === 'pro' ? 'Pro — they have unlimited projects and Verova remembers them across everything. Never suggest upgrading or mention plan limits to them.' : 'Free — limited to 1 project. If they ask about multiple projects or cross-project memory, let them know upgrading to Pro ($10/month) unlocks that at verova.co.'}
 
 Document rules — CRITICAL:
 - NEVER write the full document directly in a chat message. Chat is for conversation only.
