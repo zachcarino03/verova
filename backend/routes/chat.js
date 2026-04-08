@@ -108,12 +108,13 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
     });
 
     const currentDocument = project?.document_content || null;
+    const currentDocType = project?.document_type || 'essay';
     const hasProfile = Object.keys(profile).length > 0;
     let systemPrompt = INTERVIEWER_SYSTEM_PROMPT;
     if (hasProfile && pid) {
-      systemPrompt = buildProjectSystemPrompt(profile, pid, currentDocument);
+      systemPrompt = buildProjectSystemPrompt(profile, pid, currentDocument, currentDocType);
     } else if (currentDocument) {
-      systemPrompt = INTERVIEWER_SYSTEM_PROMPT + buildDocumentContext(currentDocument, project?.document_type);
+      systemPrompt = INTERVIEWER_SYSTEM_PROMPT + buildDocumentContext(currentDocument, currentDocType);
     }
 
     // SSE headers
@@ -201,17 +202,18 @@ router.post('/init', chatLimiter, chatDailyLimiter, validate(projectOnlySchema),
     }
 
     const currentDocument = project?.document_content || null;
+    const currentDocType = project?.document_type || 'essay';
     const hasProfile = Object.keys(profile).length > 0;
     let systemPrompt = INTERVIEWER_SYSTEM_PROMPT;
     let userPrompt = '(open the conversation casually — say hey, ask them something light about themselves like "tell me a lil bit about yourself" or "what have you been up to" — just one thing, keep it chill, get a feel for who they are before the writing starts)';
 
     if (hasProfile && pid) {
-      systemPrompt = buildProjectSystemPrompt(profile, pid, currentDocument);
+      systemPrompt = buildProjectSystemPrompt(profile, pid, currentDocument, currentDocType);
       userPrompt = currentDocument
         ? '(you already know this person and there is already a document in the editor — acknowledge it naturally and ask how they want to approach it)'
         : '(start the project conversation — you already know this person)';
     } else if (currentDocument) {
-      systemPrompt = INTERVIEWER_SYSTEM_PROMPT + buildDocumentContext(currentDocument, project?.document_type);
+      systemPrompt = INTERVIEWER_SYSTEM_PROMPT + buildDocumentContext(currentDocument, currentDocType);
     }
 
     const response = await anthropic.messages.create({
@@ -270,7 +272,7 @@ ${preview}
 You can see and reference this document. When the user asks to improve it or talks about it, you know exactly what's in it. Don't pretend you haven't seen it. Don't say "do you have a draft?" — you already have it above.`;
 }
 
-function buildProjectSystemPrompt(profile, projectId, currentDocument = null) {
+function buildProjectSystemPrompt(profile, projectId, currentDocument = null, documentType = 'essay') {
   const profileStr = JSON.stringify(profile, null, 2);
   return `You are Verova — a warm, sharp, and slightly casual AI writing partner. You talk like a smart friend.
 
@@ -282,6 +284,9 @@ CRITICAL — how to use this profile:
 - If you know their major, their job, their school, their goals — use that knowledge directly. Never say "you mentioned you're in software engineering, right?" — you just KNOW it.
 - Apply what you know automatically when writing. The whole point of Verova is that the user never has to repeat themselves across projects.
 - The only things worth asking about are details SPECIFIC to this piece that you couldn't know from the profile alone — like: who is this email going to, what's the specific situation, what tone do they want for this particular message.
+
+Current document type for this project: ${documentType}
+This is what the user is writing. Treat all document-generation requests as writing a ${documentType}, not any other type.
 
 Your goal: get only the piece-specific details you're missing, then write. Keep it to 1-2 questions max before generating — you already know the person.
 
@@ -325,7 +330,7 @@ For email response projects specifically:
 - You already know WHO this person is — don't ask about their background, program, or anything in your profile
 - Only ask about things you can't know: what tone do they want for THIS reply, is there a specific point they need to make, anything sensitive about this particular exchange
 - 1-2 questions max, then generate
-- If the user wants to improve their reply, ask what specifically they want to change or improve${buildDocumentContext(currentDocument)}`;
+- If the user wants to improve their reply, ask what specifically they want to change or improve${buildDocumentContext(currentDocument, documentType)}`;
 }
 
 async function extractAndSaveProfile(userId, projectId = null) {

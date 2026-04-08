@@ -21,6 +21,24 @@ export default function Message({ role, content, animate = true }) {
     return () => cancelAnimationFrame(frame);
   }, [animate]);
 
+  // System event — rendered as a centered pill, not a bubble
+  if (role === 'system') {
+    return (
+      <div
+        ref={ref}
+        className={[
+          'flex justify-center px-5 py-2',
+          'transition-all duration-300 ease-out',
+          animate ? 'opacity-0 translate-y-2' : '',
+        ].join(' ')}
+      >
+        <span className="px-3 py-1 rounded-full text-[11px] font-body text-white/25 bg-white/[0.04] border border-white/[0.06]">
+          {content}
+        </span>
+      </div>
+    );
+  }
+
   const isUser = role === 'user';
 
   // Capitalize the first letter of each sentence in assistant messages

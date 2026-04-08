@@ -195,6 +195,20 @@ export default function ProjectView() {
 
   // Called by DocumentPanel's "improve" button — injects a targeted improvement prompt
   // into the chat based on Verova's Take weaknesses, then switches to chat tab
+  const handleDocumentTypeChange = useCallback((type) => {
+    if (type === documentType) return;
+    setDocumentType(type);
+    updateProjectFields(projectId, { document_type: type }).catch(err =>
+      console.error('[doc type save error]', err)
+    );
+    // Inject a visual-only event into the chat thread so the AI sees the switch in history
+    setMessages(prev => [...prev, {
+      id: `type-change-${Date.now()}`,
+      role: 'system',
+      content: `switched to ${type}`,
+    }]);
+  }, [documentType, projectId]);
+
   const handleImproveRequest = useCallback((document, critique, docType) => {
     if (!triggerChatMessageRef.current) return;
     const weaknesses = critique?.weaknesses?.length
@@ -440,7 +454,7 @@ export default function ProjectView() {
         <div className="flex-1 flex flex-col min-w-0">
           <DocumentPanel
             documentType={documentType}
-            onDocumentTypeChange={setDocumentType}
+            onDocumentTypeChange={handleDocumentTypeChange}
             triggerGenerate={triggerGenerate}
             onStreamingChange={setIsStreaming}
             onGenerateHandled={handleGenerateHandled}
