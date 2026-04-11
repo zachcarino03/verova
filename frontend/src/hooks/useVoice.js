@@ -81,14 +81,6 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
       });
       micStreamRef.current = micStream;
 
-      // Detect MIME type before connecting so the MediaRecorder is consistent
-      // with what we tell Deepgram. MediaRecorder produces a WebM container —
-      // do NOT pass encoding/sample_rate params or Deepgram will expect raw
-      // Opus frames instead of the containerised WebM and return no transcripts.
-      const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
-        ? 'audio/webm;codecs=opus'
-        : 'audio/webm';
-
       const params = new URLSearchParams({
         model: 'nova-2',
         language: 'en-US',
@@ -104,7 +96,12 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
         setIsListening(true);
         setTranscript('');
 
-        const mr = new MediaRecorder(micStream, { mimeType });
+        // No mimeType constraint — browser uses its native format:
+        // Chrome → audio/webm;codecs=opus, Safari → audio/mp4;codecs=aac.
+        // Both are auto-detected by Deepgram. Forcing a mimeType throws
+        // NotSupportedError on Safari (no WebM support) inside this event
+        // handler where the outer try/catch can't intercept it.
+        const mr = new MediaRecorder(micStream);
         mediaRecorderRef.current = mr;
 
         mr.ondataavailable = (e) => {
