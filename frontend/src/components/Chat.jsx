@@ -110,6 +110,7 @@ export default function Chat({
   useEffect(() => { voiceModeRef.current = voiceMode; }, [voiceMode]);
 
   // Push-to-talk: hold Space (when textarea is not focused) to dictate, release to send
+  const [pttActive, setPttActive] = useState(false);
   const pttActiveRef = useRef(false);
   const isListeningRef = useRef(isListening);
   useEffect(() => { isListeningRef.current = isListening; }, [isListening]);
@@ -123,6 +124,7 @@ export default function Chat({
       if (pttActiveRef.current || isListeningRef.current) return;
       e.preventDefault();
       pttActiveRef.current = true;
+      setPttActive(true);
       committedTextRef.current = '';
       setInput('');
       if (hasDocument) {
@@ -142,6 +144,7 @@ export default function Chat({
     const onKeyUp = (e) => {
       if (e.code !== 'Space' || !pttActiveRef.current) return;
       pttActiveRef.current = false;
+      setPttActive(false);
       stopListening();
       setTimeout(() => {
         const text = committedTextRef.current.trim() || inputRef.current?.value?.trim();
@@ -638,7 +641,9 @@ export default function Chat({
                 'bg-[#0e0e18] border transition-all duration-200',
                 disabled
                   ? 'border-white/[0.03] opacity-60'
-                  : 'border-white/[0.07] focus-within:border-amber-400/35 focus-within:shadow-[0_0_0_3px_rgba(245,166,35,0.05)]',
+                  : pttActive
+                    ? 'border-amber-400/60 shadow-[0_0_0_3px_rgba(245,166,35,0.10)]'
+                    : 'border-white/[0.07] focus-within:border-amber-400/35 focus-within:shadow-[0_0_0_3px_rgba(245,166,35,0.05)]',
               ].join(' ')}
             >
               <textarea
@@ -679,6 +684,19 @@ export default function Chat({
                   </svg>
                 </button>
               </Tooltip>
+
+              {/* PTT waveform — shown while space is held */}
+              {pttActive && (
+                <span className="shrink-0 flex gap-[3px] items-end h-4">
+                  {[{ delay: '0ms' }, { delay: '120ms' }, { delay: '60ms' }, { delay: '200ms' }].map(({ delay }, i) => (
+                    <span
+                      key={i}
+                      className="w-[3px] rounded-full bg-amber-400 animate-soundbar"
+                      style={{ animationDelay: delay, height: `${[60, 100, 80, 90][i]}%` }}
+                    />
+                  ))}
+                </span>
+              )}
 
               {/* Send button */}
               <button
