@@ -477,7 +477,8 @@ html.light body::before { opacity: 0.018; }
 /* Selection in light mode */
 html.light ::selection { color: #1c1714; }
 
-/* Opacity-modified #f0ece4 text (streaming doc, diff view) */
+/* Opacity-modified #f0ece4 text (streaming doc, diff view, version history preview) */
+html.light .text-\[\#f0ece4\]\/80 { color: rgba(28, 23, 20, 0.86) !important; }
 html.light .text-\[\#f0ece4\]\/85 { color: rgba(28, 23, 20, 0.88) !important; }
 html.light .text-\[\#f0ece4\]\/90 { color: rgba(28, 23, 20, 0.90) !important; }
 
