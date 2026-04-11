@@ -81,12 +81,21 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
       });
       micStreamRef.current = micStream;
 
+      // Detect MIME type before connecting so we can pass encoding hints to Deepgram.
+      // Chrome always uses WebM/Opus at 48 kHz — without explicit encoding Deepgram
+      // sometimes fails to auto-detect the container and returns no transcripts.
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+        ? 'audio/webm;codecs=opus'
+        : 'audio/webm';
+
       const params = new URLSearchParams({
         model: 'nova-2',
         language: 'en-US',
         interim_results: 'true',
         smart_format: 'true',
         endpointing: String(silenceMs),
+        encoding: 'opus',
+        sample_rate: '48000',
       });
 
       const ws = new WebSocket(`${WS_URL}/api/stt?${params}`);
@@ -95,10 +104,6 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
       ws.onopen = () => {
         setIsListening(true);
         setTranscript('');
-
-        const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
-          ? 'audio/webm;codecs=opus'
-          : 'audio/webm';
 
         const mr = new MediaRecorder(micStream, { mimeType });
         mediaRecorderRef.current = mr;
@@ -161,7 +166,17 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
       };
 
       ws.onerror = (e) => { console.error('[useVoice] STT WS error', e); stopListening(); };
-      ws.onclose = (e) => { if (e.code !== 1000) console.warn('[useVoice] STT WS closed', e.code, e.reason); setIsListening(false); setTranscript(''); };
+      ws.onclose = (e) => {
+        if (e.code !== 1000) console.warn('[useVoice] STT WS closed', e.code, e.reason);
+        // Stop the MediaRecorder so the old instance doesn't linger when auto-restart
+        // creates a new one — Chrome is strict about concurrent recorders on the same stream.
+        if (mediaRecorderRef.current) {
+          try { mediaRecorderRef.current.stop(); } catch { /* ignore */ }
+          mediaRecorderRef.current = null;
+        }
+        setIsListening(false);
+        setTranscript('');
+      };
 
     } catch (err) {
       console.error('[mic error]', err);
