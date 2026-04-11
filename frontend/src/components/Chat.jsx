@@ -228,6 +228,10 @@ export default function Chat({
     onRegisterAutoListen?.(() => {
       startListeningRef.current({
         silenceMs: 800, // 800ms natural pause before committing utterance
+        onSpeech: () => {
+          // User started speaking — stop Verova immediately
+          stopSpeaking?.();
+        },
         onSilence: (text) => {
           if (text?.trim()) sendRef.current?.(text.trim());
           // mic intentionally left open — verova is about to respond
@@ -266,6 +270,8 @@ export default function Chat({
     hasInteractedRef.current = true;
     committedTextRef.current = '';
     setInput('');
+    // Interrupt any ongoing TTS so the old response stops before the new one starts
+    if (voiceMode) stopSpeaking?.();
     const pendingAttachment = attachment;
     setAttachment(null);
     onMessagesChange(prev => [...prev, { id: Date.now(), role: 'user', content: text }]);
