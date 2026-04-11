@@ -81,9 +81,10 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
       });
       micStreamRef.current = micStream;
 
-      // Detect MIME type before connecting so we can pass encoding hints to Deepgram.
-      // Chrome always uses WebM/Opus at 48 kHz — without explicit encoding Deepgram
-      // sometimes fails to auto-detect the container and returns no transcripts.
+      // Detect MIME type before connecting so the MediaRecorder is consistent
+      // with what we tell Deepgram. MediaRecorder produces a WebM container —
+      // do NOT pass encoding/sample_rate params or Deepgram will expect raw
+      // Opus frames instead of the containerised WebM and return no transcripts.
       const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
         ? 'audio/webm;codecs=opus'
         : 'audio/webm';
@@ -94,8 +95,6 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
         interim_results: 'true',
         smart_format: 'true',
         endpointing: String(silenceMs),
-        encoding: 'opus',
-        sample_rate: '48000',
       });
 
       const ws = new WebSocket(`${WS_URL}/api/stt?${params}`);
