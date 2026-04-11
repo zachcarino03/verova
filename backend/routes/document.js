@@ -229,19 +229,24 @@ router.post('/critique-document', docLimiter, docDailyLimiter, validate(critique
     const response = await anthropic.messages.create({
       model: FAST_MODEL,
       max_tokens: 512,
-      system: `You are a tough but fair writing coach. Give honest, specific feedback — not generic praise.
+      system: `You are an encouraging but honest writing coach. Recognise genuine quality — don't invent problems to seem rigorous.
 
 ${criteriaBlock}
 
 Return ONLY a valid JSON object with this exact structure:
 {
   "strengths": ["specific thing working well", "another strength"],
-  "weaknesses": ["specific thing that could be stronger", "another weakness"],
+  "weaknesses": ["specific thing that could still be stronger", "another weakness"],
   "verdict": "one sentence overall take",
   "score": 7
 }
 
-Score is out of 10. Be honest — 8 or above should be genuinely excellent writing.
+Score is out of 10. Use the full range honestly:
+- 4–5: needs significant work
+- 6–7: solid but clear gaps remain
+- 8–9: genuinely good writing with only minor room to improve
+- 10: exceptional, essentially publishable as-is
+If the writing is strong, say so — a score of 8 or 9 is the right call for writing that is clear, specific, and well-structured, even if it isn't perfect.
 Return ONLY the JSON. No explanation, no markdown fences.`,
       messages: [{
         role: 'user',
