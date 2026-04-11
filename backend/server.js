@@ -212,27 +212,12 @@ wss.on('connection', (clientWs, req) => {
     ['token', dgKey]
   );
 
-  // Buffer chunks that arrive before Deepgram finishes its handshake.
-  // Chrome's WebM format requires the initialization segment (first chunk)
-  // to be present — dropping it makes all subsequent audio unparseable.
-  // Safari's MP4/AAC is more resilient, which is why Safari worked and Chrome didn't.
-  let preConnectBuffer = [];
-
-  dgWs.on('open', () => {
-    logger.info('[stt proxy] Deepgram connected');
-    // Flush any audio that arrived during the handshake
-    for (const chunk of preConnectBuffer) {
-      try { dgWs.send(chunk); } catch {}
-    }
-    preConnectBuffer = [];
-  });
+  dgWs.on('open', () => logger.info('[stt proxy] Deepgram connected'));
 
   // Client → Deepgram (audio chunks)
   clientWs.on('message', (data) => {
     if (dgWs.readyState === WS.OPEN) {
       dgWs.send(data);
-    } else if (dgWs.readyState === WS.CONNECTING) {
-      preConnectBuffer.push(data);
     } else {
       logger.warn('[stt proxy] audio dropped — dgWs state: ' + dgWs.readyState);
     }

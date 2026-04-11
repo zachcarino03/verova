@@ -96,9 +96,9 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
         setIsListening(true);
         setTranscript('');
 
-        // Pick the best supported mimeType explicitly — leaving it unspecified lets
-        // Chrome choose a format that Deepgram sometimes can't auto-detect.
-        // Safari doesn't support WebM at all so we fall back to MP4.
+        // Chrome: audio/webm;codecs=opus (explicit, matches the original working code)
+        // Safari: audio/mp4 (WebM throws NotSupportedError on Safari, so fall back)
+        // Other:  no constraint, let browser choose
         const mimeType =
           MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' :
           MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' :
@@ -115,9 +115,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
           }
         };
 
-        // 250ms timeslice — gives Deepgram more audio context per chunk than 100ms,
-        // which reduces words being dropped or cut off at phrase boundaries.
-        mr.start(250);
+        mr.start(100);
       };
 
       ws.onmessage = (e) => {
@@ -170,17 +168,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
       };
 
       ws.onerror = (e) => { console.error('[useVoice] STT WS error', e); stopListening(); };
-      ws.onclose = (e) => {
-        if (e.code !== 1000) console.warn('[useVoice] STT WS closed', e.code, e.reason);
-        // Stop the MediaRecorder so the old instance doesn't linger when auto-restart
-        // creates a new one — Chrome is strict about concurrent recorders on the same stream.
-        if (mediaRecorderRef.current) {
-          try { mediaRecorderRef.current.stop(); } catch { /* ignore */ }
-          mediaRecorderRef.current = null;
-        }
-        setIsListening(false);
-        setTranscript('');
-      };
+      ws.onclose = (e) => { if (e.code !== 1000) console.warn('[useVoice] STT WS closed', e.code, e.reason); setIsListening(false); setTranscript(''); };
 
     } catch (err) {
       console.error('[mic error]', err);
