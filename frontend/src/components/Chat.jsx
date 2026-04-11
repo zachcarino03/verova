@@ -109,6 +109,54 @@ export default function Chat({
   const voiceModeRef = useRef(voiceMode);
   useEffect(() => { voiceModeRef.current = voiceMode; }, [voiceMode]);
 
+  // Push-to-talk: hold Space (when textarea is not focused) to dictate, release to send
+  const pttActiveRef = useRef(false);
+  const isListeningRef = useRef(isListening);
+  useEffect(() => { isListeningRef.current = isListening; }, [isListening]);
+
+  useEffect(() => {
+    if (!supported.stt || voiceMode) return;
+
+    const onKeyDown = (e) => {
+      if (e.code !== 'Space' || e.repeat) return;
+      if (document.activeElement === inputRef.current) return; // typing — ignore
+      if (pttActiveRef.current || isListeningRef.current) return;
+      e.preventDefault();
+      pttActiveRef.current = true;
+      committedTextRef.current = '';
+      setInput('');
+      if (hasDocument) {
+        startListeningRef.current({
+          silenceMs: 1500,
+          onSilence: (text) => { onVoiceDocInstruction?.(text); },
+        });
+      } else {
+        startListeningRef.current({
+          onCommit: (text) => {
+            committedTextRef.current = [committedTextRef.current, text].filter(Boolean).join(' ');
+          },
+        });
+      }
+    };
+
+    const onKeyUp = (e) => {
+      if (e.code !== 'Space' || !pttActiveRef.current) return;
+      pttActiveRef.current = false;
+      stopListening();
+      setTimeout(() => {
+        const text = committedTextRef.current.trim() || inputRef.current?.value?.trim();
+        if (text) sendRef.current?.(text);
+      }, 100);
+    };
+
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('keyup', onKeyUp);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('keyup', onKeyUp);
+    };
+  }, [supported.stt, voiceMode, hasDocument, stopListening, onVoiceDocInstruction]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Expose STT pause/resume to ProjectView so it can gate the mic while Verova speaks
   useEffect(() => {
     onRegisterVoiceControls?.({ pauseSTT, resumeSTT });
@@ -686,7 +734,7 @@ export default function Chat({
             )}
 
             <p className="text-center text-white/15 text-[10px] mt-2 font-body">
-              enter to send · shift+enter for new line
+              enter to send · shift+enter for new line{supported.stt ? ' · hold space to dictate' : ''}
             </p>
           </>
         )}
