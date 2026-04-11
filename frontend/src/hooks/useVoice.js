@@ -96,12 +96,17 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
         setIsListening(true);
         setTranscript('');
 
-        // No mimeType constraint — browser uses its native format:
-        // Chrome → audio/webm;codecs=opus, Safari → audio/mp4;codecs=aac.
-        // Both are auto-detected by Deepgram. Forcing a mimeType throws
-        // NotSupportedError on Safari (no WebM support) inside this event
-        // handler where the outer try/catch can't intercept it.
-        const mr = new MediaRecorder(micStream);
+        // Pick the best supported mimeType explicitly — leaving it unspecified lets
+        // Chrome choose a format that Deepgram sometimes can't auto-detect.
+        // Safari doesn't support WebM at all so we fall back to MP4.
+        const mimeType =
+          MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' :
+          MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' :
+          null;
+
+        const mr = mimeType
+          ? new MediaRecorder(micStream, { mimeType })
+          : new MediaRecorder(micStream);
         mediaRecorderRef.current = mr;
 
         mr.ondataavailable = (e) => {
@@ -110,12 +115,15 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
           }
         };
 
-        mr.start(100);
+        // 250ms timeslice — gives Deepgram more audio context per chunk than 100ms,
+        // which reduces words being dropped or cut off at phrase boundaries.
+        mr.start(250);
       };
 
       ws.onmessage = (e) => {
         try {
           const data = JSON.parse(e.data);
+          if (data.type === 'Error') { console.error('[useVoice] Deepgram error', data); return; }
           if (data.type !== 'Results') return;
 
           const text = data.channel?.alternatives?.[0]?.transcript;
