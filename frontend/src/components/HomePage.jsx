@@ -166,7 +166,7 @@ export default function HomePage() {
       {/* Content */}
       <div className="flex-1 overflow-y-auto px-8 py-8 scrollbar-hide">
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-w-5xl animate-fade-in">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 max-w-7xl animate-fade-in">
             {[...Array(6)].map((_, i) => (
               <div key={i} className="p-5 rounded-2xl border border-white/[0.055] bg-white/[0.025]">
                 {/* Title */}
@@ -205,7 +205,7 @@ export default function HomePage() {
             <div className="w-px h-16 bg-gradient-to-t from-transparent via-amber-400/25 to-amber-400/10 mt-10" />
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-w-5xl">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 max-w-7xl">
             {projects.map(p => (
               <ProjectCard
                 key={p.id}
