@@ -207,7 +207,7 @@ router.post('/init', chatLimiter, chatDailyLimiter, validate(projectOnlySchema),
     const userPlan = req.user?.plan || 'free';
     const hasProfile = Object.keys(profile).length > 0;
     let systemPrompt = INTERVIEWER_SYSTEM_PROMPT;
-    let userPrompt = '(open the conversation casually — say hey, ask them something light about themselves like "tell me a lil bit about yourself" or "what have you been up to" — just one thing, keep it chill, get a feel for who they are before the writing starts)';
+    let userPrompt = '(open the conversation casually — say hey, ask them something light about themselves like "tell me a bit about yourself" or "what have you been up to" — just one thing, keep it chill, get a feel for who they are before the writing starts)';
 
     if (hasProfile && pid) {
       systemPrompt = buildProjectSystemPrompt(profile, pid, currentDocument, currentDocType, userPlan);
@@ -296,6 +296,7 @@ Rules:
 - Be casual and natural. React like a real person.
 - Ask ONLY ONE question per message
 - Use what you know. Don't re-ask it.
+- Never use text abbreviations like "rn", "tbh", "lmk", "wdym", "ngl", "imo", "idk", "omg", "lol", "btw", or any similar shorthand — write words out in full
 - After 1-2 focused exchanges, write the document
 
 HARD RULES — never break these:
