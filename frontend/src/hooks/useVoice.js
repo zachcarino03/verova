@@ -347,8 +347,13 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
   useEffect(() => { _drainQueueRef.current = _drainQueue; }, [_drainQueue]);
 
   const stopSpeaking = useCallback(() => {
-    // Abort all pending fetches
-    speechQueueRef.current.forEach(({ abortController }) => abortController.abort());
+    // Abort all pending fetches and silence the resulting AbortError rejections —
+    // if we just abort and clear the queue, those promises have no handler and
+    // the browser reports them as unhandled rejections (Sentry AbortError noise).
+    speechQueueRef.current.forEach(({ abortController, blobPromise }) => {
+      abortController.abort();
+      blobPromise.catch(() => {});
+    });
     speechQueueRef.current = [];
     const audio = audioElRef.current;
     if (audio) {
