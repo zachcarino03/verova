@@ -212,23 +212,20 @@ wss.on('connection', (clientWs, req) => {
     ['token', dgKey]
   );
 
-  // Buffer audio chunks that arrive before Deepgram is ready.
-  // Chrome's WebM/opus stream begins with a required container header in the
-  // very first chunk — if it gets dropped the entire stream is undecodable.
-  const preConnectBuffer = [];
-
   dgWs.on('open', () => {
     logger.info('[stt proxy] Deepgram connected');
-    for (const chunk of preConnectBuffer) dgWs.send(chunk);
-    preConnectBuffer.length = 0;
+    // Tell the browser Deepgram is ready — the client won't start its
+    // MediaRecorder until it receives this signal, so the WebM header
+    // always arrives after Deepgram is open. No buffering needed.
+    if (clientWs.readyState === WS.OPEN) {
+      clientWs.send(JSON.stringify({ type: 'Ready' }));
+    }
   });
 
   // Client → Deepgram (audio chunks)
   clientWs.on('message', (data) => {
     if (dgWs.readyState === WS.OPEN) {
       dgWs.send(data);
-    } else if (dgWs.readyState === WS.CONNECTING) {
-      preConnectBuffer.push(data);
     } else {
       logger.warn('[stt proxy] audio dropped — dgWs state: ' + dgWs.readyState);
     }

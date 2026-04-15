@@ -115,12 +115,21 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
           }
         };
 
-        mr.start(100);
+        // Don't start yet — wait for the backend to confirm Deepgram is open
+        // (the 'Ready' message). This guarantees the WebM container header
+        // is the very first chunk Deepgram receives, fixing silent Chrome STT.
       };
 
       ws.onmessage = (e) => {
         try {
           const data = JSON.parse(e.data);
+
+          // Backend signals that Deepgram is connected — safe to start audio now.
+          if (data.type === 'Ready') {
+            mediaRecorderRef.current?.start(100);
+            return;
+          }
+
           if (data.type === 'Error') { console.error('[useVoice] Deepgram error', data); return; }
           if (data.type !== 'Results') return;
 
