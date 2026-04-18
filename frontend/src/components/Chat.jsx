@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import Message from './Message';
 import TypingIndicator from './TypingIndicator';
 import Tooltip from './Tooltip';
-import { sendMessageStream, initChat } from '../api';
+import { sendMessageStream, initChat, suggestCompletion } from '../api';
 
 // Module-level guard — survives StrictMode double-mount within a session
 const _initializedProjects = new Set();
@@ -45,6 +45,9 @@ export default function Chat({
   const [isChatStreaming, setIsChatStreaming] = useState(false);
   const [attachment, setAttachment] = useState(null); // { type, name, size, preview?, base64?, content?, mediaType? }
   const [fileError, setFileError] = useState('');
+  const [pendingDocType, setPendingDocType] = useState(null); // approval-gate before auto-generate
+  const [suggestion, setSuggestion] = useState(''); // inline chat completion
+  const suggestionTimerRef = useRef(null);
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -119,7 +122,7 @@ export default function Chat({
     if (!supported.stt || voiceMode) return;
 
     const onKeyDown = (e) => {
-      if (e.code !== 'Space' || e.repeat) return;
+      if (e.code !== 'Backquote' || e.repeat) return;
       if (document.activeElement === inputRef.current) return; // typing — ignore
       if (pttActiveRef.current || isListeningRef.current) return;
       e.preventDefault();
@@ -142,7 +145,7 @@ export default function Chat({
     };
 
     const onKeyUp = (e) => {
-      if (e.code !== 'Space' || !pttActiveRef.current) return;
+      if (e.code !== 'Backquote' || !pttActiveRef.current) return;
       pttActiveRef.current = false;
       setPttActive(false);
       stopListening();
@@ -181,6 +184,21 @@ export default function Chat({
   useEffect(() => {
     if (!isListening) committedTextRef.current = '';
   }, [isListening]);
+
+  // Inline suggestion: debounce input, fetch completion from backend
+  useEffect(() => {
+    clearTimeout(suggestionTimerRef.current);
+    if (!input.trim() || input.trim().length < 8 || voiceMode) {
+      setSuggestion('');
+      return;
+    }
+    suggestionTimerRef.current = setTimeout(async () => {
+      const text = await suggestCompletion(input.trim(), projectId);
+      // Only apply if input hasn't changed while we waited
+      setSuggestion(text);
+    }, 700);
+    return () => clearTimeout(suggestionTimerRef.current);
+  }, [input, voiceMode, projectId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Auto-restart STT in voice mode if the Deepgram connection drops
   // (Deepgram closes the WS after ~12s of no audio — happens when sttPaused during TTS)
@@ -344,7 +362,13 @@ export default function Chat({
             ));
           }
           onAIResponse?.(finalText ?? cleanedMessage);
-          if (shouldStartDocument) onShouldStartDoc?.(documentType || 'essay');
+          if (shouldStartDocument) {
+            if (voiceMode) {
+              onShouldStartDoc?.(documentType || 'essay');
+            } else {
+              setPendingDocType(documentType || 'essay');
+            }
+          }
         },
         onError: (msg) => {
           console.error('[chat stream error]', msg);
@@ -403,6 +427,13 @@ export default function Chat({
   };
 
   const handleKeyDown = (e) => {
+    if (e.key === 'Tab' && suggestion) {
+      e.preventDefault();
+      setInput(prev => prev + suggestion);
+      setSuggestion('');
+      return;
+    }
+    if (e.key !== 'Tab') setSuggestion(''); // clear suggestion on any other key
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       if (isListening) {
@@ -534,6 +565,34 @@ export default function Chat({
           />
         ))}
         {isTyping && <TypingIndicator />}
+
+        {/* Generate approval gate — shown after Verova decides it has enough info */}
+        {pendingDocType && !isTyping && (
+          <div className="px-4 py-3 animate-fade-in">
+            <div className="flex justify-start">
+              <div className="max-w-[85%] px-4 py-3 rounded-2xl bg-[#0e0e18] border border-white/[0.07]">
+                <p className="text-sm font-body text-[#f0ece4] leading-relaxed mb-3">
+                  okay, i think i have what i need — should i write your {pendingDocType} now?
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => { onShouldStartDoc?.(pendingDocType); setPendingDocType(null); }}
+                    className="px-4 py-1.5 rounded-full text-xs font-body bg-amber-400 text-[#0a0a0f] hover:bg-amber-300 transition-all duration-200"
+                  >
+                    yes, go ahead
+                  </button>
+                  <button
+                    onClick={() => setPendingDocType(null)}
+                    className="px-4 py-1.5 rounded-full text-xs font-body bg-white/[0.06] text-white/40 hover:text-white/60 hover:bg-white/[0.09] transition-all duration-200"
+                  >
+                    not yet
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         <div ref={bottomRef} />
       </div>
 
@@ -723,6 +782,16 @@ export default function Chat({
               </button>
             </div>
 
+            {/* Inline suggestion ghost */}
+            {suggestion && !disabled && (
+              <div className="mt-1 flex items-center gap-2 px-1 animate-fade-in">
+                <span className="text-[11px] font-body text-white/20 italic truncate flex-1">{suggestion}</span>
+                <span className="shrink-0 text-[10px] font-body text-white/15 border border-white/[0.08] rounded px-1 py-0.5 leading-none">
+                  Tab ↹
+                </span>
+              </div>
+            )}
+
             {/* Voice conversation button — prominent row below input */}
             {supported.stt && (
               <>
@@ -758,7 +827,7 @@ export default function Chat({
             )}
 
             <p className="text-center text-white/15 text-[10px] mt-2 font-body">
-              enter to send · shift+enter for new line{supported.stt ? ' · hold space to dictate' : ''}
+              enter to send · shift+enter for new line{supported.stt ? ' · hold ` to dictate' : ''}
             </p>
           </>
         )}

@@ -37,6 +37,21 @@ export async function sendMessageStream(message, projectId = null, { onToken, on
   });
 }
 
+export async function suggestCompletion(input, projectId = null) {
+  try {
+    const res = await fetch(`${BASE_URL}/api/chat/suggest`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...await authHeaders() },
+      body: JSON.stringify({ input, projectId }),
+    });
+    if (!res.ok) return '';
+    const { suggestion } = await res.json();
+    return suggestion || '';
+  } catch {
+    return '';
+  }
+}
+
 export async function resetChat(projectId = null) {
   const res = await fetch(`${BASE_URL}/api/chat/reset`, {
     method: 'POST',

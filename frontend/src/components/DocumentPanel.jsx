@@ -85,6 +85,8 @@ export default function DocumentPanel({
   const [versionMenuOpen, setVersionMenuOpen] = useState(null); // version id
   const [renamingVersionId, setRenamingVersionId] = useState(null);
   const [renameLabel, setRenameLabel] = useState('');
+  const [versionToast, setVersionToast] = useState(false);
+  const versionToastTimerRef = useRef(null);
 
   // Formatting toolbar state
   const [fontSize, setFontSize] = useState(15);
@@ -176,6 +178,10 @@ export default function DocumentPanel({
       localStorage.setItem(`versions_${projectId}`, JSON.stringify(next));
       return next;
     });
+    // Show version-saved toast for 3 seconds
+    clearTimeout(versionToastTimerRef.current);
+    setVersionToast(true);
+    versionToastTimerRef.current = setTimeout(() => setVersionToast(false), 3000);
   }, [projectId]);
 
   const bottomRef = useRef(null);
@@ -703,24 +709,40 @@ export default function DocumentPanel({
           {versions.length > 0 && (
             <>
               <div className="w-px h-3.5 bg-white/[0.15] shrink-0 mx-0.5" />
-              <Tooltip text="browse saved versions" position="bottom">
-                <button
-                  id="tour-history"
-                  onClick={() => { setShowHistory(v => !v); setPreviewVersion(null); }}
-                  className={[
-                    'flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-body transition-all duration-200',
-                    showHistory
-                      ? 'bg-white/[0.08] text-white/60'
-                      : 'bg-white/[0.05] text-white/30 hover:text-white/55 hover:bg-white/[0.07]',
-                  ].join(' ')}
-                >
-                  <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
-                    <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.3"/>
-                    <path d="M6 3.5v2.75l1.5 1.25" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
-                  </svg>
-                  history
-                </button>
-              </Tooltip>
+              <div className="relative">
+                <Tooltip text="browse saved versions" position="bottom">
+                  <button
+                    id="tour-history"
+                    onClick={() => { setShowHistory(v => !v); setPreviewVersion(null); }}
+                    className={[
+                      'flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-body transition-all duration-200',
+                      showHistory
+                        ? 'bg-white/[0.08] text-white/60'
+                        : 'bg-white/[0.05] text-white/30 hover:text-white/55 hover:bg-white/[0.07]',
+                    ].join(' ')}
+                  >
+                    <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
+                      <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.3"/>
+                      <path d="M6 3.5v2.75l1.5 1.25" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                    history
+                  </button>
+                </Tooltip>
+
+                {/* Version-saved toast — appears for 3s after any version save */}
+                {versionToast && (
+                  <button
+                    onClick={() => { setVersionToast(false); setShowHistory(true); setPreviewVersion(null); }}
+                    className="absolute bottom-full right-0 mb-2 whitespace-nowrap flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-body bg-[#1a1a2e] border border-amber-400/25 text-amber-400/80 hover:border-amber-400/50 hover:text-amber-400 transition-all duration-200 shadow-lg animate-fade-in"
+                  >
+                    <svg width="9" height="9" viewBox="0 0 12 12" fill="none">
+                      <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.3"/>
+                      <path d="M6 3.5v2.75l1.5 1.25" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                    version saved — view history
+                  </button>
+                )}
+              </div>
             </>
           )}
         </div>

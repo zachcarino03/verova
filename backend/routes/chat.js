@@ -241,6 +241,44 @@ router.post('/init', chatLimiter, chatDailyLimiter, validate(projectOnlySchema),
   }
 });
 
+// POST /api/chat/suggest — lightweight inline completion for chat input
+const suggestSchema = z.object({
+  input:     z.string().min(1).max(500),
+  projectId: projectIdField,
+});
+
+router.post('/suggest', validate(suggestSchema), async (req, res) => {
+  const { input, projectId } = req.body;
+  const pid = projectId ? Number(projectId) : null;
+  const uid = req.userId;
+
+  try {
+    const [profile, project] = await Promise.all([
+      getProfile(uid),
+      pid ? getProjectById(pid, uid) : Promise.resolve(null),
+    ]);
+
+    const profileStr = Object.keys(profile).length > 0 ? `\nUser profile: ${JSON.stringify(profile)}` : '';
+    const docType = project?.document_type || 'essay';
+
+    const response = await anthropic.messages.create({
+      model: MODEL,
+      max_tokens: 40,
+      system: `You are a smart autocomplete assistant for a writing chat app. The user is typing a message to their AI writing partner who helps them write ${docType}s.${profileStr}
+Complete the user's partial message naturally in their voice — just the completion text, no prefix, no quotes. Keep it concise (under 10 words). Only complete if the input clearly trails off; otherwise return nothing.`,
+      messages: [{ role: 'user', content: `Complete this partial chat message (output only the completion, nothing else): "${input}"` }],
+    });
+
+    const suggestion = response.content[0].text.trim();
+    // Don't echo back the input — only return new text
+    const cleaned = suggestion.startsWith(input) ? suggestion.slice(input.length) : suggestion;
+    return res.json({ suggestion: cleaned });
+  } catch (err) {
+    console.error('[suggest error]', err);
+    return res.status(500).json({ suggestion: '' });
+  }
+});
+
 // POST /api/chat/reset
 router.post('/reset', validate(projectOnlySchema), async (req, res) => {
   const { projectId } = req.body;
