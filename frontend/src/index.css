@@ -73,12 +73,6 @@
     display: none;
   }
 
-  .doc-pills-fade {
-    background: linear-gradient(to left, #0f0f1a, transparent);
-  }
-  html.light .doc-pills-fade {
-    background: linear-gradient(to left, #ece8df, transparent);
-  }
 
   .scrollbar-show {
     scrollbar-width: thin;

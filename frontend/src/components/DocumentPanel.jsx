@@ -556,8 +556,8 @@ export default function DocumentPanel({
       {/* Header */}
       <div className="px-6 py-4 border-b border-white/[0.06] shrink-0 flex items-center gap-3 min-w-0">
 
-        {/* Doc type pills — scrollable with fade hint */}
-        <div className="relative flex-1 min-w-0">
+        {/* Doc type pills — scrollable */}
+        <div className="flex-1 min-w-0">
           <div id="tour-doc-types" ref={pillsScrollRef} className="flex gap-1.5 flex-nowrap overflow-x-auto scrollbar-hide">
             {DOC_TYPES.map(type => (
               <Tooltip key={type} text={`write a ${type}`} position="bottom">
@@ -577,8 +577,6 @@ export default function DocumentPanel({
               </Tooltip>
             ))}
           </div>
-          {/* Fade hint — signals more pills are scrollable */}
-          <div className="doc-pills-fade absolute inset-y-0 right-0 w-8 pointer-events-none" />
         </div>
 
         {/* Status + actions — always visible, never clipped */}
