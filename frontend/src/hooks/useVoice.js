@@ -120,7 +120,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
         let chunkCount = 0;
         mr.ondataavailable = (e) => {
           if (e.data.size > 0) {
-            if (chunkCount === 0) console.log('[STT] first audio chunk', e.data.size, 'bytes, paused=', sttPausedRef.current, 'wsState=', ws.readyState);
+            if (chunkCount < 5) console.log('[STT] chunk', chunkCount, e.data.size, 'bytes, paused=', sttPausedRef.current, 'wsState=', ws.readyState);
             chunkCount++;
           }
           if (!sttPausedRef.current && ws.readyState === WebSocket.OPEN && e.data.size > 0) {
@@ -145,10 +145,11 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
           }
 
           if (data.type === 'Error') { console.error('[useVoice] Deepgram error', data); return; }
+          console.log('[STT] Deepgram msg type=', data.type, 'is_final=', data.is_final, 'speech_final=', data.speech_final);
           if (data.type !== 'Results') return;
 
           const text = data.channel?.alternatives?.[0]?.transcript;
-          if (text) console.log('[STT] transcript:', text, 'is_final=', data.is_final);
+          console.log('[STT] transcript:', JSON.stringify(text));
           if (text) {
             onSpeechRef.current?.();
             if (data.is_final) {
