@@ -136,6 +136,15 @@ async function init() {
 // ---------------------------------------------------------------------------
 
 async function upsertUser(clerkUserId, email = null) {
+  // If a row already exists for this email (e.g. user re-signed-up after Clerk
+  // instance switch), adopt the new Clerk ID so existing data is preserved.
+  if (email) {
+    await pool.query(
+      `UPDATE users SET clerk_user_id = $1, last_active_at = NOW()
+       WHERE email = $2 AND clerk_user_id != $1`,
+      [clerkUserId, email]
+    );
+  }
   await pool.query(
     `INSERT INTO users (clerk_user_id, email, last_active_at)
      VALUES ($1, $2, NOW())
