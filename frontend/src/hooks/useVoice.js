@@ -87,28 +87,32 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
         const inputs = devices.filter(d => d.kind === 'audioinput');
         const realMic = inputs.find(d => d.label && !VIRTUAL_RE.test(d.label));
         if (realMic) audioConstraint = { deviceId: { ideal: realMic.deviceId } };
-        console.log('[STT] available mics:', inputs.map(d => d.label));
-        console.log('[STT] selected:', realMic?.label ?? 'default');
       } catch { /* enumerateDevices may need permission first — fallback to default */ }
 
       const micStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraint });
       micStreamRef.current = micStream;
 
-      // Measure actual captured audio level — 0 = OS is blocking/silencing the mic
+      // Detect silent mic (e.g. Zoom's virtual audio driver intercepting capture).
+      // Resume the AudioContext first so the analyser actually processes audio.
       try {
         const ac = new AudioContext();
+        await ac.resume();
         const src = ac.createMediaStreamSource(micStream);
         const analyser = ac.createAnalyser();
         analyser.fftSize = 256;
         src.connect(analyser);
-        await new Promise(r => setTimeout(r, 300));
+        await new Promise(r => setTimeout(r, 400));
         const buf = new Uint8Array(analyser.frequencyBinCount);
-        analyser.getByteFrequencyData(buf);
-        const level = Math.max(...buf);
-        console.log('[STT] mic audio level (0=silence, 255=max):', level);
+        analyser.getByteTimeDomainData(buf); // time-domain: 128=silence, deviation=audio
+        const level = Math.max(...buf.map(v => Math.abs(v - 128)));
         src.disconnect();
         ac.close();
-      } catch { /* ignore */ }
+        if (level === 0) {
+          setMicError('unavailable');
+          stopListening();
+          return;
+        }
+      } catch { /* ignore — non-fatal, MediaRecorder still runs */ }
 
       const params = new URLSearchParams({
         model: 'nova-2',

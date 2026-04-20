@@ -684,7 +684,7 @@ export default function Chat({
               {micError === 'denied'
                 ? 'mic blocked — check browser & system permissions'
                 : micError === 'unavailable'
-                ? 'microphone unavailable'
+                ? 'mic is silent — try restarting Chrome or your computer (a virtual audio device may be intercepting it)'
                 : isSpeaking ? 'verova is talking...' : isTyping ? 'thinking...' : transcript || 'listening...'}
             </p>
 
@@ -820,7 +820,7 @@ export default function Chat({
                 )}
                 {micError === 'unavailable' && (
                   <p className="text-center text-red-400/60 text-[10px] mt-1.5 font-body">
-                    microphone unavailable
+                    mic is silent — try restarting Chrome or your computer (a virtual audio device may be intercepting it)
                   </p>
                 )}
               </>
