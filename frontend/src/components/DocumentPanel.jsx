@@ -93,6 +93,8 @@ export default function DocumentPanel({
   const [shareLinkCopied, setShareLinkCopied] = useState(false);
   const [shareLinkLoading, setShareLinkLoading] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
+  const [clearUndo, setClearUndo] = useState(null); // { content, html } for undo
+  const clearUndoTimerRef = useRef(null);
 
   // Formatting toolbar state
   const [fontSize, setFontSize] = useState(15);
@@ -676,18 +678,36 @@ export default function DocumentPanel({
             <Tooltip text="clear document (keeps chat)" position="bottom">
               <button
                 onClick={() => {
+                  const snapshot = { content: document, html: editor?.getHTML() ?? '' };
                   setDocument('');
                   setCritique(null);
                   setDiffView(null);
                   if (editor) { loadingEditorRef.current = true; editor.commands.clearContent(); loadingEditorRef.current = false; }
                   if (projectId) updateProjectFields(projectId, { document_content: '' }).catch(console.error);
                   onClearDocument?.();
+                  clearTimeout(clearUndoTimerRef.current);
+                  setClearUndo(snapshot);
+                  clearUndoTimerRef.current = setTimeout(() => setClearUndo(null), 5000);
                 }}
                 className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/30 hover:text-red-400/60 hover:bg-red-400/[0.06] transition-all duration-200 shrink-0"
               >
                 clear
               </button>
             </Tooltip>
+            {clearUndo && (
+              <button
+                onClick={() => {
+                  clearTimeout(clearUndoTimerRef.current);
+                  setDocument(clearUndo.content);
+                  if (editor) { loadingEditorRef.current = true; editor.commands.setContent(clearUndo.html); loadingEditorRef.current = false; }
+                  if (projectId) updateProjectFields(projectId, { document_content: clearUndo.content }).catch(console.error);
+                  setClearUndo(null);
+                }}
+                className="px-3 py-1 rounded-full text-xs font-body bg-amber-400/10 text-amber-400/80 hover:bg-amber-400/20 hover:text-amber-400 border border-amber-400/20 transition-all duration-200 shrink-0 animate-fade-in"
+              >
+                undo ↩
+              </button>
+            )}
           </>
         )}
 
