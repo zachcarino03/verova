@@ -66,9 +66,11 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
   const onSpeechRef = useRef(null);
   const interimBufferRef = useRef('');
   const sentenceTimerRef = useRef(null);
+  const startingRef = useRef(false); // guard against concurrent startListening calls
 
   const startListening = useCallback(async ({ silenceMs = 400, onSilence, onCommit, onSpeech } = {}) => {
-    if (!sttSupported || isListening) return;
+    if (!sttSupported || isListening || startingRef.current) return;
+    startingRef.current = true;
 
     onSilenceRef.current = onSilence;
     onCommitRef.current = onCommit;
@@ -93,6 +95,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
       wsRef.current = ws;
 
       ws.onopen = () => {
+        startingRef.current = false;
         setIsListening(true);
         setTranscript('');
 
@@ -177,9 +180,25 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
       };
 
       ws.onerror = (e) => { console.error('[useVoice] STT WS error', e); stopListening(); };
-      ws.onclose = (e) => { if (e.code !== 1000) console.warn('[useVoice] STT WS closed', e.code, e.reason); setIsListening(false); setTranscript(''); };
+      ws.onclose = (e) => {
+        startingRef.current = false;
+        if (e.code !== 1000) console.warn('[useVoice] STT WS closed', e.code, e.reason);
+        // Stop any lingering MediaRecorder so it doesn't keep reading the mic stream
+        // after the WS drops. Without this, Chrome blocks a new recorder on the same
+        // stream when auto-restart creates one (concurrent-recorder restriction).
+        if (mediaRecorderRef.current) {
+          try { mediaRecorderRef.current.stop(); } catch { /* ignore */ }
+          mediaRecorderRef.current = null;
+        }
+        // Release the mic stream so getUserMedia can acquire it cleanly on reconnect.
+        micStreamRef.current?.getTracks().forEach(t => t.stop());
+        micStreamRef.current = null;
+        setIsListening(false);
+        setTranscript('');
+      };
 
     } catch (err) {
+      startingRef.current = false;
       console.error('[mic error]', err);
       if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
         setMicError('denied');
