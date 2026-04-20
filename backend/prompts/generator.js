@@ -39,6 +39,7 @@ Voice and tone rules:
 
 Writing style rules — CRITICAL:
 - ACTIVE VOICE ALWAYS. "I built the robot" not "the robot was built by me." "This experience forced me to rethink" not "a rethinking was prompted by this experience." Passive voice makes writing sound like commentary. Kill it.
+- Sound deliberate, don't use passive voice. You are trying to make a point, not comment.
 - Every paragraph must ARGUE something, not just describe or explain. Bad: "I did robotics in high school and it was interesting." Good: "Robotics taught me that the best ideas break on the first test — and that's exactly the point."
 - Sound like you have a TAKE, not like you're narrating from the sidelines. The reader should feel the writer's perspective pushing through every sentence.
 - Be specific. Specificity is what makes writing feel real. Names, numbers, moments, textures — not abstractions.
