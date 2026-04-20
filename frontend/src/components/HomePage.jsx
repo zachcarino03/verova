@@ -30,7 +30,7 @@ export default function HomePage() {
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
-  const [showDemoModal, setShowDemoModal] = useState(false);
+  const [modalInitialTab, setModalInitialTab] = useState('new');
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [showTour, setShowTour] = useState(() => !localStorage.getItem('verova_tour_done'));
   const [isPro, setIsPro] = useState(false);
@@ -139,7 +139,7 @@ export default function HomePage() {
           </Tooltip>
           <Tooltip text="watch feature demos" position="bottom">
             <button
-              onClick={() => setShowDemoModal(true)}
+              onClick={() => { setModalInitialTab('demos'); setShowModal(true); }}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-body text-white/25 hover:text-white/55 hover:bg-white/[0.05] transition-all duration-200"
             >
               <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
@@ -210,7 +210,7 @@ export default function HomePage() {
               every great piece starts with a single conversation
             </p>
             <button
-              onClick={() => setShowModal(true)}
+              onClick={() => { setModalInitialTab('new'); setShowModal(true); }}
               className="mt-10 px-9 py-3 rounded-full bg-amber-400 text-[#0a0a0f] font-body font-medium text-sm hover:bg-amber-300 transition-all duration-200 shadow-[0_0_40px_rgba(245,166,35,0.18)] hover:shadow-[0_0_50px_rgba(245,166,35,0.28)]"
             >
               start your first project
@@ -240,7 +240,7 @@ export default function HomePage() {
         <div className="fixed bottom-8 right-8">
           <button
             id="tour-new-project"
-            onClick={() => setShowModal(true)}
+            onClick={() => { setModalInitialTab('new'); setShowModal(true); }}
             className="w-14 h-14 rounded-full bg-amber-400 text-[#0a0a0f] flex items-center justify-center shadow-[0_0_30px_rgba(245,166,35,0.25)] hover:bg-amber-300 hover:shadow-[0_0_40px_rgba(245,166,35,0.4)] transition-all duration-200 text-2xl font-light leading-none"
           >
             +
@@ -252,14 +252,7 @@ export default function HomePage() {
         <NewProjectModal
           onClose={() => setShowModal(false)}
           onCreate={handleCreate}
-        />
-      )}
-
-      {showDemoModal && (
-        <NewProjectModal
-          onClose={() => setShowDemoModal(false)}
-          onCreate={handleCreate}
-          demoOnly
+          initialTab={modalInitialTab}
         />
       )}
 
