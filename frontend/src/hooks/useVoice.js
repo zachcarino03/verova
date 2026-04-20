@@ -129,7 +129,6 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
 
       ws.onopen = () => {
         startingRef.current = false;
-        console.log('[STT] WS open — waiting for Deepgram Ready');
         setIsListening(true);
         setTranscript('');
 
@@ -146,12 +145,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
           : new MediaRecorder(micStream);
         mediaRecorderRef.current = mr;
 
-        let chunkCount = 0;
         mr.ondataavailable = (e) => {
-          if (e.data.size > 0) {
-            if (chunkCount < 5) console.log('[STT] chunk', chunkCount, e.data.size, 'bytes, paused=', sttPausedRef.current, 'wsState=', ws.readyState);
-            chunkCount++;
-          }
           if (!sttPausedRef.current && ws.readyState === WebSocket.OPEN && e.data.size > 0) {
             ws.send(e.data);
           }
@@ -168,17 +162,14 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
 
           // Backend signals that Deepgram is connected — safe to start audio now.
           if (data.type === 'Ready') {
-            console.log('[STT] Deepgram Ready — starting MediaRecorder');
             mediaRecorderRef.current?.start(100);
             return;
           }
 
           if (data.type === 'Error') { console.error('[useVoice] Deepgram error', data); return; }
-          console.log('[STT] Deepgram msg type=', data.type, 'is_final=', data.is_final, 'speech_final=', data.speech_final);
           if (data.type !== 'Results') return;
 
           const text = data.channel?.alternatives?.[0]?.transcript;
-          console.log('[STT] transcript:', JSON.stringify(text));
           if (text) {
             onSpeechRef.current?.();
             if (data.is_final) {
