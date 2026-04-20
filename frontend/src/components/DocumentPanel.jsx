@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { streamDocument, updateDocument, updateProjectFields, critiqueDocument } from '../api';
+import { streamDocument, updateDocument, updateProjectFields, critiqueDocument, shareProject, deleteProject } from '../api';
 import { Document, Packer, Paragraph, TextRun } from 'docx';
 import { saveAs } from 'file-saver';
 import Tooltip from './Tooltip';
@@ -57,6 +57,9 @@ export default function DocumentPanel({
   onImproveRequest,
   onOriginalEmailChange,
   onClearDocument,
+  project,
+  onPinToggle,
+  onDelete,
 }) {
   const [document, setDocument] = useState(initialDocument || '');
   const [isStreaming, setIsStreaming] = useState(false);
@@ -86,6 +89,10 @@ export default function DocumentPanel({
   const [renameLabel, setRenameLabel] = useState('');
   const [versionToast, setVersionToast] = useState(false);
   const versionToastTimerRef = useRef(null);
+  const [showSharePanel, setShowSharePanel] = useState(false);
+  const [shareLinkCopied, setShareLinkCopied] = useState(false);
+  const [shareLinkLoading, setShareLinkLoading] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState(false);
 
   // Formatting toolbar state
   const [fontSize, setFontSize] = useState(15);
@@ -404,6 +411,22 @@ export default function DocumentPanel({
     await handleUpdateWithText(instruction);
   }, [updateInput, handleUpdateWithText]);
 
+  const handleCopyShareLink = useCallback(async () => {
+    if (!projectId || shareLinkLoading) return;
+    setShareLinkLoading(true);
+    try {
+      const { token } = await shareProject(projectId);
+      const url = `${window.location.origin}/shared/${token}`;
+      await navigator.clipboard.writeText(url);
+      setShareLinkCopied(true);
+      setTimeout(() => setShareLinkCopied(false), 2500);
+    } catch (err) {
+      console.error('[share link error]', err);
+    } finally {
+      setShareLinkLoading(false);
+    }
+  }, [projectId, shareLinkLoading]);
+
   const handleCopy = () => {
     if (!document) return;
     navigator.clipboard.writeText(document);
@@ -615,7 +638,7 @@ export default function DocumentPanel({
           </>
         )}
 
-        {/* Action buttons — refine, export, clear, generate */}
+        {/* Action buttons — refine, share, clear, generate */}
         {document && !isStreaming && !diffView && (
           <>
             <span className="w-px h-4 bg-white/[0.08] mx-2 shrink-0" />
@@ -629,22 +652,26 @@ export default function DocumentPanel({
               </button>
             </Tooltip>
             <span className="w-px h-4 bg-white/[0.08] mx-2 shrink-0" />
-            <div id="tour-export" className="flex items-center gap-1 shrink-0">
-              <Tooltip text="copy text to clipboard" position="bottom">
-                <button onClick={handleCopy} className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200">
-                  {copied ? 'copied ✓' : 'copy'}
-                </button>
-              </Tooltip>
-              <Tooltip text="download as Word doc" position="bottom">
-                <button onClick={handleDownloadDocx} className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200">.docx</button>
-              </Tooltip>
-              <Tooltip text="download as PDF" position="bottom">
-                <button onClick={handleDownloadPdf} className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200">.pdf</button>
-              </Tooltip>
-              <Tooltip text="download as plain text" position="bottom">
-                <button onClick={handleDownload} className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200">.txt</button>
-              </Tooltip>
-            </div>
+            <Tooltip text="share & export" position="bottom">
+              <button
+                id="tour-export"
+                onClick={() => { setShowSharePanel(v => !v); setDeleteConfirm(false); }}
+                className={[
+                  'flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-body transition-all duration-200 shrink-0',
+                  showSharePanel
+                    ? 'bg-amber-400/15 text-amber-400 border border-amber-400/25'
+                    : 'bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08]',
+                ].join(' ')}
+              >
+                <svg width="11" height="11" viewBox="0 0 14 14" fill="none">
+                  <circle cx="11" cy="2.5" r="1.5" stroke="currentColor" strokeWidth="1.3"/>
+                  <circle cx="11" cy="11.5" r="1.5" stroke="currentColor" strokeWidth="1.3"/>
+                  <circle cx="3" cy="7" r="1.5" stroke="currentColor" strokeWidth="1.3"/>
+                  <path d="M4.4 6.2 9.6 3.3M4.4 7.8l5.2 2.9" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+                </svg>
+                share
+              </button>
+            </Tooltip>
             <span className="w-px h-4 bg-white/[0.08] mx-2 shrink-0" />
             <Tooltip text="clear document (keeps chat)" position="bottom">
               <button
@@ -719,6 +746,132 @@ export default function DocumentPanel({
           </>
         )}
       </div>
+
+      {/* Share & Export panel */}
+      {showSharePanel && (
+        <>
+          {/* Backdrop */}
+          <div className="fixed inset-0 z-40" onClick={() => { setShowSharePanel(false); setDeleteConfirm(false); }} />
+          {/* Panel */}
+          <div className="absolute top-[52px] right-4 z-50 w-72 bg-[#111118] border border-white/[0.08] rounded-2xl shadow-2xl overflow-hidden animate-fade-in">
+
+            {/* Header */}
+            <div className="px-5 py-3.5 border-b border-white/[0.06] flex items-center justify-between">
+              <span className="font-heading text-[#f0ece4] text-sm">share & export</span>
+              <button onClick={() => { setShowSharePanel(false); setDeleteConfirm(false); }} className="text-white/25 hover:text-white/60 transition-colors">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
+              </button>
+            </div>
+
+            {/* Share link */}
+            <div className="px-5 py-4 border-b border-white/[0.06]">
+              <p className="text-white/30 text-[9px] font-body uppercase tracking-widest mb-2.5">share</p>
+              <button
+                onClick={handleCopyShareLink}
+                disabled={shareLinkLoading}
+                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-amber-400/10 border border-amber-400/20 text-amber-400/90 text-xs font-body hover:bg-amber-400/18 hover:border-amber-400/35 transition-all duration-200 disabled:opacity-50"
+              >
+                <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
+                  <path d="M5.5 7.5a3.5 3.5 0 0 0 5.3.4l1.5-1.5a3.5 3.5 0 0 0-5-5L6.5 2.8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+                  <path d="M8.5 6.5a3.5 3.5 0 0 0-5.3-.4L1.7 7.6a3.5 3.5 0 0 0 5 5l.8-.8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+                </svg>
+                {shareLinkLoading ? 'generating...' : shareLinkCopied ? 'link copied ✓' : 'copy shareable link'}
+              </button>
+            </div>
+
+            {/* Export */}
+            <div className="px-5 py-4 border-b border-white/[0.06]">
+              <p className="text-white/30 text-[9px] font-body uppercase tracking-widest mb-3">export</p>
+              <div className="grid grid-cols-4 gap-2">
+                {[
+                  {
+                    label: copied ? 'copied ✓' : 'copy',
+                    icon: <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="5" y="5" width="9" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.3"/><path d="M3 10V3a1 1 0 011-1h7" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>,
+                    onClick: () => { handleCopy(); },
+                  },
+                  {
+                    label: '.docx',
+                    icon: <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 2h7l3 3v9a1 1 0 01-1 1H4a1 1 0 01-1-1V3a1 1 0 011-1z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/><path d="M10 2v3h3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/><path d="M5.5 9.5l1 3 1-2.5 1 2.5 1-3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/></svg>,
+                    onClick: handleDownloadDocx,
+                  },
+                  {
+                    label: '.pdf',
+                    icon: <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 2h7l3 3v9a1 1 0 01-1 1H4a1 1 0 01-1-1V3a1 1 0 011-1z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/><path d="M10 2v3h3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/><path d="M5.5 8.5h2a1 1 0 010 2H5.5v-3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/></svg>,
+                    onClick: handleDownloadPdf,
+                  },
+                  {
+                    label: '.txt',
+                    icon: <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 2h7l3 3v9a1 1 0 01-1 1H4a1 1 0 01-1-1V3a1 1 0 011-1z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/><path d="M10 2v3h3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/><path d="M5 8.5h4M7 8.5v3.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>,
+                    onClick: handleDownload,
+                  },
+                ].map(({ label, icon, onClick }) => (
+                  <button
+                    key={label}
+                    onClick={onClick}
+                    className="flex flex-col items-center gap-2 py-3 px-1 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-white/50 hover:text-white/80 transition-all duration-150 group"
+                  >
+                    <span className="text-white/40 group-hover:text-white/70 transition-colors">{icon}</span>
+                    <span className="text-[10px] font-body leading-none">{label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Project actions */}
+            <div className="px-5 py-4">
+              <p className="text-white/30 text-[9px] font-body uppercase tracking-widest mb-2.5">project</p>
+              <div className="flex flex-col gap-0.5">
+
+                {/* Pin / Unpin */}
+                {onPinToggle && (
+                  <button
+                    onClick={() => { onPinToggle(!project?.pinned); setShowSharePanel(false); }}
+                    className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-body text-white/50 hover:bg-white/[0.04] hover:text-white/80 transition-all text-left"
+                  >
+                    <svg width="12" height="13" viewBox="0 0 10 12" fill="none" className="shrink-0">
+                      <path d="M7 0 L10 3 L7.5 5.5 L7.5 8 L5 11 L5 5.5 L2.5 3 Z" stroke="currentColor" strokeWidth="1.1" strokeLinejoin="round"/>
+                      <path d="M0 12 L3.5 8.5" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round"/>
+                    </svg>
+                    {project?.pinned ? 'unpin project' : 'pin project'}
+                    {project?.pinned && <span className="ml-auto text-amber-400/50 text-[9px]">pinned</span>}
+                  </button>
+                )}
+
+                {/* Delete */}
+                {onDelete && (
+                  deleteConfirm ? (
+                    <div className="flex items-center gap-2 px-3 py-2">
+                      <span className="text-[11px] font-body text-white/40 flex-1">delete project?</span>
+                      <button
+                        onClick={async () => { setShowSharePanel(false); setDeleteConfirm(false); await onDelete(); }}
+                        className="px-2.5 py-1 rounded-lg text-[10px] font-body bg-red-500/15 text-red-400 hover:bg-red-500/25 transition-all"
+                      >
+                        delete
+                      </button>
+                      <button
+                        onClick={() => setDeleteConfirm(false)}
+                        className="px-2.5 py-1 rounded-lg text-[10px] font-body bg-white/[0.05] text-white/40 hover:bg-white/[0.08] transition-all"
+                      >
+                        cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => setDeleteConfirm(true)}
+                      className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-body text-red-400/50 hover:bg-red-400/[0.06] hover:text-red-400/80 transition-all text-left"
+                    >
+                      <svg width="11" height="12" viewBox="0 0 11 12" fill="none" className="shrink-0">
+                        <path d="M1 3h9M4 3V2h3v1M2 3l.5 7.5a.5.5 0 0 0 .5.5h5a.5.5 0 0 0 .5-.5L9 3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
+                      </svg>
+                      delete project
+                    </button>
+                  )
+                )}
+              </div>
+            </div>
+          </div>
+        </>
+      )}
 
       {/* Version history panel */}
       {/* Version history overlay */}

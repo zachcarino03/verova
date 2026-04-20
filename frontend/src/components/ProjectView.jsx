@@ -5,7 +5,7 @@ import DocumentPanel from './DocumentPanel';
 import ProfileSidebar from './ProfileSidebar';
 import ProjectTour from './ProjectTour';
 import Skeleton from './Skeleton';
-import { fetchConversation, fetchProfile, fetchProject, resetChat, updateProjectFields } from '../api';
+import { fetchConversation, fetchProfile, fetchProject, resetChat, updateProjectFields, deleteProject } from '../api';
 import { useVoice } from '../hooks/useVoice';
 
 export default function ProjectView() {
@@ -233,6 +233,24 @@ export default function ProjectView() {
       console.error('[reset error]', err);
     }
   };
+
+  const handlePinToggle = useCallback(async (newPinned) => {
+    try {
+      await updateProjectFields(projectId, { pinned: newPinned });
+      setProject(prev => prev ? { ...prev, pinned: newPinned } : prev);
+    } catch (err) {
+      console.error('[pin error]', err);
+    }
+  }, [projectId]);
+
+  const handleDelete = useCallback(async () => {
+    try {
+      await deleteProject(projectId);
+      navigate('/');
+    } catch (err) {
+      console.error('[delete error]', err);
+    }
+  }, [projectId, navigate]);
 
   if (loading) {
     return (
@@ -465,6 +483,9 @@ export default function ProjectView() {
             onImproveRequest={handleImproveRequest}
             onOriginalEmailChange={setOriginalEmail}
             onClearDocument={() => { setHasDocument(false); setMobileTab('chat'); }}
+            project={project}
+            onPinToggle={handlePinToggle}
+            onDelete={handleDelete}
           />
         </div>
       </div>
