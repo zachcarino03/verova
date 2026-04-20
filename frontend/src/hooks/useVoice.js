@@ -94,6 +94,22 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
       const micStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraint });
       micStreamRef.current = micStream;
 
+      // Measure actual captured audio level — 0 = OS is blocking/silencing the mic
+      try {
+        const ac = new AudioContext();
+        const src = ac.createMediaStreamSource(micStream);
+        const analyser = ac.createAnalyser();
+        analyser.fftSize = 256;
+        src.connect(analyser);
+        await new Promise(r => setTimeout(r, 300));
+        const buf = new Uint8Array(analyser.frequencyBinCount);
+        analyser.getByteFrequencyData(buf);
+        const level = Math.max(...buf);
+        console.log('[STT] mic audio level (0=silence, 255=max):', level);
+        src.disconnect();
+        ac.close();
+      } catch { /* ignore */ }
+
       const params = new URLSearchParams({
         model: 'nova-2',
         language: 'en-US',
