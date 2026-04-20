@@ -79,7 +79,11 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
 
     try {
       const micStream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true },
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: false,
+          autoGainControl: false,
+        },
       });
       micStreamRef.current = micStream;
 
@@ -96,6 +100,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
 
       ws.onopen = () => {
         startingRef.current = false;
+        console.log('[STT] WS open — waiting for Deepgram Ready');
         setIsListening(true);
         setTranscript('');
 
@@ -112,7 +117,12 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
           : new MediaRecorder(micStream);
         mediaRecorderRef.current = mr;
 
+        let chunkCount = 0;
         mr.ondataavailable = (e) => {
+          if (e.data.size > 0) {
+            if (chunkCount === 0) console.log('[STT] first audio chunk', e.data.size, 'bytes, paused=', sttPausedRef.current, 'wsState=', ws.readyState);
+            chunkCount++;
+          }
           if (!sttPausedRef.current && ws.readyState === WebSocket.OPEN && e.data.size > 0) {
             ws.send(e.data);
           }
@@ -129,6 +139,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
 
           // Backend signals that Deepgram is connected — safe to start audio now.
           if (data.type === 'Ready') {
+            console.log('[STT] Deepgram Ready — starting MediaRecorder');
             mediaRecorderRef.current?.start(100);
             return;
           }
@@ -137,6 +148,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
           if (data.type !== 'Results') return;
 
           const text = data.channel?.alternatives?.[0]?.transcript;
+          if (text) console.log('[STT] transcript:', text, 'is_final=', data.is_final);
           if (text) {
             onSpeechRef.current?.();
             if (data.is_final) {
