@@ -78,27 +78,21 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
     setMicError(null);
 
     try {
-      const micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      micStreamRef.current = micStream;
-      const track = micStream.getAudioTracks()[0];
-      console.log('[STT] mic device:', track?.label, track?.getSettings());
+      // Prefer a real physical mic over virtual audio devices (Zoom, BlackHole, etc.)
+      // that return silence when no call is active.
+      const VIRTUAL_RE = /virtual|zoom|blackhole|loopback|soundflower|cable|vb-audio/i;
+      let audioConstraint = true;
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const inputs = devices.filter(d => d.kind === 'audioinput');
+        const realMic = inputs.find(d => d.label && !VIRTUAL_RE.test(d.label));
+        if (realMic) audioConstraint = { deviceId: { ideal: realMic.deviceId } };
+        console.log('[STT] available mics:', inputs.map(d => d.label));
+        console.log('[STT] selected:', realMic?.label ?? 'default');
+      } catch { /* enumerateDevices may need permission first — fallback to default */ }
 
-      // Chrome/macOS: getUserMedia sometimes returns a live-but-silent stream
-      // until the audio pipeline is activated via AudioContext. Route through
-      // a source node briefly to force Chrome to initialize the capture pipeline.
-      await new Promise(resolve => {
-        try {
-          const ac = new AudioContext();
-          const src = ac.createMediaStreamSource(micStream);
-          src.connect(ac.destination);
-          setTimeout(() => {
-            try { src.disconnect(); ac.close(); } catch { /* ignore */ }
-            resolve();
-          }, 200);
-        } catch {
-          resolve();
-        }
-      });
+      const micStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraint });
+      micStreamRef.current = micStream;
 
       const params = new URLSearchParams({
         model: 'nova-2',
