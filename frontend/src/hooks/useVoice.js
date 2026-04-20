@@ -78,13 +78,7 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
     setMicError(null);
 
     try {
-      const micStream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: false,
-          autoGainControl: false,
-        },
-      });
+      const micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
       micStreamRef.current = micStream;
 
       const params = new URLSearchParams({
