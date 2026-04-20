@@ -38,7 +38,7 @@ export default function NewProjectModal({ onClose, onCreate, initialTab = 'new' 
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
       onClick={e => e.target === e.currentTarget && onClose()}
     >
-      <div className="w-full max-w-md bg-[#0f0f1a] border border-white/[0.07] rounded-2xl shadow-[0_32px_80px_rgba(0,0,0,0.6)] overflow-hidden animate-slide-up">
+      <div className="w-full max-w-lg bg-[#0f0f1a] border border-white/[0.07] rounded-2xl shadow-[0_32px_80px_rgba(0,0,0,0.6)] overflow-hidden animate-slide-up">
         <div className="h-px bg-gradient-to-r from-transparent via-amber-400/40 to-transparent" />
 
         {/* Tabs */}
@@ -117,48 +117,48 @@ export default function NewProjectModal({ onClose, onCreate, initialTab = 'new' 
 
         {/* ── Demos tab ── */}
         {tab === 'demos' && (
-          <div className="p-7">
-            {/* Demo type pills */}
-            <div className="flex gap-1.5 flex-wrap mb-5">
+          <div className="flex gap-0 p-7">
+            {/* Left — vertical list */}
+            <div className="flex flex-col gap-0.5 w-40 shrink-0 pr-5">
               {DEMOS.map(d => (
                 <button
                   key={d.type}
                   onClick={() => setDemoSelected(d)}
                   className={[
-                    'px-3 py-1.5 rounded-full text-xs font-body capitalize transition-all duration-200',
+                    'flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-body text-left transition-all duration-150',
                     demoSelected.type === d.type
-                      ? 'bg-amber-400 text-[#0a0a0f] font-medium'
-                      : 'bg-white/[0.04] text-white/35 hover:text-white/60 hover:bg-white/[0.07] border border-white/[0.06]',
+                      ? 'bg-amber-400/[0.12] text-[#f0ece4] border border-amber-400/20'
+                      : 'text-white/40 hover:text-white/65 hover:bg-white/[0.04]',
                   ].join(' ')}
                 >
+                  <span className={[
+                    'w-1.5 h-1.5 rounded-full shrink-0 transition-all',
+                    demoSelected.type === d.type ? 'bg-amber-400' : 'bg-white/15',
+                  ].join(' ')} />
                   {d.label}
                 </button>
               ))}
             </div>
 
-            {/* Video */}
-            <div className="relative w-full rounded-xl overflow-hidden bg-[#0a0a0f] border border-white/[0.06] aspect-video flex items-center justify-center">
-              <video
-                key={demoSelected.video}
-                autoPlay
-                muted
-                loop
-                playsInline
-                className="w-full h-full object-cover"
-                onError={e => { e.currentTarget.style.display = 'none'; }}
-              >
-                <source src={demoSelected.video} type="video/mp4" />
-              </video>
-              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                <span className="font-heading text-xl text-[#f0ece4]/15 tracking-[-0.02em]">verova</span>
-                <span className="text-[8px] font-body text-white/10 tracking-[0.18em] mt-1 uppercase">{demoSelected.label} demo</span>
+            {/* Right — video */}
+            <div className="flex-1 min-w-0">
+              <div className="relative w-full rounded-xl overflow-hidden bg-[#0a0a0f] border border-white/[0.06] aspect-video flex items-center justify-center">
+                <video
+                  key={demoSelected.video}
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  className="w-full h-full object-cover"
+                  onError={e => { e.currentTarget.style.display = 'none'; }}
+                >
+                  <source src={demoSelected.video} type="video/mp4" />
+                </video>
+                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                  <span className="font-heading text-xl text-[#f0ece4]/15 tracking-[-0.02em]">verova</span>
+                  <span className="text-[8px] font-body text-white/10 tracking-[0.18em] mt-1 uppercase">{demoSelected.label} demo</span>
+                </div>
               </div>
-            </div>
-
-            <div className="mt-5 flex justify-end">
-              <button onClick={onClose} className="px-5 py-2 rounded-full text-sm font-body text-white/25 hover:text-white/50 transition-colors">
-                close
-              </button>
             </div>
           </div>
         )}
