@@ -495,6 +495,48 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
     }
   }, []);
 
+  // Butt-in monitor — watches raw mic audio level while STT is paused.
+  // Calls onButtIn() only after sustained user voice (avoids false triggers
+  // from brief sounds or room noise bleeding in from speakers).
+  const buttInStopRef = useRef(null);
+
+  const startButtInMonitor = useCallback(({ threshold = 14, minDurationMs = 450, onButtIn } = {}) => {
+    if (!micStreamRef.current || buttInStopRef.current) return;
+    let sustainedMs = 0;
+    const POLL_MS = 80;
+    let ac, src, analyser, timer;
+    try {
+      ac = new AudioContext();
+      src = ac.createMediaStreamSource(micStreamRef.current);
+      analyser = ac.createAnalyser();
+      analyser.fftSize = 256;
+      src.connect(analyser);
+      const buf = new Uint8Array(analyser.frequencyBinCount);
+      timer = setInterval(() => {
+        analyser.getByteTimeDomainData(buf);
+        const level = Math.max(...buf.map(v => Math.abs(v - 128)));
+        if (level >= threshold) {
+          sustainedMs += POLL_MS;
+          if (sustainedMs >= minDurationMs) {
+            sustainedMs = 0;
+            onButtIn?.();
+          }
+        } else {
+          sustainedMs = Math.max(0, sustainedMs - POLL_MS * 0.5);
+        }
+      }, POLL_MS);
+      buttInStopRef.current = () => {
+        clearInterval(timer);
+        try { src.disconnect(); ac.close(); } catch { /* ignore */ }
+        buttInStopRef.current = null;
+      };
+    } catch { /* non-fatal — monitor is best-effort */ }
+  }, []);
+
+  const stopButtInMonitor = useCallback(() => {
+    buttInStopRef.current?.();
+  }, []);
+
   return {
     isListening,
     isSpeaking,
@@ -506,6 +548,8 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
     stopSpeaking,
     pauseSTT,
     resumeSTT,
+    startButtInMonitor,
+    stopButtInMonitor,
     speed: speedDisplay,
     setSpeed,
     supported: { stt: sttSupported, tts: true },

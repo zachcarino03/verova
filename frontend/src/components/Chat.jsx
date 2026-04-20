@@ -105,7 +105,7 @@ export default function Chat({
     }
   };
 
-  const { isListening, transcript, micError, startListening, stopListening, pauseSTT, resumeSTT, supported } = useVoice();
+  const { isListening, transcript, micError, startListening, stopListening, pauseSTT, resumeSTT, startButtInMonitor, stopButtInMonitor, supported } = useVoice();
   const startListeningRef = useRef(startListening);
   useEffect(() => { startListeningRef.current = startListening; }, [startListening]);
 
@@ -165,7 +165,7 @@ export default function Chat({
 
   // Expose STT pause/resume to ProjectView so it can gate the mic while Verova speaks
   useEffect(() => {
-    onRegisterVoiceControls?.({ pauseSTT, resumeSTT });
+    onRegisterVoiceControls?.({ pauseSTT, resumeSTT, startButtInMonitor, stopButtInMonitor });
   }, [pauseSTT, resumeSTT]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Auto-scroll
@@ -289,7 +289,7 @@ export default function Chat({
     committedTextRef.current = '';
     setInput('');
     // Interrupt any ongoing TTS so the old response stops before the new one starts
-    if (voiceMode) stopSpeaking?.();
+    stopSpeaking?.();
     const pendingAttachment = attachment;
     setAttachment(null);
     onMessagesChange(prev => [...prev, { id: Date.now(), role: 'user', content: text }]);

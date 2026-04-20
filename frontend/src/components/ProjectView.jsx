@@ -34,7 +34,7 @@ export default function ProjectView() {
   const [voiceMode, setVoiceMode] = useState(false);
   const voiceModeRef = useRef(false);
   const autoListenRef = useRef(null);
-  const voiceControlsRef = useRef(null); // { pauseSTT, resumeSTT } from Chat's useVoice instance
+  const voiceControlsRef = useRef(null); // { pauseSTT, resumeSTT, startButtInMonitor, stopButtInMonitor } from Chat's useVoice instance
   const triggerChatMessageRef = useRef(null); // programmatic message send for "improve" button
   const [originalEmail, setOriginalEmail] = useState('');
   const [leftWidth, setLeftWidth] = useState(45); // percent — desktop only
@@ -57,14 +57,22 @@ export default function ProjectView() {
   const { speak, stopSpeaking, speed, setSpeed } = useVoice({
     onSpeakStart: () => {
       setIsSpeaking(true);
-      // Pause sending audio to Deepgram while Verova speaks — prevents her voice
-      // from being picked up by the mic and mistaken for user input (echo gate).
-      if (voiceModeRef.current) voiceControlsRef.current?.pauseSTT();
+      if (voiceModeRef.current) {
+        voiceControlsRef.current?.pauseSTT();
+        voiceControlsRef.current?.startButtInMonitor({
+          onButtIn: () => {
+            stopSpeaking();
+            voiceControlsRef.current?.resumeSTT(0);
+          },
+        });
+      }
     },
     onSpeakEnd: () => {
       setIsSpeaking(false);
-      // Resume with a 400ms buffer so room reverb settles before Deepgram listens again
-      if (voiceModeRef.current) voiceControlsRef.current?.resumeSTT(400);
+      if (voiceModeRef.current) {
+        voiceControlsRef.current?.stopButtInMonitor();
+        voiceControlsRef.current?.resumeSTT(400);
+      }
     },
   });
 
