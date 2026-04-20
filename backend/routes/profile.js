@@ -8,15 +8,17 @@ const router = express.Router();
 // Profile PATCH accepts either { key, value } or { updates: { key: value } }
 // Key whitelist enforcement is handled in db.upsertProfileKey (second layer).
 const profilePatchSchema = z.object({
-  key: z.string().max(100).optional(),
-  value: z.unknown().optional(),
-  updates: z.record(z.string().max(100), z.unknown()).optional(),
+  key:       z.string().max(100).optional(),
+  value:     z.unknown().optional(),
+  updates:   z.record(z.string().max(100), z.unknown()).optional(),
+  projectId: z.number().int().positive().nullable().optional(),
 });
 
 // GET /api/profile
 router.get('/', async (req, res) => {
   try {
-    const profile = await getProfile(req.userId);
+    const pid = req.query.projectId ? Number(req.query.projectId) : null;
+    const profile = await getProfile(req.userId, pid);
     return res.json(profile);
   } catch (err) {
     console.error('[profile get error]', err);
@@ -26,23 +28,24 @@ router.get('/', async (req, res) => {
 
 // PATCH /api/profile
 router.patch('/', validate(profilePatchSchema), async (req, res) => {
-  const { key, value, updates } = req.body;
+  const { key, value, updates, projectId } = req.body;
   const uid = req.userId;
+  const pid = projectId ? Number(projectId) : null;
 
   try {
     if (updates && typeof updates === 'object') {
       for (const [k, v] of Object.entries(updates)) {
-        await upsertProfileKey(k, v, uid);
+        await upsertProfileKey(k, v, uid, pid);
       }
     } else if (key && value !== undefined) {
-      await upsertProfileKey(key, value, uid);
+      await upsertProfileKey(key, value, uid, pid);
     } else {
       return res.status(400).json({
         error: 'Provide either { key, value } or { updates: { key: value } }',
       });
     }
 
-    return res.json({ ok: true, profile: await getProfile(uid) });
+    return res.json({ ok: true, profile: await getProfile(uid, pid) });
   } catch (err) {
     console.error('[profile patch error]', err);
     return res.status(400).json({ error: err.message });
@@ -52,7 +55,8 @@ router.patch('/', validate(profilePatchSchema), async (req, res) => {
 // DELETE /api/profile
 router.delete('/', async (req, res) => {
   try {
-    await clearProfile(req.userId);
+    const pid = req.query.projectId ? Number(req.query.projectId) : null;
+    await clearProfile(req.userId, pid);
     return res.json({ ok: true });
   } catch (err) {
     console.error('[profile delete error]', err);

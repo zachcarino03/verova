@@ -93,7 +93,7 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
     await insertMessage('user', dbContent, uid, pid);
 
     const history = await getAllMessages(uid, pid);
-    const profile = await getProfile(uid);
+    const profile = await getProfile(uid, pid);
 
     const recentMessages = history.slice(-20);
     // Replace the last message's content with the (possibly multimodal) claudeContent
@@ -185,7 +185,7 @@ router.post('/init', chatLimiter, chatDailyLimiter, validate(projectOnlySchema),
 
   try {
     const history = await getAllMessages(uid, pid);
-    const profile = await getProfile(uid);
+    const profile = await getProfile(uid, pid);
 
     if (history.length > 0) {
       return res.json({ message: history[0].content, shouldStartDocument: false });
@@ -230,7 +230,7 @@ router.post('/reset', validate(projectOnlySchema), async (req, res) => {
   const uid = req.userId;
   try {
     await clearConversation(uid, pid);
-    if (!pid) await clearProfile(uid);
+    await clearProfile(uid, pid);
     return res.json({ ok: true });
   } catch (err) {
     console.error('[reset error]', err);
@@ -292,7 +292,7 @@ Project scope rules:
 
 async function extractAndSaveProfile(userId, projectId = null) {
   const history = await getAllMessages(userId, projectId);
-  const currentProfile = await getProfile(userId);
+  const currentProfile = await getProfile(userId, projectId);
 
   if (history.length < 4) return;
 
@@ -332,9 +332,9 @@ async function extractAndSaveProfile(userId, projectId = null) {
         ? [...new Set([...existing, ...value])]
         : value;
       const cap = SECTION_CAPS[key];
-      await upsertProfileKey(key, cap ? merged.slice(0, cap) : merged, userId);
+      await upsertProfileKey(key, cap ? merged.slice(0, cap) : merged, userId, projectId);
     } else {
-      await upsertProfileKey(key, value, userId);
+      await upsertProfileKey(key, value, userId, projectId);
     }
   }
 }

@@ -60,8 +60,11 @@ export async function fetchConversation(projectId = null) {
 // Profile
 // ---------------------------------------------------------------------------
 
-export async function fetchProfile() {
-  const res = await fetch(`${BASE_URL}/api/profile`, { headers: await authHeaders() });
+export async function fetchProfile(projectId = null) {
+  const url = projectId
+    ? `${BASE_URL}/api/profile?projectId=${projectId}`
+    : `${BASE_URL}/api/profile`;
+  const res = await fetch(url, { headers: await authHeaders() });
   if (!res.ok) throw new Error(`Fetch profile failed: ${res.status}`);
   return res.json();
 }

@@ -84,10 +84,10 @@ async function init() {
     CREATE TABLE IF NOT EXISTS profile (
       id         SERIAL PRIMARY KEY,
       user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      project_id INTEGER REFERENCES projects(id) ON DELETE CASCADE,
       key        TEXT NOT NULL,
       value      TEXT NOT NULL,
-      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      UNIQUE(user_id, key)
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
 
@@ -110,7 +110,7 @@ async function init() {
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_messages_conv       ON messages(conversation_id, id)`);
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_messages_user       ON messages(user_id, id)`);
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_messages_proj       ON messages(project_id, id)`);
-  await pool.query(`CREATE INDEX IF NOT EXISTS idx_profile_user        ON profile(user_id, key)`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_profile_user        ON profile(user_id, project_id, key)`);
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_usage_logs_user     ON usage_logs(user_id, created_at)`);
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_usage_logs_event    ON usage_logs(event, created_at)`);
 
@@ -124,6 +124,27 @@ async function init() {
   await pool.query(`ALTER TABLE projects ADD COLUMN IF NOT EXISTS pinned BOOLEAN NOT NULL DEFAULT FALSE`);
   await pool.query(`ALTER TABLE projects ADD COLUMN IF NOT EXISTS archived BOOLEAN NOT NULL DEFAULT FALSE`);
   await pool.query(`ALTER TABLE projects ADD COLUMN IF NOT EXISTS share_token TEXT`);
+
+  // --- profile project-scoping migration (added after initial launch) ---
+  await pool.query(`ALTER TABLE profile ADD COLUMN IF NOT EXISTS project_id INTEGER REFERENCES projects(id) ON DELETE CASCADE`);
+  await pool.query(`
+    DO $$
+    BEGIN
+      IF EXISTS (
+        SELECT 1 FROM information_schema.table_constraints
+        WHERE table_name = 'profile'
+          AND constraint_name = 'profile_user_id_key_key'
+          AND constraint_type = 'UNIQUE'
+      ) THEN
+        ALTER TABLE profile DROP CONSTRAINT profile_user_id_key_key;
+      END IF;
+    END
+    $$
+  `);
+  await pool.query(`
+    CREATE UNIQUE INDEX IF NOT EXISTS uniq_profile_user_proj_key
+    ON profile(user_id, COALESCE(project_id, -1), key)
+  `);
 
   console.log('[db] PostgreSQL tables and indexes ready');
 }
@@ -261,23 +282,27 @@ async function clearConversation(userId, projectId = null) {
 
 const VALID_PROFILE_KEYS = ['traits', 'experiences', 'values', 'goals', 'tone', 'raw_quotes'];
 
-async function upsertProfileKey(key, value, userId) {
+async function upsertProfileKey(key, value, userId, projectId = null) {
   if (!VALID_PROFILE_KEYS.includes(key)) {
     throw new Error(`Invalid profile key: ${key}`);
   }
   const serialized = typeof value === 'string' ? value : JSON.stringify(value);
+  const pid = projectId ? Number(projectId) : null;
   return pool.query(
-    `INSERT INTO profile (user_id, key, value, updated_at)
-     VALUES ($1, $2, $3, NOW())
-     ON CONFLICT(user_id, key) DO UPDATE SET
+    `INSERT INTO profile (user_id, project_id, key, value, updated_at)
+     VALUES ($1, $2, $3, $4, NOW())
+     ON CONFLICT(user_id, COALESCE(project_id, -1), key) DO UPDATE SET
        value = EXCLUDED.value,
        updated_at = NOW()`,
-    [userId, key, serialized]
+    [userId, pid, key, serialized]
   );
 }
 
-async function getProfile(userId) {
-  const rows = await all(`SELECT key, value FROM profile WHERE user_id = $1`, [userId]);
+async function getProfile(userId, projectId = null) {
+  const pid = projectId ? Number(projectId) : null;
+  const rows = pid != null
+    ? await all(`SELECT key, value FROM profile WHERE user_id = $1 AND project_id = $2`, [userId, pid])
+    : await all(`SELECT key, value FROM profile WHERE user_id = $1 AND project_id IS NULL`, [userId]);
   const profile = {};
   for (const row of rows) {
     try { profile[row.key] = JSON.parse(row.value); }
@@ -286,8 +311,12 @@ async function getProfile(userId) {
   return profile;
 }
 
-async function clearProfile(userId) {
-  return pool.query(`DELETE FROM profile WHERE user_id = $1`, [userId]);
+async function clearProfile(userId, projectId = null) {
+  const pid = projectId ? Number(projectId) : null;
+  if (pid != null) {
+    return pool.query(`DELETE FROM profile WHERE user_id = $1 AND project_id = $2`, [userId, pid]);
+  }
+  return pool.query(`DELETE FROM profile WHERE user_id = $1 AND project_id IS NULL`, [userId]);
 }
 
 // ---------------------------------------------------------------------------

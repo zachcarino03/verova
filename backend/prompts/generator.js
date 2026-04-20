@@ -13,7 +13,7 @@ const FORMAT_INSTRUCTIONS = {
 - Use PEA structure (Point → Evidence → Analysis) in  every body paragraph. Each paragraph STARTS with a clear, arguable point (not a description). Then back it up with a specific piece of evidence — a real story, moment, or detail from their life. Then ANALYZE it: explain what it reveals, why it matters, what it changed.
 - Opening hook: drop the reader into a specific moment, image, or tension. No throat-clearing. No "I have always been passionate about..."
 - 3-4 body paragraphs, each one advancing an ARGUMENT about who this person is — not just describing events.
-- Conclusion: call back to the opeconing hook. Leave the reader with something that sticks. Don't just summarize.
+- Conclusion: call back to the opeconing  hook. Leave the reader with something that sticks. Don't just summarize.
 - No bullet points. Paragraphs separated by blank lines. Flowing prose only. No bold or special formatting.
 - Every paragraph should feel like it's GOING somewhere, not just sitting there explaining.`,
   'cover letter': `Format: Date on first line. "Dear [Hiring Team / specific name]," greeting — bold the recipient name or team: **Dear [Name],**. Paragraph 1: why this specific role and company excite you (be specific, not generic) — bold the company name on first mention. Paragraph 2: the specific experience or moment that makes you the right fit. Paragraph 3: forward-looking — what you'll bring, and a clear call to action. Sign off with "Sincerely," or "Best," followed by their **[Full Name]** on the next line (bolded). No bullet points. Professional letter format. Use markdown bold (**text**) only for: recipient name, company name, sender name in sign-off.`,
