@@ -78,15 +78,17 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
     setMicError(null);
 
     try {
-      // Prefer a real physical mic over virtual audio devices (Zoom, BlackHole, etc.)
-      // that return silence when no call is active.
+      // Prefer built-in mic > other real mics > system default.
+      // Skip virtual audio drivers (Zoom, BlackHole) that return silence.
       const VIRTUAL_RE = /virtual|zoom|blackhole|loopback|soundflower|cable|vb-audio/i;
+      const BUILTIN_RE = /built-in|macbook|internal|laptop/i;
       let audioConstraint = true;
       try {
         const devices = await navigator.mediaDevices.enumerateDevices();
         const inputs = devices.filter(d => d.kind === 'audioinput');
-        const realMic = inputs.find(d => d.label && !VIRTUAL_RE.test(d.label));
-        if (realMic) audioConstraint = { deviceId: { ideal: realMic.deviceId } };
+        const real = inputs.filter(d => d.label && !VIRTUAL_RE.test(d.label));
+        const preferred = real.find(d => BUILTIN_RE.test(d.label)) ?? real[0];
+        if (preferred) audioConstraint = { deviceId: { ideal: preferred.deviceId } };
       } catch { /* enumerateDevices may need permission first — fallback to default */ }
 
       const micStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraint });
