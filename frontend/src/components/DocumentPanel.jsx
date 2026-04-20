@@ -69,7 +69,6 @@ export default function DocumentPanel({
   const emailDragRef = useRef(false);
   const emailDragStartYRef = useRef(0);
   const emailDragStartHRef = useRef(0);
-  const pillsScrollRef = useRef(null);
   const toolbarScrollRef = useRef(null);
   const [updateInput, setUpdateInput] = useState('');
   const [showUpdateBox, setShowUpdateBox] = useState(false);
@@ -196,19 +195,17 @@ export default function DocumentPanel({
   const newDocRef = useRef('');
   const generatedDocRef = useRef('');
 
-  // Wheel-to-horizontal scroll for mouse users (pills + toolbar)
+  // Wheel-to-horizontal scroll for mouse/trackpad users on the unified toolbar
   useEffect(() => {
-    const els = [pillsScrollRef.current, toolbarScrollRef.current].filter(Boolean);
-    const handlers = els.map(el => {
-      const fn = (e) => {
-        if (e.deltaY === 0) return;
-        e.preventDefault();
-        el.scrollLeft += e.deltaY;
-      };
-      el.addEventListener('wheel', fn, { passive: false });
-      return { el, fn };
-    });
-    return () => handlers.forEach(({ el, fn }) => el.removeEventListener('wheel', fn));
+    const el = toolbarScrollRef.current;
+    if (!el) return;
+    const fn = (e) => {
+      if (e.deltaY === 0) return;
+      e.preventDefault();
+      el.scrollLeft += e.deltaY;
+    };
+    el.addEventListener('wheel', fn, { passive: false });
+    return () => el.removeEventListener('wheel', fn);
   }, []);
 
   // Load document into Tiptap when streaming finishes or externally set (version restore).
@@ -553,310 +550,279 @@ export default function DocumentPanel({
   return (
     <div className="flex flex-col h-full bg-[#0f0f1a] relative">
 
-      {/* Header */}
-      <div className="px-6 py-4 border-b border-white/[0.06] shrink-0 flex items-center gap-3 min-w-0">
+      {/* Unified scrollable toolbar — single row, horizontal scroll to see all */}
+      <div
+        ref={toolbarScrollRef}
+        className="border-b border-white/[0.06] shrink-0 flex items-center gap-1 px-4 py-2 overflow-x-auto scrollbar-hide"
+        style={{ WebkitOverflowScrolling: 'touch' }}
+      >
 
-        {/* Doc type pills — scrollable */}
-        <div className="flex-1 min-w-0">
-          <div id="tour-doc-types" ref={pillsScrollRef} className="flex gap-1.5 flex-nowrap overflow-x-auto scrollbar-hide">
-            {DOC_TYPES.map(type => (
-              <Tooltip key={type} text={`write a ${type}`} position="bottom">
-                <button
-                  onClick={() => !isStreaming && onDocumentTypeChange?.(type)}
-                  disabled={isStreaming}
-                  className={[
-                    'px-3 py-1 rounded-full text-xs font-body capitalize transition-all duration-200 whitespace-nowrap',
-                    documentType === type
-                      ? 'bg-amber-400 text-[#0a0a0f] font-medium'
-                      : 'bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08]',
-                    isStreaming ? 'cursor-not-allowed' : 'cursor-pointer',
-                  ].join(' ')}
-                >
-                  {type}
-                </button>
-              </Tooltip>
-            ))}
-          </div>
-        </div>
-
-        {/* Status + actions — always visible, never clipped */}
-        <div className="flex items-center gap-2 shrink-0">
-          {status === 'streaming' && (
-            <span className="flex items-center gap-1.5 text-xs text-amber-400/80 font-body">
-              <span className="inline-block w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-              updating...
-            </span>
-          )}
-          {status === 'saved' && (
-            <span className="text-xs text-white/30 font-body transition-opacity duration-500">saved ✓</span>
-          )}
-          {status === 'error' && (
-            <span className="text-xs text-red-400/70 font-body">error — try again</span>
-          )}
-
-          {/* Diff accept/undo */}
-          {diffView && !isStreaming && (
-            <>
-              <Tooltip text="keep these changes" position="bottom">
-                <button
-                  onClick={() => setDiffView(null)}
-                  className="px-3 py-1 rounded-full text-xs font-body bg-green-500/15 text-green-400 hover:bg-green-500/25 transition-all duration-200"
-                >
-                  accept
-                </button>
-              </Tooltip>
-              <Tooltip text="revert to previous version" position="bottom">
-                <button
-                  onClick={() => { setDocument(diffView.prevDoc); setDiffView(null); }}
-                  className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
-                >
-                  undo
-                </button>
-              </Tooltip>
-            </>
-          )}
-
-          {document && !isStreaming && !diffView && (
-            <>
-              {/* Edit group */}
-              <div className="flex items-center gap-1">
-                <Tooltip text="give an edit instruction" position="bottom">
-                  <button
-                    id="tour-refine"
-                    onClick={() => setShowUpdateBox(v => !v)}
-                    className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
-                  >
-                    refine
-                  </button>
-                </Tooltip>
-              </div>
-
-              <div className="w-px h-3.5 bg-white/[0.15] shrink-0 mx-0.5" />
-
-              {/* Export group */}
-              <div id="tour-export" className="flex items-center gap-1">
-                <Tooltip text="copy text to clipboard" position="bottom">
-                  <button
-                    onClick={handleCopy}
-                    className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
-                  >
-                    {copied ? 'copied ✓' : 'copy'}
-                  </button>
-                </Tooltip>
-                <Tooltip text="download as Word doc" position="bottom">
-                  <button
-                    onClick={handleDownloadDocx}
-                    className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
-                  >
-                    .docx
-                  </button>
-                </Tooltip>
-                <Tooltip text="download as PDF" position="bottom">
-                  <button
-                    onClick={handleDownloadPdf}
-                    className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
-                  >
-                    .pdf
-                  </button>
-                </Tooltip>
-                <Tooltip text="download as plain text" position="bottom">
-                  <button
-                    onClick={handleDownload}
-                    className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200"
-                  >
-                    .txt
-                  </button>
-                </Tooltip>
-              </div>
-
-              <div className="w-px h-3.5 bg-white/[0.15] shrink-0 mx-0.5" />
-            </>
-          )}
-
-          {!isStreaming && (
-            <div className="flex items-center gap-1">
-              {document && (
-                <Tooltip text="clear document (keeps chat)" position="bottom">
-                  <button
-                    onClick={() => {
-                      setDocument('');
-                      setCritique(null);
-                      setDiffView(null);
-                      if (editor) { loadingEditorRef.current = true; editor.commands.clearContent(); loadingEditorRef.current = false; }
-                      if (projectId) updateProjectFields(projectId, { document_content: '' }).catch(console.error);
-                      onClearDocument?.();
-                    }}
-                    className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/30 hover:text-red-400/60 hover:bg-red-400/[0.06] transition-all duration-200"
-                  >
-                    clear
-                  </button>
-                </Tooltip>
-              )}
-              <Tooltip text={document ? 'rewrite from scratch' : 'generate your document'} position="bottom">
-                <button
-                  id="tour-regenerate"
-                  onClick={startGeneration}
-                  className="px-3 py-1 rounded-full text-xs font-body bg-amber-400/10 text-amber-400/80 hover:bg-amber-400/20 hover:text-amber-400 transition-all duration-200 border border-amber-400/20"
-                >
-                  {document ? 'regenerate' : 'generate'}
-                </button>
-              </Tooltip>
-            </div>
-          )}
-
-          {versions.length > 0 && (
-            <>
-              <div className="w-px h-3.5 bg-white/[0.15] shrink-0 mx-0.5" />
-              <div className="relative">
-                <Tooltip text="browse saved versions" position="bottom">
-                  <button
-                    id="tour-history"
-                    onClick={() => { setShowHistory(v => !v); setPreviewVersion(null); }}
-                    className={[
-                      'flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-body transition-all duration-200',
-                      showHistory
-                        ? 'bg-white/[0.08] text-white/60'
-                        : 'bg-white/[0.05] text-white/30 hover:text-white/55 hover:bg-white/[0.07]',
-                    ].join(' ')}
-                  >
-                    <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
-                      <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.3"/>
-                      <path d="M6 3.5v2.75l1.5 1.25" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
-                    </svg>
-                    history
-                  </button>
-                </Tooltip>
-
-                {/* Version-saved toast — appears for 3s after any version save */}
-                {versionToast && (
-                  <button
-                    onClick={() => { setVersionToast(false); setShowHistory(true); setPreviewVersion(null); }}
-                    className="absolute bottom-full right-0 mb-2 whitespace-nowrap flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-body bg-[#1a1a2e] border border-amber-400/25 text-amber-400/80 hover:border-amber-400/50 hover:text-amber-400 transition-all duration-200 shadow-lg animate-fade-in"
-                  >
-                    <svg width="9" height="9" viewBox="0 0 12 12" fill="none">
-                      <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.3"/>
-                      <path d="M6 3.5v2.75l1.5 1.25" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
-                    </svg>
-                    version saved — view history
-                  </button>
-                )}
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Formatting toolbar — shown when document exists */}
-      {document && !isStreaming && (
-        <div ref={toolbarScrollRef} className="px-5 py-2 border-b border-white/[0.04] shrink-0 flex items-center gap-0.5 bg-[#0a0a0f]/60 overflow-x-auto scrollbar-hide animate-fade-in">
-
-          {/* Bold */}
-          <Tooltip text="bold" position="bottom">
-            <button
-              onClick={() => editor?.chain().focus().toggleBold().run()}
-              className={['w-7 h-7 rounded flex items-center justify-center text-xs font-bold transition-all',
-                editor?.isActive('bold') ? 'bg-amber-400/15 text-amber-400' : 'text-white/40 hover:text-white/80 hover:bg-white/[0.06]'
-              ].join(' ')}
-            >B</button>
-          </Tooltip>
-
-          {/* Italic */}
-          <Tooltip text="italic" position="bottom">
-            <button
-              onClick={() => editor?.chain().focus().toggleItalic().run()}
-              className={['w-7 h-7 rounded flex items-center justify-center text-xs italic transition-all',
-                editor?.isActive('italic') ? 'bg-amber-400/15 text-amber-400' : 'text-white/40 hover:text-white/80 hover:bg-white/[0.06]'
-              ].join(' ')}
-            >I</button>
-          </Tooltip>
-
-          {/* Strikethrough */}
-          <Tooltip text="strikethrough" position="bottom">
-            <button
-              onClick={() => editor?.chain().focus().toggleStrike().run()}
-              className={['w-7 h-7 rounded flex items-center justify-center text-xs line-through transition-all',
-                editor?.isActive('strike') ? 'bg-amber-400/15 text-amber-400' : 'text-white/40 hover:text-white/80 hover:bg-white/[0.06]'
-              ].join(' ')}
-            >S</button>
-          </Tooltip>
-
-          <span className="w-px h-4 bg-white/[0.08] mx-1.5 shrink-0" />
-
-          {/* Headings */}
-          {[1, 2, 3].map((level) => (
-            <Tooltip key={level} text={`heading ${level}`} position="bottom">
+        {/* Doc type pills */}
+        <div id="tour-doc-types" className="flex gap-1.5 shrink-0">
+          {DOC_TYPES.map(type => (
+            <Tooltip key={type} text={`write a ${type}`} position="bottom">
               <button
-                onClick={() => editor?.chain().focus().toggleHeading({ level }).run()}
-                className={['w-7 h-7 rounded flex items-center justify-center text-[10px] font-semibold transition-all',
-                  editor?.isActive('heading', { level }) ? 'bg-amber-400/15 text-amber-400' : 'text-white/40 hover:text-white/80 hover:bg-white/[0.06]'
-                ].join(' ')}
-              >H{level}</button>
-            </Tooltip>
-          ))}
-
-          <span className="w-px h-4 bg-white/[0.08] mx-1.5 shrink-0" />
-
-          {/* Lists */}
-          <Tooltip text="bullet list" position="bottom">
-            <button
-              onClick={() => editor?.chain().focus().toggleBulletList().run()}
-              className={['w-7 h-7 rounded flex items-center justify-center transition-all',
-                editor?.isActive('bulletList') ? 'bg-amber-400/15 text-amber-400' : 'text-white/40 hover:text-white/80 hover:bg-white/[0.06]'
-              ].join(' ')}
-            >
-              <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><circle cx="2" cy="4" r="1.2" fill="currentColor"/><circle cx="2" cy="8" r="1.2" fill="currentColor"/><circle cx="2" cy="12" r="1.2" fill="currentColor"/><path d="M5 4h7M5 8h7M5 12h7" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
-            </button>
-          </Tooltip>
-          <Tooltip text="numbered list" position="bottom">
-            <button
-              onClick={() => editor?.chain().focus().toggleOrderedList().run()}
-              className={['w-7 h-7 rounded flex items-center justify-center transition-all',
-                editor?.isActive('orderedList') ? 'bg-amber-400/15 text-amber-400' : 'text-white/40 hover:text-white/80 hover:bg-white/[0.06]'
-              ].join(' ')}
-            >
-              <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><text x="0.5" y="5.5" fontSize="4.5" fill="currentColor" fontFamily="sans-serif">1.</text><text x="0.5" y="9.5" fontSize="4.5" fill="currentColor" fontFamily="sans-serif">2.</text><text x="0" y="13.5" fontSize="4.5" fill="currentColor" fontFamily="sans-serif">3.</text><path d="M6 4h6M6 8h6M6 12h6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
-            </button>
-          </Tooltip>
-
-          <span className="w-px h-4 bg-white/[0.08] mx-1.5 shrink-0" />
-
-          {/* Alignment */}
-          {[
-            { align: 'left',    icon: 'M2 4h10M2 7h7M2 10h10M2 13h7' },
-            { align: 'center',  icon: 'M2 4h10M3.5 7h7M2 10h10M3.5 13h7' },
-            { align: 'right',   icon: 'M2 4h10M5 7h7M2 10h10M5 13h7' },
-            { align: 'justify', icon: 'M2 4h10M2 7h10M2 10h10M2 13h8' },
-          ].map(({ align, icon }) => (
-            <Tooltip key={align} text={`align ${align}`} position="bottom">
-              <button
-                onClick={() => editor?.chain().focus().setTextAlign(align).run()}
-                className={['w-7 h-7 rounded flex items-center justify-center transition-all',
-                  editor?.isActive({ textAlign: align }) ? 'bg-amber-400/15 text-amber-400' : 'text-white/40 hover:text-white/80 hover:bg-white/[0.06]'
+                onClick={() => !isStreaming && onDocumentTypeChange?.(type)}
+                disabled={isStreaming}
+                className={[
+                  'px-3 py-1 rounded-full text-xs font-body capitalize transition-all duration-200 whitespace-nowrap shrink-0',
+                  documentType === type
+                    ? 'bg-amber-400 text-[#0a0a0f] font-medium'
+                    : 'bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08]',
+                  isStreaming ? 'cursor-not-allowed' : 'cursor-pointer',
                 ].join(' ')}
               >
-                <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
-                  <path d={icon} stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
-                </svg>
+                {type}
               </button>
             </Tooltip>
           ))}
-
-          <span className="w-px h-4 bg-white/[0.08] mx-1.5 shrink-0" />
-
-          {/* Font size */}
-          <Tooltip text="font size" position="bottom">
-            <select
-              value={fontSize}
-              onChange={e => setFontSize(Number(e.target.value))}
-              className="h-7 px-1.5 rounded bg-white/[0.04] text-white/50 text-[11px] font-body border border-white/[0.06] hover:bg-white/[0.07] focus:outline-none cursor-pointer transition-all"
-            >
-              {[12, 13, 14, 15, 16, 17, 18, 20, 22, 24].map(s => (
-                <option key={s} value={s}>{s}px</option>
-              ))}
-            </select>
-          </Tooltip>
         </div>
-      )}
+
+        {/* Status indicator */}
+        {status === 'streaming' && (
+          <span className="shrink-0 flex items-center gap-1.5 text-xs text-amber-400/80 font-body ml-2 mr-1">
+            <span className="inline-block w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+            updating...
+          </span>
+        )}
+        {status === 'saved' && (
+          <span className="shrink-0 text-xs text-white/30 font-body ml-2 mr-1 transition-opacity duration-500">saved ✓</span>
+        )}
+        {status === 'error' && (
+          <span className="shrink-0 text-xs text-red-400/70 font-body ml-2 mr-1">error — try again</span>
+        )}
+
+        {/* Formatting buttons — only when doc exists and not streaming */}
+        {document && !isStreaming && (
+          <>
+            <span className="w-px h-4 bg-white/[0.08] mx-2 shrink-0" />
+
+            <Tooltip text="bold" position="bottom">
+              <button
+                onClick={() => editor?.chain().focus().toggleBold().run()}
+                className={['w-7 h-7 rounded flex items-center justify-center text-xs font-bold transition-all shrink-0',
+                  editor?.isActive('bold') ? 'bg-amber-400/15 text-amber-400' : 'text-white/40 hover:text-white/80 hover:bg-white/[0.06]'
+                ].join(' ')}
+              >B</button>
+            </Tooltip>
+            <Tooltip text="italic" position="bottom">
+              <button
+                onClick={() => editor?.chain().focus().toggleItalic().run()}
+                className={['w-7 h-7 rounded flex items-center justify-center text-xs italic transition-all shrink-0',
+                  editor?.isActive('italic') ? 'bg-amber-400/15 text-amber-400' : 'text-white/40 hover:text-white/80 hover:bg-white/[0.06]'
+                ].join(' ')}
+              >I</button>
+            </Tooltip>
+            <Tooltip text="strikethrough" position="bottom">
+              <button
+                onClick={() => editor?.chain().focus().toggleStrike().run()}
+                className={['w-7 h-7 rounded flex items-center justify-center text-xs line-through transition-all shrink-0',
+                  editor?.isActive('strike') ? 'bg-amber-400/15 text-amber-400' : 'text-white/40 hover:text-white/80 hover:bg-white/[0.06]'
+                ].join(' ')}
+              >S</button>
+            </Tooltip>
+
+            <span className="w-px h-4 bg-white/[0.08] mx-1.5 shrink-0" />
+
+            {[1, 2, 3].map((level) => (
+              <Tooltip key={level} text={`heading ${level}`} position="bottom">
+                <button
+                  onClick={() => editor?.chain().focus().toggleHeading({ level }).run()}
+                  className={['w-7 h-7 rounded flex items-center justify-center text-[10px] font-semibold transition-all shrink-0',
+                    editor?.isActive('heading', { level }) ? 'bg-amber-400/15 text-amber-400' : 'text-white/40 hover:text-white/80 hover:bg-white/[0.06]'
+                  ].join(' ')}
+                >H{level}</button>
+              </Tooltip>
+            ))}
+
+            <span className="w-px h-4 bg-white/[0.08] mx-1.5 shrink-0" />
+
+            <Tooltip text="bullet list" position="bottom">
+              <button
+                onClick={() => editor?.chain().focus().toggleBulletList().run()}
+                className={['w-7 h-7 rounded flex items-center justify-center transition-all shrink-0',
+                  editor?.isActive('bulletList') ? 'bg-amber-400/15 text-amber-400' : 'text-white/40 hover:text-white/80 hover:bg-white/[0.06]'
+                ].join(' ')}
+              >
+                <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><circle cx="2" cy="4" r="1.2" fill="currentColor"/><circle cx="2" cy="8" r="1.2" fill="currentColor"/><circle cx="2" cy="12" r="1.2" fill="currentColor"/><path d="M5 4h7M5 8h7M5 12h7" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
+              </button>
+            </Tooltip>
+            <Tooltip text="numbered list" position="bottom">
+              <button
+                onClick={() => editor?.chain().focus().toggleOrderedList().run()}
+                className={['w-7 h-7 rounded flex items-center justify-center transition-all shrink-0',
+                  editor?.isActive('orderedList') ? 'bg-amber-400/15 text-amber-400' : 'text-white/40 hover:text-white/80 hover:bg-white/[0.06]'
+                ].join(' ')}
+              >
+                <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><text x="0.5" y="5.5" fontSize="4.5" fill="currentColor" fontFamily="sans-serif">1.</text><text x="0.5" y="9.5" fontSize="4.5" fill="currentColor" fontFamily="sans-serif">2.</text><text x="0" y="13.5" fontSize="4.5" fill="currentColor" fontFamily="sans-serif">3.</text><path d="M6 4h6M6 8h6M6 12h6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
+              </button>
+            </Tooltip>
+
+            <span className="w-px h-4 bg-white/[0.08] mx-1.5 shrink-0" />
+
+            {[
+              { align: 'left',    icon: 'M2 4h10M2 7h7M2 10h10M2 13h7' },
+              { align: 'center',  icon: 'M2 4h10M3.5 7h7M2 10h10M3.5 13h7' },
+              { align: 'right',   icon: 'M2 4h10M5 7h7M2 10h10M5 13h7' },
+              { align: 'justify', icon: 'M2 4h10M2 7h10M2 10h10M2 13h8' },
+            ].map(({ align, icon }) => (
+              <Tooltip key={align} text={`align ${align}`} position="bottom">
+                <button
+                  onClick={() => editor?.chain().focus().setTextAlign(align).run()}
+                  className={['w-7 h-7 rounded flex items-center justify-center transition-all shrink-0',
+                    editor?.isActive({ textAlign: align }) ? 'bg-amber-400/15 text-amber-400' : 'text-white/40 hover:text-white/80 hover:bg-white/[0.06]'
+                  ].join(' ')}
+                >
+                  <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
+                    <path d={icon} stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+                  </svg>
+                </button>
+              </Tooltip>
+            ))}
+
+            <span className="w-px h-4 bg-white/[0.08] mx-1.5 shrink-0" />
+
+            <Tooltip text="font size" position="bottom">
+              <select
+                value={fontSize}
+                onChange={e => setFontSize(Number(e.target.value))}
+                className="h-7 px-1.5 rounded bg-white/[0.04] text-white/50 text-[11px] font-body border border-white/[0.06] hover:bg-white/[0.07] focus:outline-none cursor-pointer transition-all shrink-0"
+              >
+                {[12, 13, 14, 15, 16, 17, 18, 20, 22, 24].map(s => (
+                  <option key={s} value={s}>{s}px</option>
+                ))}
+              </select>
+            </Tooltip>
+          </>
+        )}
+
+        {/* Diff accept/undo */}
+        {diffView && !isStreaming && (
+          <>
+            <span className="w-px h-4 bg-white/[0.08] mx-2 shrink-0" />
+            <Tooltip text="keep these changes" position="bottom">
+              <button
+                onClick={() => setDiffView(null)}
+                className="px-3 py-1 rounded-full text-xs font-body bg-green-500/15 text-green-400 hover:bg-green-500/25 transition-all duration-200 shrink-0"
+              >
+                accept
+              </button>
+            </Tooltip>
+            <Tooltip text="revert to previous version" position="bottom">
+              <button
+                onClick={() => { setDocument(diffView.prevDoc); setDiffView(null); }}
+                className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200 shrink-0"
+              >
+                undo
+              </button>
+            </Tooltip>
+          </>
+        )}
+
+        {/* Action buttons — refine, export, clear, generate */}
+        {document && !isStreaming && !diffView && (
+          <>
+            <span className="w-px h-4 bg-white/[0.08] mx-2 shrink-0" />
+            <Tooltip text="give an edit instruction" position="bottom">
+              <button
+                id="tour-refine"
+                onClick={() => setShowUpdateBox(v => !v)}
+                className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200 shrink-0"
+              >
+                refine
+              </button>
+            </Tooltip>
+            <span className="w-px h-4 bg-white/[0.08] mx-2 shrink-0" />
+            <div id="tour-export" className="flex items-center gap-1 shrink-0">
+              <Tooltip text="copy text to clipboard" position="bottom">
+                <button onClick={handleCopy} className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200">
+                  {copied ? 'copied ✓' : 'copy'}
+                </button>
+              </Tooltip>
+              <Tooltip text="download as Word doc" position="bottom">
+                <button onClick={handleDownloadDocx} className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200">.docx</button>
+              </Tooltip>
+              <Tooltip text="download as PDF" position="bottom">
+                <button onClick={handleDownloadPdf} className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200">.pdf</button>
+              </Tooltip>
+              <Tooltip text="download as plain text" position="bottom">
+                <button onClick={handleDownload} className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/40 hover:text-white/70 hover:bg-white/[0.08] transition-all duration-200">.txt</button>
+              </Tooltip>
+            </div>
+            <span className="w-px h-4 bg-white/[0.08] mx-2 shrink-0" />
+            <Tooltip text="clear document (keeps chat)" position="bottom">
+              <button
+                onClick={() => {
+                  setDocument('');
+                  setCritique(null);
+                  setDiffView(null);
+                  if (editor) { loadingEditorRef.current = true; editor.commands.clearContent(); loadingEditorRef.current = false; }
+                  if (projectId) updateProjectFields(projectId, { document_content: '' }).catch(console.error);
+                  onClearDocument?.();
+                }}
+                className="px-3 py-1 rounded-full text-xs font-body bg-white/[0.05] text-white/30 hover:text-red-400/60 hover:bg-red-400/[0.06] transition-all duration-200 shrink-0"
+              >
+                clear
+              </button>
+            </Tooltip>
+          </>
+        )}
+
+        {!isStreaming && (
+          <>
+            <span className="w-px h-4 bg-white/[0.08] mx-2 shrink-0" />
+            <Tooltip text={document ? 'rewrite from scratch' : 'generate your document'} position="bottom">
+              <button
+                id="tour-regenerate"
+                onClick={startGeneration}
+                className="px-3 py-1 rounded-full text-xs font-body bg-amber-400/10 text-amber-400/80 hover:bg-amber-400/20 hover:text-amber-400 transition-all duration-200 border border-amber-400/20 shrink-0"
+              >
+                {document ? 'regenerate' : 'generate'}
+              </button>
+            </Tooltip>
+          </>
+        )}
+
+        {/* History */}
+        {versions.length > 0 && (
+          <>
+            <span className="w-px h-4 bg-white/[0.08] mx-2 shrink-0" />
+            <div className="relative shrink-0">
+              <Tooltip text="browse saved versions" position="bottom">
+                <button
+                  id="tour-history"
+                  onClick={() => { setShowHistory(v => !v); setPreviewVersion(null); }}
+                  className={[
+                    'flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-body transition-all duration-200',
+                    showHistory
+                      ? 'bg-white/[0.08] text-white/60'
+                      : 'bg-white/[0.05] text-white/30 hover:text-white/55 hover:bg-white/[0.07]',
+                  ].join(' ')}
+                >
+                  <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
+                    <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.3"/>
+                    <path d="M6 3.5v2.75l1.5 1.25" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                  history
+                </button>
+              </Tooltip>
+
+              {versionToast && (
+                <button
+                  onClick={() => { setVersionToast(false); setShowHistory(true); setPreviewVersion(null); }}
+                  className="absolute bottom-full right-0 mb-2 whitespace-nowrap flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-body bg-[#1a1a2e] border border-amber-400/25 text-amber-400/80 hover:border-amber-400/50 hover:text-amber-400 transition-all duration-200 shadow-lg animate-fade-in"
+                >
+                  <svg width="9" height="9" viewBox="0 0 12 12" fill="none">
+                    <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.3"/>
+                    <path d="M6 3.5v2.75l1.5 1.25" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                  version saved — view history
+                </button>
+              )}
+            </div>
+          </>
+        )}
+      </div>
 
       {/* Version history panel */}
       {/* Version history overlay */}
