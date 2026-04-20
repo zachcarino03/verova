@@ -83,6 +83,23 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
       const track = micStream.getAudioTracks()[0];
       console.log('[STT] mic device:', track?.label, track?.getSettings());
 
+      // Chrome/macOS: getUserMedia sometimes returns a live-but-silent stream
+      // until the audio pipeline is activated via AudioContext. Route through
+      // a source node briefly to force Chrome to initialize the capture pipeline.
+      await new Promise(resolve => {
+        try {
+          const ac = new AudioContext();
+          const src = ac.createMediaStreamSource(micStream);
+          src.connect(ac.destination);
+          setTimeout(() => {
+            try { src.disconnect(); ac.close(); } catch { /* ignore */ }
+            resolve();
+          }, 200);
+        } catch {
+          resolve();
+        }
+      });
+
       const params = new URLSearchParams({
         model: 'nova-2',
         language: 'en-US',
