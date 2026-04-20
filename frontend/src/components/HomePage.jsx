@@ -30,6 +30,7 @@ export default function HomePage() {
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
+  const [showDemoModal, setShowDemoModal] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [showTour, setShowTour] = useState(() => !localStorage.getItem('verova_tour_done'));
   const [isPro, setIsPro] = useState(false);
@@ -136,6 +137,18 @@ export default function HomePage() {
               )}
             </button>
           </Tooltip>
+          <Tooltip text="watch feature demos" position="bottom">
+            <button
+              onClick={() => setShowDemoModal(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-body text-white/25 hover:text-white/55 hover:bg-white/[0.05] transition-all duration-200"
+            >
+              <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
+                <circle cx="7" cy="7" r="5.5" stroke="currentColor" strokeWidth="1.3"/>
+                <path d="M5.5 5l4 2-4 2V5z" fill="currentColor" stroke="currentColor" strokeWidth="0.5" strokeLinejoin="round"/>
+              </svg>
+              demos
+            </button>
+          </Tooltip>
           <Tooltip text="replay how-it-works tour" position="bottom">
             <button
               onClick={() => { localStorage.removeItem('verova_tour_done'); setShowTour(true); }}
@@ -239,6 +252,14 @@ export default function HomePage() {
         <NewProjectModal
           onClose={() => setShowModal(false)}
           onCreate={handleCreate}
+        />
+      )}
+
+      {showDemoModal && (
+        <NewProjectModal
+          onClose={() => setShowDemoModal(false)}
+          onCreate={handleCreate}
+          demoOnly
         />
       )}
 
