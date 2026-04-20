@@ -80,6 +80,8 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
     try {
       const micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
       micStreamRef.current = micStream;
+      const track = micStream.getAudioTracks()[0];
+      console.log('[STT] mic device:', track?.label, track?.getSettings());
 
       const params = new URLSearchParams({
         model: 'nova-2',
