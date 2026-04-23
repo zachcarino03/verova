@@ -155,11 +155,11 @@ export default function Chat({
       }, 100);
     };
 
-    document.addEventListener('keydown', onKeyDown, { capture: true });
-    document.addEventListener('keyup', onKeyUp, { capture: true });
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('keyup', onKeyUp);
     return () => {
-      document.removeEventListener('keydown', onKeyDown, { capture: true });
-      document.removeEventListener('keyup', onKeyUp, { capture: true });
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('keyup', onKeyUp);
     };
   }, [supported.stt, voiceMode, hasDocument, stopListening, onVoiceDocInstruction]); // eslint-disable-line react-hooks/exhaustive-deps
 
