@@ -1319,7 +1319,7 @@ export default function DocumentPanel({
             )}
 
             {/* Verova's take — critique section */}
-            {(critique || critiqueLoading) && !isStreaming && (
+            {(critique || critiqueLoading) && !isStreaming && document && (
               <div className="mt-10 border-l-2 border-amber-400/30 pl-5">
                 <div className="flex items-center gap-2">
                   <button
