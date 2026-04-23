@@ -108,7 +108,7 @@ export default function DocumentPanel({
     editable: true,
     editorProps: {
       attributes: {
-        class: 'tiptap-doc outline-none min-h-0 w-full',
+        class: 'tiptap-doc outline-none min-h-[60vh] w-full',
         spellcheck: 'false',
       },
     },
