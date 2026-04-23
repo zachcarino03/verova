@@ -40,6 +40,7 @@ export default function ProjectView() {
   const [leftWidth, setLeftWidth] = useState(45); // percent — desktop only
   // Mobile-specific
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
+  const [mobileW, setMobileW] = useState(() => window.innerWidth);
   // In-project tour
   const [showEntryTour, setShowEntryTour] = useState(() => !localStorage.getItem('verova_project_tour_done'));
   const [showDocTour, setShowDocTour] = useState(false);
@@ -100,7 +101,7 @@ export default function ProjectView() {
 
   // Track mobile breakpoint
   useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth < 768);
+    const check = () => { setIsMobile(window.innerWidth < 768); setMobileW(window.innerWidth); };
     window.addEventListener('resize', check);
     return () => window.removeEventListener('resize', check);
   }, []);
@@ -405,8 +406,8 @@ export default function ProjectView() {
         ref={containerRef}
         className="flex-1 overflow-hidden flex"
         style={isMobile ? {
-          width: '200%',
-          transform: mobileTab === 'document' ? 'translateX(-50%)' : 'translateX(0)',
+          width: `${mobileW * 2}px`,
+          transform: mobileTab === 'document' ? `translateX(-${mobileW}px)` : 'translateX(0)',
           transition: 'transform 0.3s cubic-bezier(0.33, 1, 0.68, 1)',
           touchAction: 'pan-y',
           overscrollBehaviorX: 'none',
@@ -418,7 +419,7 @@ export default function ProjectView() {
         {/* Left: Chat */}
         <div
           className="flex flex-col border-r border-white/[0.06] shrink-0"
-          style={{ width: isMobile ? '50%' : `${leftWidth}%` }}
+          style={{ width: isMobile ? `${mobileW}px` : `${leftWidth}%` }}
         >
           {/* Desktop header */}
           <div className="hidden md:flex items-center px-4 py-2 shrink-0">
