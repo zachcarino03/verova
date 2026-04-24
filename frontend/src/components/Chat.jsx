@@ -827,7 +827,10 @@ export default function Chat({
             )}
 
             <p className="text-center text-white/15 text-[10px] mt-2 font-body">
-              enter to send · shift+enter for new line{supported.stt ? ' · hold ` to dictate' : ''}
+              {window.innerWidth < 768
+                ? (supported.stt ? 'tap send · hold ` to dictate' : 'tap send to chat')
+                : <>enter to send · shift+enter for new line{supported.stt ? ' · hold ` to dictate' : ''}</>
+              }
             </p>
           </>
         )}
