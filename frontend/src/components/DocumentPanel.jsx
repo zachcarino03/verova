@@ -193,6 +193,7 @@ export default function DocumentPanel({
   }, [projectId]);
 
   const bottomRef = useRef(null);
+  const docScrollRef = useRef(null);
   const textareaRef = useRef(null);
   const loadingEditorRef = useRef(false); // guard against onUpdate echo during programmatic loads
   const savedTimerRef = useRef(null);
@@ -244,9 +245,11 @@ export default function DocumentPanel({
     }
   }, [isStreaming, editor]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Auto-scroll while streaming
+  // Auto-scroll while streaming — scroll the container, not the page
   useEffect(() => {
-    if (isStreaming) bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (isStreaming && docScrollRef.current) {
+      docScrollRef.current.scrollTop = docScrollRef.current.scrollHeight;
+    }
   }, [document, isStreaming]);
 
   // Watch for generate trigger from App
@@ -1252,7 +1255,7 @@ export default function DocumentPanel({
       )}
 
       {/* Document body */}
-      <div id="tour-document" className="flex-1 overflow-y-auto px-8 py-8 scrollbar-show">
+      <div id="tour-document" ref={docScrollRef} className="flex-1 overflow-y-auto px-8 py-8 scrollbar-show">
         {isEmpty ? (
           <div className="h-full relative flex flex-col items-center justify-center text-center select-none cursor-text"
             onClick={() => document === '' && setDocument('\u200B')}
