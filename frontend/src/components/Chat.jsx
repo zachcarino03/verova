@@ -49,6 +49,7 @@ export default function Chat({
   const [suggestion, setSuggestion] = useState(''); // inline chat completion
   const suggestionTimerRef = useRef(null);
   const bottomRef = useRef(null);
+  const chatScrollRef = useRef(null);
   const inputRef = useRef(null);
   const fileInputRef = useRef(null);
   const initializedRef = useRef(false);
@@ -168,9 +169,11 @@ export default function Chat({
     onRegisterVoiceControls?.({ pauseSTT, resumeSTT, startButtInMonitor, stopButtInMonitor });
   }, [pauseSTT, resumeSTT]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Auto-scroll
+  // Auto-scroll — scroll the container, not the page
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (chatScrollRef.current) {
+      chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
+    }
   }, [messages, isTyping]);
 
   // Show committed text + current interim transcript while listening
@@ -555,7 +558,7 @@ export default function Chat({
       )}
 
       {/* Messages */}
-      <div id="tour-chat" className="flex-1 overflow-y-auto py-4 scrollbar-hide">
+      <div id="tour-chat" ref={chatScrollRef} className="flex-1 overflow-y-auto py-4 scrollbar-hide">
         {messages.map((msg, i) => (
           <Message
             key={msg.id ?? i}

@@ -452,7 +452,7 @@ export default function DocumentPanel({
           if (node.textContent) runs.push(new TextRun({ text: node.textContent, bold, italics, strike, size: 24, font: 'Georgia' }));
         } else if (node.nodeType === Node.ELEMENT_NODE) {
           const t = node.tagName;
-          runs.push(...parseInline(node, bold || t === 'STRONG', italics || t === 'EM', strike || t === 'S'));
+          for (const r of parseInline(node, bold || t === 'STRONG', italics || t === 'EM', strike || t === 'S')) runs.push(r);
         }
       }
       return runs;
