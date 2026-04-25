@@ -36,6 +36,10 @@ export default function HomePage() {
   const [isPro, setIsPro] = useState(false);
   const [subscription, setSubscription] = useState({ plan: 'free', current_period_ends_at: null });
   const [pinLimitReached, setPinLimitReached] = useState(false);
+  const [showFeedbackModal, setShowFeedbackModal] = useState(false);
+  const [feedbackType, setFeedbackType] = useState('suggestion');
+  const [feedbackText, setFeedbackText] = useState('');
+  const [feedbackSent, setFeedbackSent] = useState(false);
   const navigate = useNavigate();
   const { isLight, toggle: toggleTheme } = useTheme();
   const { user } = useUser();
@@ -96,6 +100,20 @@ export default function HomePage() {
       .catch(console.error)
       .finally(() => setLoading(false));
   }, []);
+
+  const handleFeedbackSend = () => {
+    if (!feedbackText.trim()) return;
+    const subject = encodeURIComponent(`[verova ${feedbackType}] feedback`);
+    const body = encodeURIComponent(`type: ${feedbackType}\n\n${feedbackText.trim()}`);
+    window.open(`mailto:verova.info@gmail.com?subject=${subject}&body=${body}`);
+    setFeedbackSent(true);
+    setTimeout(() => {
+      setShowFeedbackModal(false);
+      setFeedbackSent(false);
+      setFeedbackText('');
+      setFeedbackType('suggestion');
+    }, 1800);
+  };
 
   const handleCreate = async ({ title, document_type }) => {
     try {
@@ -384,7 +402,91 @@ export default function HomePage() {
         >
           Terms of Service
         </a>
+        <span className="text-white/10 text-xs">·</span>
+        <button
+          onClick={() => setShowFeedbackModal(true)}
+          className="text-xs text-white/20 font-body hover:text-amber-400/60 transition-colors"
+        >
+          feedback
+        </button>
       </div>
+
+      {/* Feedback modal */}
+      {showFeedbackModal && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowFeedbackModal(false)}>
+          <div className="bg-[#0f0f1a] border border-white/[0.07] rounded-2xl w-full max-w-md overflow-hidden animate-slide-up shadow-[0_32px_80px_rgba(0,0,0,0.6)]" onClick={e => e.stopPropagation()}>
+            <div className="h-px bg-gradient-to-r from-transparent via-amber-400/40 to-transparent" />
+            <div className="p-7">
+              {feedbackSent ? (
+                <div className="flex flex-col items-center justify-center py-6 gap-3">
+                  <div className="w-8 h-8 rounded-full bg-amber-400/10 border border-amber-400/25 flex items-center justify-center">
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7l3 3 6-6" stroke="#f5a623" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                  </div>
+                  <p className="text-white/50 text-sm font-body">opening your email client...</p>
+                </div>
+              ) : (
+                <>
+                  <h2 className="font-heading text-xl text-[#f0ece4] tracking-[-0.02em] mb-1">share your thoughts</h2>
+                  <p className="text-white/25 text-xs font-body mb-6">we read everything — bugs, ideas, or just a hi</p>
+
+                  {/* Category chips */}
+                  <div className="flex gap-2 mb-5">
+                    {[
+                      { id: 'bug', label: 'bug report' },
+                      { id: 'suggestion', label: 'suggestion' },
+                      { id: 'love note', label: 'love note' },
+                    ].map(({ id, label }) => (
+                      <button
+                        key={id}
+                        onClick={() => setFeedbackType(id)}
+                        className={[
+                          'px-3 py-1.5 rounded-full text-xs font-body border transition-all duration-150',
+                          feedbackType === id
+                            ? 'border-amber-400/50 bg-amber-400/10 text-amber-400'
+                            : 'border-white/[0.08] text-white/30 hover:border-white/15 hover:text-white/50',
+                        ].join(' ')}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Textarea */}
+                  <textarea
+                    autoFocus
+                    value={feedbackText}
+                    onChange={e => setFeedbackText(e.target.value)}
+                    placeholder={
+                      feedbackType === 'bug' ? "what went wrong? what were you doing when it happened?" :
+                      feedbackType === 'suggestion' ? "what would make verova better for you?" :
+                      "say anything — we'd love to hear it"
+                    }
+                    rows={4}
+                    className="w-full bg-white/[0.03] border border-white/[0.07] rounded-xl px-4 py-3 text-sm text-[#f0ece4]/80 placeholder-white/15 font-body outline-none resize-none focus:border-white/15 transition-colors"
+                  />
+
+                  {/* Actions */}
+                  <div className="flex gap-2.5 mt-4">
+                    <button
+                      onClick={handleFeedbackSend}
+                      disabled={!feedbackText.trim()}
+                      className="flex-1 py-2.5 rounded-full bg-amber-400 text-[#0a0a0f] text-sm font-body font-medium hover:bg-amber-300 transition-all disabled:opacity-30 disabled:cursor-not-allowed shadow-[0_0_20px_rgba(245,166,35,0.15)]"
+                    >
+                      send feedback
+                    </button>
+                    <button
+                      onClick={() => setShowFeedbackModal(false)}
+                      className="px-5 py-2.5 rounded-full border border-white/[0.08] text-white/30 text-sm font-body hover:text-white/50 hover:border-white/15 transition-all"
+                    >
+                      cancel
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Pin limit toast */}
       {pinLimitReached && (
