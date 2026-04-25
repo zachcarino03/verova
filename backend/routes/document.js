@@ -34,7 +34,7 @@ const critiqueDocSchema = z.object({
 });
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
-const MODEL = 'claude-sonnet-4-20250514';
+const MODEL = 'claude-sonnet-4-6';
 const FAST_MODEL = 'claude-haiku-4-5-20251001'; // used for live voice updates
 
 function sendSSE(res, event, data) {

@@ -196,6 +196,7 @@ export default function AdminDashboard() {
                       const PRICING = {
                         'claude-haiku-4-5-20251001': { input: 0.80 / 1e6, output: 4.00 / 1e6 },
                         'claude-sonnet-4-20250514':  { input: 3.00 / 1e6, output: 15.00 / 1e6 },
+                        'claude-sonnet-4-6':         { input: 3.00 / 1e6, output: 15.00 / 1e6 },
                       };
                       const p = PRICING[row.model] || { input: 0, output: 0 };
                       const cost = (parseInt(row.input_tokens) || 0) * p.input
