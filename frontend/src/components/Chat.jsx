@@ -39,6 +39,10 @@ export default function Chat({
   onRegisterVoiceControls,
   onRegisterTriggerMessage,
   originalEmail,
+  showPhotoOffer,
+  onPhotoAccept,
+  onPhotoDecline,
+  onPhotoIntentDetected,
 }) {
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
@@ -349,7 +353,7 @@ export default function Chat({
             sentenceBufferRef.current = sentenceBufferRef.current.slice(clauseMatch[0].length);
           }
         },
-        onDone: ({ shouldStartDocument, message: cleanedMessage }) => {
+        onDone: ({ shouldStartDocument, shouldShowPhoto, message: cleanedMessage }) => {
           // Flush any remaining partial sentence to TTS
           const tail = sentenceBufferRef.current.trim();
           if (tail) flushSentence(tail);
@@ -371,6 +375,9 @@ export default function Chat({
             } else {
               setPendingDocType(documentType || 'essay');
             }
+          }
+          if (shouldShowPhoto) {
+            onPhotoIntentDetected?.();
           }
         },
         onError: (msg) => {
@@ -589,6 +596,33 @@ export default function Chat({
                     className="px-4 py-1.5 rounded-full text-xs font-body bg-white/[0.06] text-white/40 hover:text-white/60 hover:bg-white/[0.09] transition-all duration-200"
                   >
                     not yet
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Photo offer card */}
+        {showPhotoOffer && !isTyping && (
+          <div className="px-4 py-3 animate-fade-in">
+            <div className="flex justify-start">
+              <div className="max-w-[85%] px-4 py-3 rounded-2xl bg-[#0e0e18] border border-white/[0.07]">
+                <p className="text-sm font-body text-[#f0ece4] leading-relaxed mb-3">
+                  want to add a profile photo to your resume?
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={onPhotoAccept}
+                    className="px-4 py-1.5 rounded-full text-xs font-body bg-amber-400 text-[#0a0a0f] hover:bg-amber-300 transition-all duration-200"
+                  >
+                    add photo
+                  </button>
+                  <button
+                    onClick={onPhotoDecline}
+                    className="px-4 py-1.5 rounded-full text-xs font-body bg-white/[0.06] text-white/40 hover:text-white/60 hover:bg-white/[0.09] transition-all duration-200"
+                  >
+                    no thanks
                   </button>
                 </div>
               </div>

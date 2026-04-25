@@ -46,6 +46,11 @@ export default function ProjectView() {
   const [showDocTour, setShowDocTour] = useState(false);
   const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
 
+  const [showPhotoUpload, setShowPhotoUpload] = useState(false);
+  const [showPhotoOffer, setShowPhotoOffer] = useState(false);
+  const hasOfferedPhotoRef = useRef(false);
+  const prevStreamingRef = useRef(false);
+
   const profilePollRef = useRef(null);
   const containerRef = useRef(null);
   const isDraggingRef = useRef(false);
@@ -182,6 +187,15 @@ export default function ProjectView() {
     }
     return () => clearInterval(profilePollRef.current);
   }, [isAITyping, isStreaming]);
+
+  // After a resume finishes generating, offer to add a profile photo (once per session)
+  useEffect(() => {
+    if (prevStreamingRef.current && !isStreaming && documentType === 'resume' && !hasOfferedPhotoRef.current && hasDocument) {
+      hasOfferedPhotoRef.current = true;
+      setShowPhotoOffer(true);
+    }
+    prevStreamingRef.current = isStreaming;
+  }, [isStreaming, documentType, hasDocument]);
 
   // Trigger doc-tools tour the first time a document is ready
   useEffect(() => {
@@ -466,6 +480,10 @@ export default function ProjectView() {
             onRegisterTriggerMessage={(fn) => { triggerChatMessageRef.current = fn; }}
             onEnterVoiceMode={handleEnterVoiceMode}
             onExitVoiceMode={handleExitVoiceMode}
+            showPhotoOffer={showPhotoOffer}
+            onPhotoAccept={() => { setShowPhotoOffer(false); setShowPhotoUpload(true); }}
+            onPhotoDecline={() => setShowPhotoOffer(false)}
+            onPhotoIntentDetected={() => setShowPhotoUpload(true)}
           />
         </div>
 
@@ -495,6 +513,8 @@ export default function ProjectView() {
             project={project}
             onPinToggle={handlePinToggle}
             onDelete={handleDelete}
+            showPhotoUpload={showPhotoUpload}
+            onRequestPhotoUpload={() => setShowPhotoUpload(true)}
           />
         </div>
       </div>

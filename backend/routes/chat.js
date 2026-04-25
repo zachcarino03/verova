@@ -167,9 +167,14 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
       cleanedText = "okay i have enough — generating your document now";
     }
 
+    // Detect if user is asking to add a profile photo to their resume
+    const PHOTO_KEYWORDS = ['add a photo', 'upload a photo', 'include a photo', 'add photo', 'add my photo', 'headshot', 'profile photo', 'profile picture', 'add a picture', 'upload a picture'];
+    const userTextLower = userText.toLowerCase();
+    const shouldShowPhoto = currentDocType === 'resume' && PHOTO_KEYWORDS.some(kw => userTextLower.includes(kw));
+
     await insertMessage('assistant', cleanedText, uid, pid);
 
-    res.write(`event: done\ndata: ${JSON.stringify({ shouldStartDocument, message: cleanedText })}\n\n`);
+    res.write(`event: done\ndata: ${JSON.stringify({ shouldStartDocument, shouldShowPhoto, message: cleanedText })}\n\n`);
     res.end();
 
     extractAndSaveProfile(uid, pid).catch(err =>

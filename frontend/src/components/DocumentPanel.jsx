@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { streamDocument, updateDocument, updateProjectFields, critiqueDocument, shareProject, deleteProject } from '../api';
-import { Document, Packer, Paragraph, TextRun } from 'docx';
+import { Document, Packer, Paragraph, TextRun, ImageRun, AlignmentType } from 'docx';
 import { saveAs } from 'file-saver';
 import Tooltip from './Tooltip';
 import { useEditor, EditorContent } from '@tiptap/react';
@@ -60,6 +60,8 @@ export default function DocumentPanel({
   project,
   onPinToggle,
   onDelete,
+  showPhotoUpload,
+  onRequestPhotoUpload,
 }) {
   const [document, setDocument] = useState(initialDocument || '');
   const [isStreaming, setIsStreaming] = useState(false);
@@ -95,6 +97,15 @@ export default function DocumentPanel({
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [clearUndo, setClearUndo] = useState(null); // { content, html } for undo
   const clearUndoTimerRef = useRef(null);
+
+  // Profile photo — resume only
+  const [profilePhoto, setProfilePhoto] = useState(null); // base64 data URL | null
+  const [photoPosition, setPhotoPosition] = useState({ x: null, y: 0 }); // null x = top-right
+  const [photoSide, setPhotoSide] = useState('right'); // for export alignment
+  const photoInputRef = useRef(null);
+  const docContentRef = useRef(null); // ref to the max-w-2xl container
+  const isDraggingPhotoRef = useRef(false);
+  const dragOffsetRef = useRef({ x: 0, y: 0 });
 
   // Formatting toolbar state
   const [fontSize, setFontSize] = useState(15);
@@ -142,6 +153,20 @@ export default function DocumentPanel({
       if (saved) setVersions(JSON.parse(saved));
     } catch {}
   }, [projectId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Load profile photo from localStorage on mount
+  useEffect(() => {
+    if (!projectId || documentType !== 'resume') { setProfilePhoto(null); return; }
+    try {
+      const saved = localStorage.getItem(`photo_${projectId}`);
+      if (saved) {
+        const { src, pos, side } = JSON.parse(saved);
+        setProfilePhoto(src || null);
+        if (pos) setPhotoPosition(pos);
+        if (side) setPhotoSide(side);
+      }
+    } catch {}
+  }, [projectId, documentType]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Persist originalEmail to localStorage when it changes + notify parent
   const handleOriginalEmailChange = useCallback((val) => {
@@ -251,6 +276,13 @@ export default function DocumentPanel({
       docScrollRef.current.scrollTop = docScrollRef.current.scrollHeight;
     }
   }, [document, isStreaming]);
+
+  // Auto-open file picker when photo upload UI appears and no photo exists yet
+  useEffect(() => {
+    if (showPhotoUpload && !profilePhoto && photoInputRef.current && documentType === 'resume') {
+      setTimeout(() => photoInputRef.current?.click(), 100);
+    }
+  }, [showPhotoUpload]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Watch for generate trigger from App
   useEffect(() => {
@@ -439,6 +471,88 @@ export default function DocumentPanel({
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const handlePhotoUpload = useCallback((e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!['image/jpeg', 'image/png'].includes(file.type)) return;
+    if (file.size > 4 * 1024 * 1024) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const src = ev.target.result;
+      setProfilePhoto(src);
+      setPhotoPosition({ x: null, y: 0 });
+      setPhotoSide('right');
+      if (projectId) {
+        try { localStorage.setItem(`photo_${projectId}`, JSON.stringify({ src, pos: { x: null, y: 0 }, side: 'right' })); } catch {}
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  }, [projectId]);
+
+  const handlePhotoDragStart = useCallback((e) => {
+    e.preventDefault();
+    isDraggingPhotoRef.current = true;
+    const rect = e.currentTarget.getBoundingClientRect();
+    dragOffsetRef.current = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }, []);
+
+  const handlePhotoTouchStart = useCallback((e) => {
+    const touch = e.touches[0];
+    isDraggingPhotoRef.current = true;
+    const rect = e.currentTarget.getBoundingClientRect();
+    dragOffsetRef.current = { x: touch.clientX - rect.left, y: touch.clientY - rect.top };
+  }, []);
+
+  // Drag listeners for photo repositioning
+  useEffect(() => {
+    const move = (clientX, clientY) => {
+      if (!isDraggingPhotoRef.current || !docContentRef.current) return;
+      const r = docContentRef.current.getBoundingClientRect();
+      const x = Math.max(0, Math.min(clientX - r.left - dragOffsetRef.current.x, r.width - 80));
+      const y = Math.max(0, Math.min(clientY - r.top - dragOffsetRef.current.y, r.height - 80));
+      setPhotoPosition({ x, y });
+    };
+    const end = (clientX) => {
+      if (!isDraggingPhotoRef.current) return;
+      isDraggingPhotoRef.current = false;
+      if (docContentRef.current) {
+        const r = docContentRef.current.getBoundingClientRect();
+        const x = clientX - r.left - dragOffsetRef.current.x;
+        const side = x < r.width / 2 ? 'left' : 'right';
+        setPhotoSide(side);
+        setPhotoPosition(prev => {
+          if (projectId) {
+            try { localStorage.setItem(`photo_${projectId}`, JSON.stringify({ src: profilePhoto, pos: prev, side })); } catch {}
+          }
+          return prev;
+        });
+      }
+    };
+    const onMouseMove = (e) => move(e.clientX, e.clientY);
+    const onMouseUp = (e) => end(e.clientX);
+    const onTouchMove = (e) => { const t = e.touches[0]; move(t.clientX, t.clientY); };
+    const onTouchEnd = (e) => { const t = e.changedTouches[0]; end(t.clientX); };
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('touchend', onTouchEnd);
+    return () => {
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+    };
+  }, [projectId, profilePhoto]);
+
+  const dataUrlToBuffer = (dataUrl) => {
+    const base64 = dataUrl.split(',')[1];
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes.buffer;
+  };
+
   const handleDownloadDocx = async () => {
     if (!editor) return;
     const html = editor.getHTML();
@@ -463,6 +577,17 @@ export default function DocumentPanel({
     const spacing = { after: 160, line: 276, lineRule: 'auto' };
 
     const children = [];
+
+    // Inject profile photo at top of resume/bio exports
+    if (profilePhoto && documentType === 'resume') {
+      const imgType = profilePhoto.startsWith('data:image/png') ? 'png' : 'jpg';
+      children.push(new Paragraph({
+        alignment: photoSide === 'left' ? AlignmentType.LEFT : AlignmentType.RIGHT,
+        spacing: { after: 240 },
+        children: [new ImageRun({ type: imgType, data: dataUrlToBuffer(profilePhoto), transformation: { width: 107, height: 107 } })],
+      }));
+    }
+
     let orderedIndex = 1;
     for (const node of parsed.body.childNodes) {
       if (node.nodeType !== Node.ELEMENT_NODE) continue;
@@ -556,7 +681,7 @@ export default function DocumentPanel({
         hr { border: none; border-top: 1px solid #ddd; margin: 20pt 0; }
         @media print { body { padding: 0; } }
       </style>
-    </head><body>${html}</body></html>`);
+    </head><body>${profilePhoto && documentType === 'resume' ? `<img src="${profilePhoto}" style="width:90pt;height:90pt;border-radius:50%;float:${photoSide === 'left' ? 'left' : 'right'};margin:${photoSide === 'right' ? '0 0 14pt 14pt' : '0 14pt 14pt 0'};" />` : ''}${html}</body></html>`);
     win.document.close();
     win.focus();
     win.print();
@@ -852,6 +977,20 @@ export default function DocumentPanel({
               ))}
             </select>
           </Tooltip>
+
+          {/* Resume photo button — persistent fallback after offer dismissed */}
+          {documentType === 'resume' && !showPhotoUpload && (
+            <button
+              onClick={onRequestPhotoUpload}
+              className="ml-auto flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-body text-white/25 hover:text-white/50 hover:bg-white/[0.04] transition-all uppercase tracking-widest shrink-0"
+            >
+              <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
+                <circle cx="6" cy="4.5" r="2.2" stroke="currentColor" strokeWidth="1.2"/>
+                <path d="M1.5 11.5c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
+              </svg>
+              photo
+            </button>
+          )}
         </div>
       )}
 
@@ -1278,7 +1417,77 @@ export default function DocumentPanel({
             <div className="w-px h-16 bg-gradient-to-t from-transparent to-amber-400/20 mt-6 pointer-events-none" />
           </div>
         ) : (
-          <div className="max-w-2xl mx-auto relative">
+          <div ref={docContentRef} className="max-w-2xl mx-auto relative">
+
+            {/* Profile photo — resume only, draggable */}
+            {documentType === 'resume' && showPhotoUpload && (
+              <>
+                <input
+                  ref={photoInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png"
+                  className="hidden"
+                  onChange={handlePhotoUpload}
+                />
+                {profilePhoto ? (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: photoPosition.y ?? 0,
+                      ...(photoPosition.x != null ? { left: photoPosition.x } : { right: 0 }),
+                      cursor: isDraggingPhotoRef.current ? 'grabbing' : 'grab',
+                      zIndex: 10,
+                      userSelect: 'none',
+                    }}
+                    onMouseDown={handlePhotoDragStart}
+                    onTouchStart={handlePhotoTouchStart}
+                  >
+                    <div className="group relative">
+                      <img
+                        src={profilePhoto}
+                        alt="profile photo"
+                        className="w-20 h-20 rounded-full object-cover ring-1 ring-white/[0.12]"
+                        draggable={false}
+                      />
+                      <div className="absolute inset-0 rounded-full bg-[#0a0a0f]/60 opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex flex-col items-center justify-center gap-1.5 pointer-events-none">
+                        <span className="text-[8px] font-body text-white/60 uppercase tracking-widest">drag to move</span>
+                      </div>
+                      {/* Change / remove controls — below the circle */}
+                      <div className="absolute top-full left-1/2 -translate-x-1/2 mt-1.5 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-150 pointer-events-auto" onMouseDown={e => e.stopPropagation()} onTouchStart={e => e.stopPropagation()}>
+                        <button
+                          onClick={() => photoInputRef.current?.click()}
+                          className="text-[8px] font-body text-white/40 hover:text-white/70 uppercase tracking-widest transition-colors whitespace-nowrap"
+                        >
+                          change
+                        </button>
+                        <span className="text-white/20 text-[8px]">·</span>
+                        <button
+                          onClick={() => {
+                            setProfilePhoto(null);
+                            if (projectId) { try { localStorage.removeItem(`photo_${projectId}`); } catch {} }
+                          }}
+                          className="text-[8px] font-body text-red-400/50 hover:text-red-400 uppercase tracking-widest transition-colors"
+                        >
+                          remove
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => photoInputRef.current?.click()}
+                    style={{ position: 'absolute', top: 0, right: 0, zIndex: 10 }}
+                    className="w-20 h-20 rounded-full border border-dashed border-white/[0.12] flex flex-col items-center justify-center gap-1.5 text-white/20 hover:text-white/40 hover:border-white/[0.25] transition-all duration-200"
+                  >
+                    <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                      <circle cx="10" cy="7.5" r="3.5" stroke="currentColor" strokeWidth="1.2"/>
+                      <path d="M2.5 18c0-4 3.4-7 7.5-7s7.5 3 7.5 7" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
+                    </svg>
+                    <span className="text-[8px] font-body uppercase tracking-widest leading-none">add photo</span>
+                  </button>
+                )}
+              </>
+            )}
 
             {/* Diff view — shown after AI edits, until user accepts/undoes */}
             {diffView && !isStreaming ? (
