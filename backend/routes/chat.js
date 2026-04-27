@@ -31,9 +31,10 @@ const attachmentSchema = z.object({
 }).optional();
 
 const chatSchema = z.object({
-  message:    z.string().max(4000).default(''),
-  projectId:  projectIdField,
-  attachment: attachmentSchema,
+  message:       z.string().max(4000).default(''),
+  projectId:     projectIdField,
+  attachment:    attachmentSchema,
+  originalEmail: z.string().max(20000).optional(),
 }).refine(d => d.message.trim().length > 0 || d.attachment, {
   message: 'message or attachment is required',
 });
@@ -46,7 +47,7 @@ const MODEL = 'claude-haiku-4-5-20251001';
 
 // POST /api/chat
 router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req, res) => {
-  const { message, projectId, attachment } = req.body;
+  const { message, projectId, attachment, originalEmail } = req.body;
   const pid = projectId ? Number(projectId) : null;
   const uid = req.userId;
 
@@ -116,6 +117,9 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
       systemPrompt = buildProjectSystemPrompt(profile, pid, currentDocument, currentDocType, userPlan);
     } else if (currentDocument) {
       systemPrompt = INTERVIEWER_SYSTEM_PROMPT + buildDocumentContext(currentDocument, currentDocType);
+    }
+    if (originalEmail?.trim()) {
+      systemPrompt += buildOriginalEmailContext(originalEmail);
     }
 
     // SSE headers
@@ -302,6 +306,17 @@ router.post('/reset', validate(projectOnlySchema), async (req, res) => {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+
+function buildOriginalEmailContext(emailText) {
+  const preview = emailText.length > 5000 ? emailText.slice(0, 5000) + '\n[...truncated]' : emailText;
+  return `
+
+---
+Original email the user is replying to (already pasted — do NOT ask them to paste it):
+${preview}
+---
+You can see the full email above. Never ask the user to share or paste the email — you already have it. Reference it directly when crafting or discussing the reply.`;
+}
 
 function buildDocumentContext(documentContent, documentType) {
   if (!documentContent?.trim()) return '';

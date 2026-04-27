@@ -321,6 +321,7 @@ export default function Chat({
     try {
       await sendMessageStream(text, projectId, {
         attachment: pendingAttachment || undefined,
+        originalEmail: originalEmail || undefined,
         onToken: (token) => {
           if (firstToken) {
             firstToken = false;
