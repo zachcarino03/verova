@@ -1116,10 +1116,13 @@ export default function DocumentPanel({
                     )}
                   </span>
                   <span className="text-[10px] font-body leading-none">
-                    {driveSaving ? '...' : driveSaved ? 'saved ✓' : 'Drive'}
+                    {driveSaving ? '...' : driveSaved ? 'saved ✓' : driveError ? 'error' : 'Drive'}
                   </span>
                 </button>
               </div>
+              {driveError && (
+                <p className="text-[10px] font-body text-red-400/60 mt-2">{driveError}</p>
+              )}
             </div>
 
             {/* Project actions */}
