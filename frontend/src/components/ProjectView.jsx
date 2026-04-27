@@ -159,7 +159,7 @@ export default function ProjectView() {
     Promise.all([
       fetchProject(projectId),
       fetchConversation(projectId),
-      fetchProfile(),
+      fetchProfile(projectId),
     ]).then(([p, msgs, prof]) => {
       if (!p) { navigate('/'); return; }
       setProject(p);
@@ -179,11 +179,11 @@ export default function ProjectView() {
     const active = isAITyping || isStreaming;
     if (active) {
       profilePollRef.current = setInterval(() => {
-        fetchProfile().then(p => setProfile(p)).catch(() => {});
+        fetchProfile(projectId).then(p => setProfile(p)).catch(() => {});
       }, 4000);
     } else {
       clearInterval(profilePollRef.current);
-      fetchProfile().then(p => setProfile(p)).catch(() => {});
+      fetchProfile(projectId).then(p => setProfile(p)).catch(() => {});
     }
     return () => clearInterval(profilePollRef.current);
   }, [isAITyping, isStreaming]);

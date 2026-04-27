@@ -53,7 +53,7 @@ router.post('/stream-document', docLimiter, docDailyLimiter, validate(streamDocS
   res.flushHeaders();
 
   try {
-    const profile = await getProfile(req.userId);
+    const profile = await getProfile(req.userId, pid);
     const conversation = await getAllMessages(req.userId, pid);
 
     const { system, user } = buildGeneratorPrompt({
@@ -120,7 +120,7 @@ router.post('/update-document', docLimiter, docDailyLimiter, validate(updateDocS
   res.flushHeaders();
 
   try {
-    const profile = await getProfile(req.userId);
+    const profile = await getProfile(req.userId, pid);
     const conversation = await getAllMessages(req.userId, pid);
 
     const { system, user } = buildGeneratorPrompt({

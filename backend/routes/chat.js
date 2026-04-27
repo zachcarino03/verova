@@ -295,7 +295,7 @@ router.post('/reset', validate(projectOnlySchema), async (req, res) => {
   const uid = req.userId;
   try {
     await clearConversation(uid, pid);
-    if (!pid) await clearProfile(uid);
+    await clearProfile(uid, pid);
     return res.json({ ok: true });
   } catch (err) {
     console.error('[reset error]', err);
@@ -398,7 +398,7 @@ For email response projects specifically:
 
 async function extractAndSaveProfile(userId, projectId = null) {
   const history = await getAllMessages(userId, projectId);
-  const currentProfile = await getProfile(userId);
+  const currentProfile = await getProfile(userId, projectId);
 
   if (history.length < 4) return;
 
@@ -438,9 +438,9 @@ async function extractAndSaveProfile(userId, projectId = null) {
         ? [...new Set([...existing, ...value])]
         : value;
       const cap = SECTION_CAPS[key];
-      await upsertProfileKey(key, cap ? merged.slice(0, cap) : merged, userId);
+      await upsertProfileKey(key, cap ? merged.slice(0, cap) : merged, userId, projectId);
     } else {
-      await upsertProfileKey(key, value, userId);
+      await upsertProfileKey(key, value, userId, projectId);
     }
   }
 }

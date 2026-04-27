@@ -1636,13 +1636,18 @@ export default function DocumentPanel({
                       <p className="text-white/25 text-xs font-body italic">analyzing your writing...</p>
                     ) : critique && (
                       <>
-                        {/* Score + verdict */}
-                        <div className="flex items-baseline gap-2 mb-3">
-                          <span className="font-heading text-5xl text-[#f0ece4] leading-none">{critique.score}</span>
-                          <span className="text-white/25 text-sm font-body">/10</span>
-                        </div>
-                        {critique.verdict && (
-                          <p className="text-white/60 text-sm font-body leading-relaxed mb-5">{critique.verdict}</p>
+                        {/* Information needed */}
+                        {critique.informationNeeded?.length > 0 && (
+                          <div className="mb-4">
+                            <ul className="space-y-1.5">
+                              {critique.informationNeeded.map((item, i) => (
+                                <li key={i} className="flex gap-2 text-[12.5px] text-white/70 font-body leading-relaxed">
+                                  <span className="text-white/40 shrink-0 mt-px">•</span>
+                                  {item}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
                         )}
 
                         {/* Strengths */}
