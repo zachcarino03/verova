@@ -911,13 +911,12 @@ export default function DocumentPanel({
                   onClick={() => { handleSaveToDrive(); setShowDriveToast(false); }}
                   className="absolute bottom-full right-0 mb-2 whitespace-nowrap flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-body bg-[#1a1a2e] border border-white/[0.12] text-white/50 hover:text-white/75 hover:border-white/25 transition-all duration-200 shadow-lg animate-fade-in"
                 >
-                  {/* Google Drive icon */}
                   <svg width="11" height="10" viewBox="0 0 87 78" fill="none">
                     <path d="M28.5 0L0 48.5L14.25 73.5L42.75 24.5L28.5 0Z" fill="currentColor" fillOpacity="0.7"/>
                     <path d="M58.5 0L87 48.5L72.75 73.5L44.25 24.5L58.5 0Z" fill="currentColor" fillOpacity="0.5"/>
                     <path d="M0 48.5H87L72.75 73.5H14.25L0 48.5Z" fill="currentColor" fillOpacity="0.9"/>
                   </svg>
-                  save to Google Drive
+                  open in Google Drive
                   <button
                     onClick={(e) => { e.stopPropagation(); clearTimeout(driveToastTimerRef.current); setShowDriveToast(false); }}
                     className="ml-1 text-white/25 hover:text-white/50 transition-colors"
@@ -1117,7 +1116,7 @@ export default function DocumentPanel({
                   </svg>
                 )}
                 <span className="text-[11px] font-body">
-                  {driveSaving ? 'saving...' : driveSaved ? 'saved to Drive ✓' : 'save to Google Drive'}
+                  {driveSaving ? 'opening...' : driveSaved ? 'opened in Drive ✓' : 'open in Google Drive'}
                 </span>
               </button>
               {driveError && (
