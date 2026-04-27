@@ -133,10 +133,10 @@ export default function HomePage() {
     <div className="h-screen w-screen bg-[#0a0a0f] flex flex-col font-body overflow-hidden">
       {/* Header */}
       <div className="px-6 md:px-8 pt-6 md:pt-8 pb-4 md:pb-5 shrink-0 border-b border-white/[0.05] flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <h1 className="font-heading text-[1.6rem] text-[#f0ece4] tracking-[-0.035em] leading-none">verova</h1>
-          <p className="hidden md:block text-[11px] text-white/22 font-body tracking-wide">· your writing partner</p>
-        </div>
+        <a href="https://verova.co" className="group flex flex-col leading-none">
+          <span className="font-heading text-[1.65rem] text-[#f0ece4] tracking-[-0.04em] leading-none group-hover:text-white transition-colors duration-200">verova</span>
+          <span className="text-[10px] text-white/20 font-body tracking-[0.12em] uppercase mt-1 group-hover:text-white/35 transition-colors duration-200">your writing partner</span>
+        </a>
         <div className="flex items-center gap-2 md:gap-3">
           <Tooltip text={isLight ? 'switch to dark mode' : 'switch to light mode'} position="bottom">
             <button
