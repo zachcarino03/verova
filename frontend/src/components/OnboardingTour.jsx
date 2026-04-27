@@ -34,7 +34,7 @@ const steps = [
 ];
 
 const PAD = 10;
-const CARD_W = 360;
+const CARD_W = 420;
 
 export default function OnboardingTour({ onComplete }) {
   const [step, setStep] = useState(0);
@@ -77,7 +77,7 @@ export default function OnboardingTour({ onComplete }) {
     const vw = window.innerWidth;
     const gap = 16;
     let top = targetRect.bottom + PAD + gap;
-    if (top + 240 > vh) top = Math.max(16, targetRect.top - PAD - gap - 240);
+    if (top + 270 > vh) top = Math.max(16, targetRect.top - PAD - gap - 270);
     const left = Math.max(16, Math.min(targetRect.left + targetRect.width / 2 - CARD_W / 2, vw - CARD_W - 16));
     cardStyle = { position: 'fixed', top, left, width: CARD_W };
   } else {
@@ -114,32 +114,32 @@ export default function OnboardingTour({ onComplete }) {
         style={cardStyle}
         onClick={e => e.stopPropagation()}
       >
-        <div className="bg-[#141420] border border-amber-400/30 rounded-2xl p-6 shadow-[0_20px_60px_rgba(0,0,0,0.8)] animate-tour-card">
-          <h2 className="font-heading text-xl text-[#f0ece4]">{current.title}</h2>
-          <p className="text-white/50 text-sm font-body mt-2 leading-relaxed">{current.description}</p>
+        <div className="bg-[#141420] border border-amber-400/30 rounded-2xl p-7 shadow-[0_20px_60px_rgba(0,0,0,0.8)] animate-tour-card">
+          <h2 className="font-heading text-2xl text-[#f0ece4]">{current.title}</h2>
+          <p className="text-white/60 text-[15px] font-body mt-3 leading-relaxed">{current.description}</p>
 
           {/* Progress dots */}
-          <div className="flex items-center gap-1.5 mt-5">
+          <div className="flex items-center gap-2 mt-6">
             {steps.map((_, i) => (
               <div
                 key={i}
                 className={`rounded-full transition-all duration-200 ${
-                  i === step ? 'w-4 h-1.5 bg-amber-400' : 'w-1.5 h-1.5 bg-white/15'
+                  i === step ? 'w-5 h-1.5 bg-amber-400' : 'w-1.5 h-1.5 bg-white/15'
                 }`}
               />
             ))}
           </div>
 
-          <div className="flex items-center justify-between mt-5">
+          <div className="flex items-center justify-between mt-6">
             <button
               onClick={dismiss}
-              className="text-white/25 text-xs font-body hover:text-white/50 transition-colors"
+              className="text-white/30 text-sm font-body hover:text-white/55 transition-colors"
             >
               skip
             </button>
             <button
               onClick={next}
-              className="px-5 py-2 rounded-full bg-amber-400 text-[#0a0a0f] text-sm font-body font-medium hover:bg-amber-300 transition-all"
+              className="px-6 py-2.5 rounded-full bg-amber-400 text-[#0a0a0f] text-sm font-body font-medium hover:bg-amber-300 transition-all"
             >
               {isLast ? "let's go" : 'next →'}
             </button>
