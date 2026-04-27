@@ -132,12 +132,12 @@ export default function HomePage() {
   return (
     <div className="h-screen w-screen bg-[#0a0a0f] flex flex-col font-body overflow-hidden">
       {/* Header */}
-      <div className="px-8 pt-8 pb-5 shrink-0 border-b border-white/[0.05] flex items-center justify-between">
-        <div>
+      <div className="px-6 md:px-8 pt-6 md:pt-8 pb-4 md:pb-5 shrink-0 border-b border-white/[0.05] flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
           <h1 className="font-heading text-[1.6rem] text-[#f0ece4] tracking-[-0.035em] leading-none">verova</h1>
-          <p className="text-[11px] text-white/22 mt-1.5 font-body tracking-wide">your writing partner</p>
+          <p className="hidden md:block text-[11px] text-white/22 font-body tracking-wide">· your writing partner</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 md:gap-3">
           <Tooltip text={isLight ? 'switch to dark mode' : 'switch to light mode'} position="bottom">
             <button
               onClick={toggleTheme}
@@ -158,7 +158,7 @@ export default function HomePage() {
           <Tooltip text="watch feature demos" position="bottom">
             <button
               onClick={() => { setModalInitialTab('demos'); setShowModal(true); }}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-body text-white/25 hover:text-white/55 hover:bg-white/[0.05] transition-all duration-200"
+              className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-body text-white/25 hover:text-white/55 hover:bg-white/[0.05] transition-all duration-200"
             >
               <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
                 <circle cx="7" cy="7" r="5.5" stroke="currentColor" strokeWidth="1.3"/>
@@ -170,7 +170,7 @@ export default function HomePage() {
           <Tooltip text="replay how-it-works tour" position="bottom">
             <button
               onClick={() => { localStorage.removeItem('verova_tour_done'); setShowTour(true); }}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-body text-white/25 hover:text-white/55 hover:bg-white/[0.05] transition-all duration-200"
+              className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-body text-white/25 hover:text-white/55 hover:bg-white/[0.05] transition-all duration-200"
             >
               <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
                 <circle cx="7" cy="7" r="5.5" stroke="currentColor" strokeWidth="1.3"/>
