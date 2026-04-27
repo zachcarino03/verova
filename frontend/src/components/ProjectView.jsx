@@ -234,11 +234,10 @@ export default function ProjectView() {
 
   const handleImproveRequest = useCallback((document, critique, docType) => {
     if (!triggerChatMessageRef.current) return;
-    const weaknesses = critique?.weaknesses?.length
-      ? critique.weaknesses.join('; ')
-      : 'areas that could be stronger';
-    const score = critique?.score ?? '?';
-    const msg = `I want to improve my ${docType} to a 10/10. It's currently a ${score}/10. The areas that need work: ${weaknesses}. What do you need from me to fix those?`;
+    const infoNeeded = critique?.informationNeeded?.length
+      ? critique.informationNeeded.join('; ')
+      : 'details that would make this stronger';
+    const msg = `I want to improve my ${docType}. Here's the information that would strengthen it: ${infoNeeded}. Can you ask me about these?`;
     setMobileTab('chat');
     setTimeout(() => triggerChatMessageRef.current?.(msg), 100);
   }, []);

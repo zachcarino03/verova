@@ -236,17 +236,11 @@ ${criteriaBlock}
 Return ONLY a valid JSON object with this exact structure:
 {
   "strengths": ["specific thing working well", "another strength"],
-  "weaknesses": ["specific thing that could still be stronger", "another weakness"],
-  "verdict": "one sentence overall take",
-  "score": 7
+  "weaknesses": ["structural or stylistic thing to improve", "another weakness"],
+  "informationNeeded": ["specific fact, detail, or anecdote that is absent but would concretely strengthen the piece", "another missing piece"]
 }
 
-Score is out of 10. Use the full range honestly:
-- 4–5: needs significant work
-- 6–7: solid but clear gaps remain
-- 8–9: genuinely good writing with only minor room to improve
-- 10: exceptional, essentially publishable as-is
-If the writing is strong, say so — a score of 8 or 9 is the right call for writing that is clear, specific, and well-structured, even if it isn't perfect.
+informationNeeded should be concrete and actionable — e.g. "the name of the professor you mentioned", "a specific challenge you overcame in that role", "what the outcome of the project was". If the document is already information-rich, return an empty array.
 Return ONLY the JSON. No explanation, no markdown fences.`,
       messages: [{
         role: 'user',
