@@ -89,6 +89,8 @@ export function useGoogleDrive() {
         throw new Error('upload failed');
       }
 
+      const { id } = await res.json();
+      window.open(`https://docs.google.com/document/d/${id}/edit`, '_blank');
       setSaved(true);
       setTimeout(() => setSaved(false), 5000);
     } catch (err) {
