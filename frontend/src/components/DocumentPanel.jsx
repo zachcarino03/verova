@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { streamDocument, updateDocument, updateProjectFields, critiqueDocument, shareProject, deleteProject } from '../api';
+import { useGoogleDrive } from '../hooks/useGoogleDrive';
 import { Document, Packer, Paragraph, TextRun, ImageRun, AlignmentType } from 'docx';
 import { saveAs } from 'file-saver';
 import Tooltip from './Tooltip';
@@ -97,6 +98,9 @@ export default function DocumentPanel({
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [clearUndo, setClearUndo] = useState(null); // { content, html } for undo
   const clearUndoTimerRef = useRef(null);
+  const [showDriveToast, setShowDriveToast] = useState(false);
+  const driveToastTimerRef = useRef(null);
+  const { saveToDrive, saving: driveSaving, saved: driveSaved, driveError } = useGoogleDrive();
 
   // Profile photo — resume only
   const [profilePhoto, setProfilePhoto] = useState(null); // base64 data URL | null
@@ -347,6 +351,9 @@ export default function DocumentPanel({
           if (projectId && generatedDocRef.current) {
             updateProjectFields(projectId, { document_content: generatedDocRef.current }).catch(console.error);
           }
+          clearTimeout(driveToastTimerRef.current);
+          setShowDriveToast(true);
+          driveToastTimerRef.current = setTimeout(() => setShowDriveToast(false), 10000);
         },
         onError: (msg) => {
           console.error('[stream error]', msg);
@@ -470,6 +477,13 @@ export default function DocumentPanel({
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
+
+  const handleSaveToDrive = useCallback(() => {
+    if (!editor) return;
+    const html = editor.getHTML();
+    const title = project?.title || `verova — ${documentType}`;
+    saveToDrive(html, title);
+  }, [editor, project, documentType, saveToDrive]);
 
   const handlePhotoUpload = useCallback((e) => {
     const file = e.target.files?.[0];
@@ -890,6 +904,28 @@ export default function DocumentPanel({
                   version saved — view history
                 </button>
               )}
+
+              {/* Drive toast — appears after generation */}
+              {showDriveToast && !driveSaved && !driveSaving && (
+                <button
+                  onClick={() => { handleSaveToDrive(); setShowDriveToast(false); }}
+                  className="absolute bottom-full right-0 mb-2 whitespace-nowrap flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-body bg-[#1a1a2e] border border-white/[0.12] text-white/50 hover:text-white/75 hover:border-white/25 transition-all duration-200 shadow-lg animate-fade-in"
+                >
+                  {/* Google Drive icon */}
+                  <svg width="11" height="10" viewBox="0 0 87 78" fill="none">
+                    <path d="M28.5 0L0 48.5L14.25 73.5L42.75 24.5L28.5 0Z" fill="currentColor" fillOpacity="0.7"/>
+                    <path d="M58.5 0L87 48.5L72.75 73.5L44.25 24.5L58.5 0Z" fill="currentColor" fillOpacity="0.5"/>
+                    <path d="M0 48.5H87L72.75 73.5H14.25L0 48.5Z" fill="currentColor" fillOpacity="0.9"/>
+                  </svg>
+                  save to Google Drive
+                  <button
+                    onClick={(e) => { e.stopPropagation(); clearTimeout(driveToastTimerRef.current); setShowDriveToast(false); }}
+                    className="ml-1 text-white/25 hover:text-white/50 transition-colors"
+                  >
+                    ×
+                  </button>
+                </button>
+              )}
             </div>
           </>
         )}
@@ -1029,7 +1065,7 @@ export default function DocumentPanel({
             {/* Export */}
             <div className="px-5 py-4 border-b border-white/[0.06]">
               <p className="text-white/30 text-[9px] font-body uppercase tracking-widest mb-3">export</p>
-              <div className="grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-5 gap-2">
                 {[
                   {
                     label: copied ? 'copied ✓' : 'copy',
@@ -1061,6 +1097,28 @@ export default function DocumentPanel({
                     <span className="text-[10px] font-body leading-none">{label}</span>
                   </button>
                 ))}
+
+                {/* Google Drive button */}
+                <button
+                  onClick={handleSaveToDrive}
+                  disabled={driveSaving}
+                  className="flex flex-col items-center gap-2 py-3 px-1 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-white/50 hover:text-white/80 transition-all duration-150 group disabled:opacity-40"
+                >
+                  <span className="text-white/40 group-hover:text-white/70 transition-colors">
+                    {driveSaved ? (
+                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8l4 4 6-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                    ) : (
+                      <svg width="16" height="14" viewBox="0 0 87 78" fill="none">
+                        <path d="M28.5 0L0 48.5L14.25 73.5L42.75 24.5L28.5 0Z" fill="currentColor" fillOpacity="0.7"/>
+                        <path d="M58.5 0L87 48.5L72.75 73.5L44.25 24.5L58.5 0Z" fill="currentColor" fillOpacity="0.5"/>
+                        <path d="M0 48.5H87L72.75 73.5H14.25L0 48.5Z" fill="currentColor" fillOpacity="0.9"/>
+                      </svg>
+                    )}
+                  </span>
+                  <span className="text-[10px] font-body leading-none">
+                    {driveSaving ? '...' : driveSaved ? 'saved ✓' : 'Drive'}
+                  </span>
+                </button>
               </div>
             </div>
 
