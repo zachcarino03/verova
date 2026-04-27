@@ -49,7 +49,7 @@ export function useGoogleDrive() {
       };
 
       if (tokenRef.current) { resolve(tokenRef.current); return; }
-      tokenClientRef.current.requestAccessToken({ prompt: '' });
+      tokenClientRef.current.requestAccessToken({ prompt: 'select_account' });
     });
   }, []);
 
@@ -94,7 +94,7 @@ export function useGoogleDrive() {
     } catch (err) {
       const silent = ['popup_closed_by_user', 'access_denied', 'popup_blocked_by_browser'];
       if (silent.includes(err.message)) return;
-      setDriveError('could not save — try again');
+      setDriveError(err.message || 'could not save — try again');
       setTimeout(() => setDriveError(null), 4000);
     } finally {
       setSaving(false);
