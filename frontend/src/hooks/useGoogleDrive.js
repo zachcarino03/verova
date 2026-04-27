@@ -23,10 +23,12 @@ export function useGoogleDrive() {
 
   const getToken = useCallback(() => {
     return new Promise(async (resolve, reject) => {
+      const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+      if (!clientId) { reject(new Error('Google client ID not configured')); return; }
       await ensureGIS();
       if (!tokenClientRef.current) {
         tokenClientRef.current = window.google.accounts.oauth2.initTokenClient({
-          client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID,
+          client_id: clientId,
           scope: SCOPE,
           callback: (resp) => {
             if (resp.error) { reject(new Error(resp.error)); return; }
