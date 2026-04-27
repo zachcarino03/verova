@@ -19,6 +19,11 @@ export default function SharedProjectView() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    document.documentElement.style.overflow = 'auto';
+    return () => { document.documentElement.style.overflow = ''; };
+  }, []);
+
+  useEffect(() => {
     fetchSharedProject(token)
       .then(setProject)
       .catch(() => setError('This shared project could not be found.'))
