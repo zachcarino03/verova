@@ -1065,7 +1065,9 @@ export default function DocumentPanel({
             {/* Export */}
             <div className="px-5 py-4 border-b border-white/[0.06]">
               <p className="text-white/30 text-[9px] font-body uppercase tracking-widest mb-3">export</p>
-              <div className="grid grid-cols-5 gap-2">
+
+              {/* Local file formats — 4 equal columns */}
+              <div className="grid grid-cols-4 gap-2 mb-2">
                 {[
                   {
                     label: copied ? 'copied ✓' : 'copy',
@@ -1097,31 +1099,29 @@ export default function DocumentPanel({
                     <span className="text-[10px] font-body leading-none">{label}</span>
                   </button>
                 ))}
-
-                {/* Google Drive button */}
-                <button
-                  onClick={handleSaveToDrive}
-                  disabled={driveSaving}
-                  className="flex flex-col items-center gap-2 py-3 px-1 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-white/50 hover:text-white/80 transition-all duration-150 group disabled:opacity-40"
-                >
-                  <span className="text-white/40 group-hover:text-white/70 transition-colors">
-                    {driveSaved ? (
-                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8l4 4 6-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                    ) : (
-                      <svg width="16" height="14" viewBox="0 0 87 78" fill="none">
-                        <path d="M28.5 0L0 48.5L14.25 73.5L42.75 24.5L28.5 0Z" fill="currentColor" fillOpacity="0.7"/>
-                        <path d="M58.5 0L87 48.5L72.75 73.5L44.25 24.5L58.5 0Z" fill="currentColor" fillOpacity="0.5"/>
-                        <path d="M0 48.5H87L72.75 73.5H14.25L0 48.5Z" fill="currentColor" fillOpacity="0.9"/>
-                      </svg>
-                    )}
-                  </span>
-                  <span className="text-[10px] font-body leading-none">
-                    {driveSaving ? '...' : driveSaved ? 'saved ✓' : driveError ? 'error' : 'Drive'}
-                  </span>
-                </button>
               </div>
+
+              {/* Google Drive — full width */}
+              <button
+                onClick={handleSaveToDrive}
+                disabled={driveSaving}
+                className="w-full flex items-center justify-center gap-2.5 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-white/50 hover:text-white/80 transition-all duration-150 disabled:opacity-40"
+              >
+                {driveSaved ? (
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8l4 4 6-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                ) : (
+                  <svg width="14" height="12" viewBox="0 0 87 78" fill="none">
+                    <path d="M28.5 0L0 48.5L14.25 73.5L42.75 24.5L28.5 0Z" fill="currentColor" fillOpacity="0.7"/>
+                    <path d="M58.5 0L87 48.5L72.75 73.5L44.25 24.5L58.5 0Z" fill="currentColor" fillOpacity="0.5"/>
+                    <path d="M0 48.5H87L72.75 73.5H14.25L0 48.5Z" fill="currentColor" fillOpacity="0.9"/>
+                  </svg>
+                )}
+                <span className="text-[11px] font-body">
+                  {driveSaving ? 'saving...' : driveSaved ? 'saved to Drive ✓' : 'save to Google Drive'}
+                </span>
+              </button>
               {driveError && (
-                <p className="text-[10px] font-body text-red-400/60 mt-2">{driveError}</p>
+                <p className="text-[10px] font-body text-red-400/60 mt-2 text-center">{driveError}</p>
               )}
             </div>
 
