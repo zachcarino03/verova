@@ -8,41 +8,16 @@ import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import TextAlign from '@tiptap/extension-text-align';
 import { marked } from 'marked';
+import fastDiff from 'fast-diff';
 
 const DOC_TYPES = ['essay', 'cover letter', 'resume', 'bio', 'email response', 'other'];
 
 // Word-level diff — returns array of { type: 'equal'|'added'|'removed', text: string }
 function computeWordDiff(oldText, newText) {
-  const tokenize = (s) => s.match(/[^\s]+|\s+/g) ?? [];
-  const A = tokenize(oldText);
-  const B = tokenize(newText);
-
-  if (A.length * B.length > 300000) {
-    return [{ type: 'added', text: newText }];
-  }
-
-  const m = A.length, n = B.length;
-  const dp = Array.from({ length: m + 1 }, () => new Uint16Array(n + 1));
-  for (let i = 1; i <= m; i++) {
-    for (let j = 1; j <= n; j++) {
-      dp[i][j] = A[i-1] === B[j-1]
-        ? dp[i-1][j-1] + 1
-        : Math.max(dp[i-1][j], dp[i][j-1]);
-    }
-  }
-
-  const ops = [];
-  let i = m, j = n;
-  while (i > 0 || j > 0) {
-    if (i > 0 && j > 0 && A[i-1] === B[j-1]) {
-      ops.push({ type: 'equal', text: A[i-1] }); i--; j--;
-    } else if (j > 0 && (i === 0 || dp[i][j-1] >= dp[i-1][j])) {
-      ops.push({ type: 'added', text: B[j-1] }); j--;
-    } else {
-      ops.push({ type: 'removed', text: A[i-1] }); i--;
-    }
-  }
-  return ops.reverse();
+  return fastDiff(oldText, newText).map(([op, text]) => ({
+    type: op === fastDiff.EQUAL ? 'equal' : op === fastDiff.INSERT ? 'added' : 'removed',
+    text,
+  }));
 }
 
 export default function DocumentPanel({

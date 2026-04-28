@@ -45,6 +45,8 @@ export default function Chat({
   onPhotoIntentDetected,
 }) {
   const [input, setInput] = useState('');
+  const [suggestions, setSuggestions] = useState([]);
+  const [chipInput, setChipInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [isChatStreaming, setIsChatStreaming] = useState(false);
   const [attachment, setAttachment] = useState(null); // { type, name, size, preview?, base64?, content?, mediaType? }
@@ -295,6 +297,8 @@ export default function Chat({
     hasInteractedRef.current = true;
     committedTextRef.current = '';
     setInput('');
+    setSuggestions([]);
+    setChipInput('');
     // Interrupt any ongoing TTS so the old response stops before the new one starts
     stopSpeaking?.();
     const pendingAttachment = attachment;
@@ -354,7 +358,8 @@ export default function Chat({
             sentenceBufferRef.current = sentenceBufferRef.current.slice(clauseMatch[0].length);
           }
         },
-        onDone: ({ shouldStartDocument, shouldShowPhoto, message: cleanedMessage }) => {
+        onDone: ({ shouldStartDocument, shouldShowPhoto, message: cleanedMessage, suggestions: newSuggestions }) => {
+          setSuggestions(newSuggestions ?? []);
           // Flush any remaining partial sentence to TTS
           const tail = sentenceBufferRef.current.trim();
           if (tail) flushSentence(tail);
@@ -631,6 +636,59 @@ export default function Chat({
           </div>
         )}
 
+        {/* Quick reply suggestions */}
+        {suggestions.length > 0 && !isTyping && !isChatStreaming && !voiceMode && (
+          <div className="px-5 pt-1 pb-3 animate-fade-in">
+            <div className="flex flex-wrap gap-2 ml-4">
+              {suggestions.map((opt, i) => (
+                <button
+                  key={i}
+                  onClick={() => { setSuggestions([]); setChipInput(''); handleSend(opt); }}
+                  className="px-3 py-1.5 rounded-full text-[12px] font-body border transition-all duration-200 bg-white/[0.05] border-white/[0.08] text-white/50 hover:bg-amber-400/[0.08] hover:border-amber-400/30 hover:text-amber-400/80 active:scale-95"
+                >
+                  {opt}
+                </button>
+              ))}
+              <div className={[
+                'flex items-center gap-1.5 px-3 py-1.5 rounded-full border transition-all duration-200',
+                chipInput ? 'bg-amber-400/[0.06] border-amber-400/30' : 'bg-white/[0.05] border-white/[0.08]',
+              ].join(' ')}>
+                <input
+                  type="text"
+                  value={chipInput}
+                  onChange={e => setChipInput(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter' && chipInput.trim()) {
+                      const text = chipInput.trim();
+                      setSuggestions([]);
+                      setChipInput('');
+                      handleSend(text);
+                    }
+                  }}
+                  placeholder="something else..."
+                  className="bg-transparent text-[12px] font-body text-white/60 placeholder-white/25 outline-none w-24 focus:w-32 transition-all duration-200"
+                />
+                {chipInput.trim() && (
+                  <button
+                    onClick={() => {
+                      const text = chipInput.trim();
+                      setSuggestions([]);
+                      setChipInput('');
+                      handleSend(text);
+                    }}
+                    className="shrink-0 text-amber-400/60 hover:text-amber-400 transition-colors"
+                    aria-label="Send"
+                  >
+                    <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
+                      <path d="M6 10V2M2 6l4-4 4 4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
         <div ref={bottomRef} />
       </div>
 
@@ -752,7 +810,7 @@ export default function Chat({
               <textarea
                 ref={inputRef}
                 value={input}
-                onChange={e => setInput(e.target.value)}
+                onChange={e => { setInput(e.target.value); if (e.target.value) setSuggestions([]); }}
                 onKeyDown={handleKeyDown}
                 disabled={disabled}
                 placeholder={

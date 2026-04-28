@@ -7,6 +7,8 @@ const { buildProfileExtractionPrompt } = require('../prompts/generator');
 const { chatLimiter, chatDailyLimiter } = require('../middleware/rateLimiter');
 const { validate } = require('../middleware/validate');
 
+const Sentry = require('@sentry/node');
+
 const router = express.Router();
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
@@ -50,6 +52,9 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
   const { message, projectId, attachment, originalEmail } = req.body;
   const pid = projectId ? Number(projectId) : null;
   const uid = req.userId;
+
+  let llmController = null;
+  let llmTimeout = null;
 
   try {
     // ── Build what Claude will see (may be multimodal) ──────────────────────
@@ -129,22 +134,31 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
     res.flushHeaders();
 
     let fullText = '';
+    let suppressingTail = false;
+
+    llmController = new AbortController();
+    llmTimeout = setTimeout(() => llmController.abort(), 60_000);
 
     const stream = anthropic.messages.stream({
       model: MODEL,
       max_tokens: attachment ? 800 : 300,
       system: systemPrompt,
       messages,
-    });
+    }, { signal: llmController.signal });
 
     for await (const event of stream) {
       if (event.type === 'content_block_delta' && event.delta?.type === 'text_delta') {
         const token = event.delta.text;
         fullText += token;
-        // Strip control token from streamed output
-        const streamToken = token.replace('__START_DOCUMENT__', '');
-        if (streamToken) {
-          res.write(`event: token\ndata: ${JSON.stringify({ text: streamToken })}\n\n`);
+        if (!suppressingTail) {
+          if (fullText.includes('__SUGGESTIONS__')) {
+            suppressingTail = true;
+          } else {
+            const streamToken = token.replace('__START_DOCUMENT__', '');
+            if (streamToken) {
+              res.write(`event: token\ndata: ${JSON.stringify({ text: streamToken })}\n\n`);
+            }
+          }
         }
       }
     }
@@ -165,8 +179,18 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
     const wordCount = fullText.trim().split(/\s+/).length;
     const isAccidentalDocument = wordCount > 200 && !fullText.includes('__START_DOCUMENT__');
 
+    // Parse suggestions before cleaning
+    let suggestions = [];
+    const suggMatch = fullText.match(/__SUGGESTIONS__(\[[\s\S]*?\])/);
+    if (suggMatch) {
+      try { suggestions = JSON.parse(suggMatch[1]); } catch {}
+    }
+
     const shouldStartDocument = fullText.includes('__START_DOCUMENT__') || isAccidentalDocument;
-    let cleanedText = fullText.replace('__START_DOCUMENT__', '').trimEnd();
+    let cleanedText = fullText
+      .replace('__START_DOCUMENT__', '')
+      .replace(/__SUGGESTIONS__[\s\S]*$/, '')
+      .trimEnd();
     if (isAccidentalDocument) {
       cleanedText = "okay i have enough — generating your document now";
     }
@@ -178,19 +202,26 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
 
     await insertMessage('assistant', cleanedText, uid, pid);
 
-    res.write(`event: done\ndata: ${JSON.stringify({ shouldStartDocument, shouldShowPhoto, message: cleanedText })}\n\n`);
+    res.write(`event: done\ndata: ${JSON.stringify({ shouldStartDocument, shouldShowPhoto, message: cleanedText, suggestions })}\n\n`);
     res.end();
 
     extractAndSaveProfile(uid, pid).catch(err =>
       console.error('[profile extraction error]', err)
     );
   } catch (err) {
-    console.error('[chat error]', err);
+    clearTimeout(llmTimeout);
+    const timedOut = llmController?.signal.aborted;
+    console.error('[chat error]', timedOut ? 'LLM request timed out after 60s' : err);
     if (!res.headersSent) {
-      return res.status(500).json({ error: 'Failed to get AI response' });
+      return res.status(timedOut ? 503 : 500).json({ error: timedOut ? 'Request timed out' : 'Failed to get AI response' });
     }
-    res.write(`event: error\ndata: ${JSON.stringify({ message: 'Failed to get AI response' })}\n\n`);
+    const errMsg = timedOut
+      ? 'sorry, that took too long — want to try again?'
+      : 'Failed to get AI response';
+    res.write(`event: error\ndata: ${JSON.stringify({ message: errMsg })}\n\n`);
     res.end();
+  } finally {
+    clearTimeout(llmTimeout);
   }
 });
 
@@ -227,12 +258,19 @@ router.post('/init', chatLimiter, chatDailyLimiter, validate(projectOnlySchema),
       systemPrompt = INTERVIEWER_SYSTEM_PROMPT + buildDocumentContext(currentDocument, currentDocType);
     }
 
-    const response = await anthropic.messages.create({
-      model: MODEL,
-      max_tokens: 256,
-      system: systemPrompt,
-      messages: [{ role: 'user', content: userPrompt }],
-    });
+    const initController = new AbortController();
+    const initTimeout = setTimeout(() => initController.abort(), 60_000);
+    let response;
+    try {
+      response = await anthropic.messages.create({
+        model: MODEL,
+        max_tokens: 256,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: userPrompt }],
+      }, { signal: initController.signal });
+    } finally {
+      clearTimeout(initTimeout);
+    }
 
     const aiText = response.content[0].text;
     await insertMessage('assistant', aiText, uid, pid);
@@ -246,7 +284,7 @@ router.post('/init', chatLimiter, chatDailyLimiter, validate(projectOnlySchema),
     return res.json({ message: aiText, shouldStartDocument: false });
   } catch (err) {
     console.error('[chat init error]', err);
-    return res.status(500).json({ error: 'Failed to initialize conversation' });
+    return res.status(err.name === 'AbortError' ? 503 : 500).json({ error: 'Failed to initialize conversation' });
   }
 });
 
@@ -270,13 +308,20 @@ router.post('/suggest', validate(suggestSchema), async (req, res) => {
     const profileStr = Object.keys(profile).length > 0 ? `\nUser profile: ${JSON.stringify(profile)}` : '';
     const docType = project?.document_type || 'essay';
 
-    const response = await anthropic.messages.create({
-      model: MODEL,
-      max_tokens: 40,
-      system: `You are a smart autocomplete assistant for a writing chat app. The user is typing a message to their AI writing partner who helps them write ${docType}s.${profileStr}
+    const suggestController = new AbortController();
+    const suggestTimeout = setTimeout(() => suggestController.abort(), 60_000);
+    let response;
+    try {
+      response = await anthropic.messages.create({
+        model: MODEL,
+        max_tokens: 40,
+        system: `You are a smart autocomplete assistant for a writing chat app. The user is typing a message to their AI writing partner who helps them write ${docType}s.${profileStr}
 Complete the user's partial message naturally in their voice — just the completion text, no prefix, no quotes. Keep it concise (under 10 words). Only complete if the input clearly trails off; otherwise return nothing.`,
-      messages: [{ role: 'user', content: `Complete this partial chat message (output only the completion, nothing else): "${input}"` }],
-    });
+        messages: [{ role: 'user', content: `Complete this partial chat message (output only the completion, nothing else): "${input}"` }],
+      }, { signal: suggestController.signal });
+    } finally {
+      clearTimeout(suggestTimeout);
+    }
 
     const suggestion = response.content[0].text.trim();
     // Don't echo back the input — only return new text
@@ -404,11 +449,18 @@ async function extractAndSaveProfile(userId, projectId = null) {
 
   const prompt = buildProfileExtractionPrompt(history, currentProfile);
 
-  const response = await anthropic.messages.create({
-    model: MODEL,
-    max_tokens: 1500,
-    messages: [{ role: 'user', content: prompt }],
-  });
+  const profileController = new AbortController();
+  const profileTimeout = setTimeout(() => profileController.abort(), 60_000);
+  let response;
+  try {
+    response = await anthropic.messages.create({
+      model: MODEL,
+      max_tokens: 1500,
+      messages: [{ role: 'user', content: prompt }],
+    }, { signal: profileController.signal });
+  } finally {
+    clearTimeout(profileTimeout);
+  }
 
   logUsage(userId, 'chat', {
     input_tokens: response.usage.input_tokens,
@@ -422,8 +474,9 @@ async function extractAndSaveProfile(userId, projectId = null) {
   let extracted;
   try {
     extracted = JSON.parse(jsonText);
-  } catch {
+  } catch (err) {
     console.warn('[profile extraction] could not parse JSON — response may have been truncated');
+    Sentry.captureException(err, { extra: { rawResponse: jsonText } });
     return;
   }
 

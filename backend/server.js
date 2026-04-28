@@ -144,8 +144,13 @@ app.get('/api/conversation', validateQuery(conversationQuerySchema), async (req,
 });
 
 // Health check (public) — rate-limited separately since it bypasses auth
-app.get('/api/health', healthLimiter, (_req, res) => {
-  res.json({ ok: true, timestamp: new Date().toISOString() });
+app.get('/api/health', healthLimiter, async (_req, res) => {
+  try {
+    await pool.query('SELECT 1');
+    res.json({ ok: true, db: true, timestamp: new Date().toISOString() });
+  } catch {
+    res.status(503).json({ ok: false, db: false, timestamp: new Date().toISOString() });
+  }
 });
 
 // ---------------------------------------------------------------------------
@@ -269,6 +274,12 @@ if (missingVars.length > 0) {
   } else {
     logger.warn(`[startup] WARNING — ${msg}`);
   }
+}
+
+const OPTIONAL_ENV_VARS = ['ADMIN_CLERK_USER_ID'];
+const missingOptional = OPTIONAL_ENV_VARS.filter((v) => !process.env[v]);
+if (missingOptional.length > 0) {
+  logger.warn(`[startup] optional env vars not set (some features may be disabled): ${missingOptional.join(', ')}`);
 }
 
 // ---------------------------------------------------------------------------

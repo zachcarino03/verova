@@ -45,6 +45,7 @@ function sendSSE(res, event, data) {
 router.post('/stream-document', docLimiter, docDailyLimiter, validate(streamDocSchema), async (req, res) => {
   const { documentType = 'essay', projectId = null, originalEmail } = req.body;
   const pid = projectId ? Number(projectId) : null;
+  let streamController = null;
 
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache');
@@ -65,20 +66,27 @@ router.post('/stream-document', docLimiter, docDailyLimiter, validate(streamDocS
 
     sendSSE(res, 'start', { documentType });
 
+    const streamController = new AbortController();
+    const streamTimeout = setTimeout(() => streamController.abort(), 60_000);
+
     const stream = anthropic.messages.stream({
       model: MODEL,
       max_tokens: 2048,
       system,
       messages: [{ role: 'user', content: user }],
-    });
+    }, { signal: streamController.signal });
 
-    for await (const event of stream) {
-      if (
-        event.type === 'content_block_delta' &&
-        event.delta?.type === 'text_delta'
-      ) {
-        sendSSE(res, 'token', { text: event.delta.text });
+    try {
+      for await (const event of stream) {
+        if (
+          event.type === 'content_block_delta' &&
+          event.delta?.type === 'text_delta'
+        ) {
+          sendSSE(res, 'token', { text: event.delta.text });
+        }
       }
+    } finally {
+      clearTimeout(streamTimeout);
     }
 
     const finalMessage = await stream.finalMessage();
@@ -101,8 +109,9 @@ router.post('/stream-document', docLimiter, docDailyLimiter, validate(streamDocS
       stopReason: finalMessage.stop_reason,
     });
   } catch (err) {
-    console.error('[stream-document error]', err);
-    sendSSE(res, 'error', { message: 'Streaming failed' });
+    const timedOut = streamController?.signal.aborted;
+    console.error('[stream-document error]', timedOut ? 'LLM request timed out after 60s' : err);
+    sendSSE(res, 'error', { message: timedOut ? 'Request timed out — try again' : 'Streaming failed' });
   } finally {
     res.end();
   }
@@ -112,6 +121,7 @@ router.post('/stream-document', docLimiter, docDailyLimiter, validate(streamDocS
 router.post('/update-document', docLimiter, docDailyLimiter, validate(updateDocSchema), async (req, res) => {
   const { instruction, currentDocument, documentType = 'essay', projectId = null, originalEmail } = req.body;
   const pid = projectId ? Number(projectId) : null;
+  let updateController = null;
 
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache');
@@ -138,21 +148,28 @@ router.post('/update-document', docLimiter, docDailyLimiter, validate(updateDocS
     let aborted = false;
     res.on('close', () => { aborted = true; });
 
+    updateController = new AbortController();
+    const updateTimeout = setTimeout(() => updateController.abort(), 60_000);
+
     const stream = anthropic.messages.stream({
       model: FAST_MODEL,
       max_tokens: 2048,
       system,
       messages: [{ role: 'user', content: user }],
-    });
+    }, { signal: updateController.signal });
 
-    for await (const event of stream) {
-      if (aborted) break;
-      if (
-        event.type === 'content_block_delta' &&
-        event.delta?.type === 'text_delta'
-      ) {
-        sendSSE(res, 'token', { text: event.delta.text });
+    try {
+      for await (const event of stream) {
+        if (aborted) break;
+        if (
+          event.type === 'content_block_delta' &&
+          event.delta?.type === 'text_delta'
+        ) {
+          sendSSE(res, 'token', { text: event.delta.text });
+        }
       }
+    } finally {
+      clearTimeout(updateTimeout);
     }
 
     if (!aborted) {
@@ -168,8 +185,9 @@ router.post('/update-document', docLimiter, docDailyLimiter, validate(updateDocS
       });
     }
   } catch (err) {
-    console.error('[update-document error]', err);
-    sendSSE(res, 'error', { message: 'Streaming failed' });
+    const timedOut = updateController?.signal.aborted;
+    console.error('[update-document error]', timedOut ? 'LLM request timed out after 60s' : err);
+    sendSSE(res, 'error', { message: timedOut ? 'Request timed out — try again' : 'Streaming failed' });
   } finally {
     res.end();
   }
@@ -225,6 +243,9 @@ router.post('/critique-document', docLimiter, docDailyLimiter, validate(critique
 
   const criteriaBlock = CRITIQUE_CRITERIA[documentType?.toLowerCase()] || CRITIQUE_CRITERIA.essay;
 
+  const critiqueController = new AbortController();
+  const critiqueTimeout = setTimeout(() => critiqueController.abort(), 60_000);
+
   try {
     const response = await anthropic.messages.create({
       model: FAST_MODEL,
@@ -246,7 +267,7 @@ Return ONLY the JSON. No explanation, no markdown fences.`,
         role: 'user',
         content: `Document type: ${documentType}\n\nDocument:\n${documentContent.trim()}`,
       }],
-    });
+    }, { signal: critiqueController.signal });
 
     logUsage(req.userId, 'document_critique', {
       input_tokens: response.usage.input_tokens,
@@ -266,8 +287,11 @@ Return ONLY the JSON. No explanation, no markdown fences.`,
 
     return res.json(critique);
   } catch (err) {
-    console.error('[critique-document error]', err);
-    return res.status(500).json({ error: 'Failed to generate critique' });
+    const timedOut = critiqueController.signal.aborted;
+    console.error('[critique-document error]', timedOut ? 'LLM request timed out after 60s' : err);
+    return res.status(timedOut ? 503 : 500).json({ error: timedOut ? 'Request timed out — try again' : 'Failed to generate critique' });
+  } finally {
+    clearTimeout(critiqueTimeout);
   }
 });
 
