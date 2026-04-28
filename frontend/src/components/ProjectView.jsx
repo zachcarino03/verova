@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import Chat from './Chat';
+import RewritePanel from './RewritePanel';
 import DocumentPanel from './DocumentPanel';
 import ProfileSidebar from './ProfileSidebar';
 import ProjectTour from './ProjectTour';
@@ -20,6 +21,7 @@ export default function ProjectView() {
   const [documentType, setDocumentType] = useState('essay');
   const [initialDocument, setInitialDocument] = useState('');
   const [triggerGenerate, setTriggerGenerate] = useState(false);
+  const [rewriteTrigger, setRewriteTrigger] = useState(null);
   const [isStreaming, setIsStreaming] = useState(false);
   const [isAITyping, setIsAITyping] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -214,6 +216,11 @@ export default function ProjectView() {
 
   const handleGenerateHandled = useCallback(() => {
     setTriggerGenerate(false);
+  }, []);
+
+  const handleRewriteRequest = useCallback(({ pastedText, context }) => {
+    setRewriteTrigger({ pastedText, context });
+    setMobileTab('document');
   }, []);
 
   // Called by DocumentPanel's "improve" button — injects a targeted improvement prompt
@@ -447,43 +454,51 @@ export default function ProjectView() {
             </button>
           </div>
 
-          <Chat
-            messages={messages}
-            onMessagesChange={setMessages}
-            onAITyping={setIsAITyping}
-            onShouldStartDoc={handleShouldStartDoc}
-            isStreaming={isStreaming}
-            documentType={documentType}
-            originalEmail={originalEmail}
-            onAIResponse={handleAIResponse}
-            onAISentence={handleAISentence}
-            stopSpeaking={stopSpeaking}
-            isSpeaking={isSpeaking}
-            hasDocument={hasDocument}
-            onVoiceDocInstruction={(text) => setVoiceDocInstruction({ text, ts: Date.now() })}
-            projectId={projectId}
-            isMuted={isMuted}
-            onToggleMute={() => { setIsMuted(v => !v); if (!isMuted) stopSpeaking(); }}
-            voiceSpeed={speed}
-            onSpeedChange={setSpeed}
-            onProfile={() => setSidebarOpen(v => !v)}
-            onReset={handleReset}
-            onTour={() => {
-              localStorage.removeItem('verova_project_tour_done');
-              localStorage.removeItem('verova_doc_tour_done');
-              setShowEntryTour(true);
-            }}
-            voiceMode={voiceMode}
-            onRegisterAutoListen={(fn) => { autoListenRef.current = fn; }}
-            onRegisterVoiceControls={(controls) => { voiceControlsRef.current = controls; }}
-            onRegisterTriggerMessage={(fn) => { triggerChatMessageRef.current = fn; }}
-            onEnterVoiceMode={handleEnterVoiceMode}
-            onExitVoiceMode={handleExitVoiceMode}
-            showPhotoOffer={showPhotoOffer}
-            onPhotoAccept={() => { setShowPhotoOffer(false); setShowPhotoUpload(true); }}
-            onPhotoDecline={() => setShowPhotoOffer(false)}
-            onPhotoIntentDetected={() => setShowPhotoUpload(true)}
-          />
+          {documentType === 'rewrite' ? (
+            <RewritePanel
+              onRewriteRequest={handleRewriteRequest}
+              isStreaming={isStreaming}
+              projectId={projectId}
+            />
+          ) : (
+            <Chat
+              messages={messages}
+              onMessagesChange={setMessages}
+              onAITyping={setIsAITyping}
+              onShouldStartDoc={handleShouldStartDoc}
+              isStreaming={isStreaming}
+              documentType={documentType}
+              originalEmail={originalEmail}
+              onAIResponse={handleAIResponse}
+              onAISentence={handleAISentence}
+              stopSpeaking={stopSpeaking}
+              isSpeaking={isSpeaking}
+              hasDocument={hasDocument}
+              onVoiceDocInstruction={(text) => setVoiceDocInstruction({ text, ts: Date.now() })}
+              projectId={projectId}
+              isMuted={isMuted}
+              onToggleMute={() => { setIsMuted(v => !v); if (!isMuted) stopSpeaking(); }}
+              voiceSpeed={speed}
+              onSpeedChange={setSpeed}
+              onProfile={() => setSidebarOpen(v => !v)}
+              onReset={handleReset}
+              onTour={() => {
+                localStorage.removeItem('verova_project_tour_done');
+                localStorage.removeItem('verova_doc_tour_done');
+                setShowEntryTour(true);
+              }}
+              voiceMode={voiceMode}
+              onRegisterAutoListen={(fn) => { autoListenRef.current = fn; }}
+              onRegisterVoiceControls={(controls) => { voiceControlsRef.current = controls; }}
+              onRegisterTriggerMessage={(fn) => { triggerChatMessageRef.current = fn; }}
+              onEnterVoiceMode={handleEnterVoiceMode}
+              onExitVoiceMode={handleExitVoiceMode}
+              showPhotoOffer={showPhotoOffer}
+              onPhotoAccept={() => { setShowPhotoOffer(false); setShowPhotoUpload(true); }}
+              onPhotoDecline={() => setShowPhotoOffer(false)}
+              onPhotoIntentDetected={() => setShowPhotoUpload(true)}
+            />
+          )}
         </div>
 
         {/* Draggable divider — desktop only, unchanged */}
@@ -502,6 +517,8 @@ export default function ProjectView() {
             triggerGenerate={triggerGenerate}
             onStreamingChange={setIsStreaming}
             onGenerateHandled={handleGenerateHandled}
+            triggerRewrite={rewriteTrigger}
+            onRewriteHandled={() => setRewriteTrigger(null)}
             voiceInstruction={voiceDocInstruction}
             onDocumentChange={setHasDocument}
             projectId={projectId}

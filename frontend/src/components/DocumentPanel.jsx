@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { streamDocument, updateDocument, updateProjectFields, critiqueDocument, shareProject, deleteProject } from '../api';
+import { streamDocument, updateDocument, rewriteInVoice, updateProjectFields, critiqueDocument, shareProject, deleteProject } from '../api';
 import { useGoogleDrive } from '../hooks/useGoogleDrive';
 import { Document, Packer, Paragraph, TextRun, ImageRun, AlignmentType } from 'docx';
 import { saveAs } from 'file-saver';
@@ -10,7 +10,7 @@ import TextAlign from '@tiptap/extension-text-align';
 import { marked } from 'marked';
 import fastDiff from 'fast-diff';
 
-const DOC_TYPES = ['essay', 'cover letter', 'resume', 'bio', 'email response', 'other'];
+const DOC_TYPES = ['essay', 'cover letter', 'resume', 'bio', 'email response', 'other', 'rewrite'];
 
 // Word-level diff — returns array of { type: 'equal'|'added'|'removed', text: string }
 function computeWordDiff(oldText, newText) {
@@ -26,6 +26,8 @@ export default function DocumentPanel({
   triggerGenerate,
   onStreamingChange,
   onGenerateHandled,
+  triggerRewrite,
+  onRewriteHandled,
   voiceInstruction,
   onDocumentChange,
   projectId,
@@ -54,6 +56,7 @@ export default function DocumentPanel({
   const [updateInput, setUpdateInput] = useState('');
   const [showUpdateBox, setShowUpdateBox] = useState(false);
   const [diffView, setDiffView] = useState(null); // { segments, prevDoc } | null
+  const [thinProfileWarning, setThinProfileWarning] = useState(false);
   const [critique, setCritique] = useState(null);
   const [critiqueLoading, setCritiqueLoading] = useState(false);
   const [critiqueOpen, setCritiqueOpen] = useState(true);
@@ -270,6 +273,12 @@ export default function DocumentPanel({
     startGeneration();
   }, [triggerGenerate]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    if (!triggerRewrite) return;
+    onRewriteHandled?.();
+    handleRewrite(triggerRewrite);
+  }, [triggerRewrite]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const setStreamingState = useCallback((val) => {
     setIsStreaming(val);
     onStreamingChange?.(val);
@@ -429,6 +438,59 @@ export default function DocumentPanel({
     setUpdateInput('');
     await handleUpdateWithText(instruction);
   }, [updateInput, handleUpdateWithText]);
+
+  const handleRewrite = useCallback(async ({ pastedText, context }) => {
+    if (isStreaming) return;
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    prevDocRef.current = pastedText;
+    newDocRef.current = '';
+
+    setDiffView(null);
+    setThinProfileWarning(false);
+    setDocument('');
+    setStreamingState(true);
+    setStatus('streaming');
+
+    try {
+      await rewriteInVoice({
+        pastedText,
+        context,
+        projectId,
+        signal: controller.signal,
+        onToken: (text) => {
+          newDocRef.current += text;
+          setDocument(prev => prev + text);
+        },
+        onDone: ({ thinProfile }) => {
+          setStreamingState(false);
+          markSaved();
+          saveVersion(newDocRef.current, 'rewrite');
+          const segments = computeWordDiff(pastedText, newDocRef.current);
+          const hasChanges = segments.some(s => s.type !== 'equal');
+          if (hasChanges) setDiffView({ segments, prevDoc: pastedText });
+          if (thinProfile) setThinProfileWarning(true);
+          if (projectId && newDocRef.current) {
+            updateProjectFields(projectId, { document_content: newDocRef.current }).catch(console.error);
+          }
+        },
+        onError: (msg) => {
+          if (controller.signal.aborted) return;
+          console.error('[rewrite error]', msg);
+          setStreamingState(false);
+          setStatus('error');
+        },
+      });
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+      console.error('[rewrite error]', err);
+      setStreamingState(false);
+      setStatus('error');
+    }
+  }, [isStreaming, projectId, setStreamingState, markSaved, saveVersion]);
 
   const handleCopyShareLink = useCallback(async () => {
     if (!projectId || shareLinkLoading) return;
@@ -1430,6 +1492,22 @@ export default function DocumentPanel({
 
       {/* Document body */}
       <div id="tour-document" ref={docScrollRef} className="flex-1 overflow-y-auto px-8 py-8 scrollbar-show">
+        {thinProfileWarning && documentType === 'rewrite' && (
+          <div className="mb-4 flex items-start justify-between gap-2 px-3 py-2.5 rounded-xl bg-amber-400/[0.06] border border-amber-400/15">
+            <p className="text-[11px] font-body text-amber-400/60 leading-relaxed">
+              heads up — your voice profile is still pretty thin. the more you chat with verova on other projects, the better these rewrites will sound.
+            </p>
+            <button
+              onClick={() => setThinProfileWarning(false)}
+              className="shrink-0 mt-0.5 text-amber-400/40 hover:text-amber-400/70 transition-colors"
+              aria-label="Dismiss"
+            >
+              <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                <path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+              </svg>
+            </button>
+          </div>
+        )}
         {isEmpty ? (
           <div className="h-full relative flex flex-col items-center justify-center text-center select-none cursor-text"
             onClick={() => document === '' && setDocument('\u200B')}

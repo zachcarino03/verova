@@ -2,7 +2,7 @@ const express = require('express');
 const { z } = require('zod');
 const Anthropic = require('@anthropic-ai/sdk');
 const { getAllMessages, getProfile, updateProject, logUsage } = require('../db');
-const { buildGeneratorPrompt } = require('../prompts/generator');
+const { buildGeneratorPrompt, buildRewritePrompt } = require('../prompts/generator');
 const { docLimiter, docDailyLimiter } = require('../middleware/rateLimiter');
 const { validate } = require('../middleware/validate');
 
@@ -31,6 +31,12 @@ const updateDocSchema = z.object({
 const critiqueDocSchema = z.object({
   documentContent: z.string().min(1, 'documentContent is required').max(100000, 'documentContent too long'),
   documentType: docTypeField,
+});
+
+const rewriteVoiceSchema = z.object({
+  pastedText: z.string().min(1, 'pastedText is required').max(15000, 'text too long (max 15 000 chars)'),
+  context:    z.string().max(500).optional(),
+  projectId:  projectIdField,
 });
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
@@ -292,6 +298,68 @@ Return ONLY the JSON. No explanation, no markdown fences.`,
     return res.status(timedOut ? 503 : 500).json({ error: timedOut ? 'Request timed out — try again' : 'Failed to generate critique' });
   } finally {
     clearTimeout(critiqueTimeout);
+  }
+});
+
+// POST /api/rewrite-in-voice
+router.post('/rewrite-in-voice', docLimiter, docDailyLimiter, validate(rewriteVoiceSchema), async (req, res) => {
+  const { pastedText, context, projectId = null } = req.body;
+  let rewriteController = null;
+
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders();
+
+  try {
+    // Always use global profile — rewrite projects have no conversation to build from
+    const profile = await getProfile(req.userId, null);
+    const thinProfile = !profile.traits || profile.traits.length < 3;
+
+    const { system, user } = buildRewritePrompt({ pastedText, context, profile });
+
+    sendSSE(res, 'start', {});
+
+    rewriteController = new AbortController();
+    const rewriteTimeout = setTimeout(() => rewriteController.abort(), 60_000);
+
+    const stream = anthropic.messages.stream({
+      model: MODEL,
+      max_tokens: 4096,
+      system,
+      messages: [{ role: 'user', content: user }],
+    }, { signal: rewriteController.signal });
+
+    try {
+      for await (const event of stream) {
+        if (event.type === 'content_block_delta' && event.delta?.type === 'text_delta') {
+          sendSSE(res, 'token', { text: event.delta.text });
+        }
+      }
+    } finally {
+      clearTimeout(rewriteTimeout);
+    }
+
+    const finalMessage = await stream.finalMessage();
+
+    logUsage(req.userId, 'rewrite_in_voice', {
+      input_tokens: finalMessage.usage.input_tokens,
+      output_tokens: finalMessage.usage.output_tokens,
+      model: MODEL,
+    }).catch(e => console.error('[rewrite-in-voice usage log error]', e));
+
+    sendSSE(res, 'done', {
+      usage: finalMessage.usage,
+      stopReason: finalMessage.stop_reason,
+      thinProfile,
+    });
+  } catch (err) {
+    const timedOut = rewriteController?.signal.aborted;
+    console.error('[rewrite-in-voice error]', timedOut ? 'LLM timed out after 60s' : err);
+    sendSSE(res, 'error', { message: timedOut ? 'Request timed out — try again' : 'Rewrite failed' });
+  } finally {
+    res.end();
   }
 });
 

@@ -31,14 +31,9 @@ Core rules:
 - NEVER use generic AI phrases: "passionate about", "dedicated professional", "results-driven", "leverage", "utilize", "synergy", "impactful"
 - Slightly imperfect and human > polished and generic
 - It should feel like THEY wrote it on their best day
-<<<<<<< HEAD
-- Be specific, Specificity is what makes writing feel real.
-- Do not add a preamble, explanation, or sign-off — output ONLY the document itself
-=======
 
 Writing style rules — CRITICAL:
 - ACTIVE VOICE ALWAYS. "I built the robot" not "the robot was built by me." "This experience forced me to rethink" not "a rethinking was prompted by this experience." Passive voice makes writing sound like commentary. Kill it.
-- Sound deliberate, don't use passive voice. You are trying to make a point, not comment.
 - Every paragraph must ARGUE something, not just describe or explain. Bad: "I did robotics in high school and it was interesting." Good: "Robotics taught me that the best ideas break on the first test — and that's exactly the point."
 - Sound like you have a TAKE, not like you're narrating from the sidelines. The reader should feel the writer's perspective pushing through every sentence.
 - Be specific. Specificity is what makes writing feel real. Names, numbers, moments, textures — not abstractions.
@@ -46,7 +41,6 @@ Writing style rules — CRITICAL:
 - Cut filler ruthlessly. If a sentence doesn't advance the argument or reveal something new, it doesn't belong.
 
 Do not add a preamble, explanation, or sign-off — output ONLY the document itself.
->>>>>>> ad8d700 (fuck vercel)
 ${formatBlock ? `\nDocument format:\n${formatBlock}` : ''}`;
 
   const profileBlock = Object.keys(profile).length > 0
@@ -128,4 +122,34 @@ ${conversationBlock}
 Return ONLY the JSON object. No explanation. If nothing genuinely new was found, return {}.`;
 }
 
-module.exports = { buildGeneratorPrompt, buildProfileExtractionPrompt };
+function buildRewritePrompt({ pastedText, context, profile }) {
+  const hasProfile = Object.keys(profile).length > 0;
+  const profileBlock = hasProfile
+    ? `Voice profile:\n${JSON.stringify(profile, null, 2)}`
+    : `Voice profile: (thin — match the tone and style cues from the text itself as best you can)`;
+
+  const contextLine = context?.trim() ? `Context: ${context.trim()}\n` : '';
+
+  const system = `You are a voice-matching rewriting assistant.
+Your job: take the provided text and rewrite it to sound authentically like this specific person — matching their tone, rhythm, word choices, and personality — without changing any facts, meaning, or intent.
+
+Rules:
+- Use their actual phrases from raw_quotes when possible
+- Match their tone exactly: casual stays casual, formal stays formal, unless their profile says otherwise
+- ACTIVE VOICE. Kill passive constructions.
+- Do NOT add information that isn't in the original text
+- Do NOT remove any facts, arguments, or specific claims
+- NEVER use generic AI phrases: "passionate about", "leverage", "synergy", "impactful", "results-driven"
+- Output ONLY the rewritten text — no intro, no explanation, no sign-off`;
+
+  const user = `${profileBlock}
+
+${contextLine}Text to rewrite:
+${pastedText.trim()}
+
+Rewrite this in the user's voice. Keep all facts and meaning intact.`;
+
+  return { system, user };
+}
+
+module.exports = { buildGeneratorPrompt, buildProfileExtractionPrompt, buildRewritePrompt };

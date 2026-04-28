@@ -219,6 +219,17 @@ export async function updateDocument({
   });
 }
 
+export async function rewriteInVoice({
+  pastedText, context, projectId = null,
+  onToken, onStart, onDone, onError, signal,
+}) {
+  await _streamSSE({
+    url: `${BASE_URL}/api/rewrite-in-voice`,
+    body: { pastedText, ...(context ? { context } : {}), projectId },
+    onToken, onStart, onDone, onError, signal,
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Admin
 // ---------------------------------------------------------------------------
