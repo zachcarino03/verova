@@ -1,37 +1,35 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 
-/**
- * PageTransition — wraps route children in a smooth fade + subtle upward slide.
- * Triggered on every location change. Matched to ~180ms so it feels instant
- * but never abrupt.
- */
 export default function PageTransition({ children }) {
   const location = useLocation();
   const [displayChildren, setDisplayChildren] = useState(children);
   const [phase, setPhase] = useState('idle'); // idle | out | in
   const prevKey = useRef(location.key);
+  const transitioning = useRef(false);
 
   useEffect(() => {
     if (location.key === prevKey.current) return;
     prevKey.current = location.key;
 
-    // Start exit
+    transitioning.current = true;
     setPhase('out');
     const exitTimer = setTimeout(() => {
-      // Swap content mid-transition
       setDisplayChildren(children);
       setPhase('in');
-      const enterTimer = setTimeout(() => setPhase('idle'), 220);
+      const enterTimer = setTimeout(() => {
+        transitioning.current = false;
+        setPhase('idle');
+      }, 220);
       return () => clearTimeout(enterTimer);
     }, 160);
 
-    return () => clearTimeout(exitTimer);
+    return () => { clearTimeout(exitTimer); transitioning.current = false; };
   }, [location.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // When children update without a route change (e.g. modal state), keep in sync
+  // Keep in sync for in-page updates (modal state etc.) — blocked during transitions
   useEffect(() => {
-    if (phase === 'idle') setDisplayChildren(children);
+    if (!transitioning.current && phase === 'idle') setDisplayChildren(children);
   }, [children, phase]);
 
   const style = {

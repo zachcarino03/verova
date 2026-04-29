@@ -15,7 +15,7 @@ import { setVoiceGetToken } from './hooks/useVoice';
 function AnimatedRoutes() {
   const location = useLocation();
   return (
-    <PageTransition key={location.key}>
+    <PageTransition>
       <Routes location={location}>
         <Route path="/" element={<HomePage />} />
         <Route path="/project/:id" element={<ProjectView />} />
