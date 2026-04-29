@@ -1,6 +1,14 @@
+import { useEffect } from 'react';
 import { SignIn } from '@clerk/clerk-react';
 
 export default function SignInPage() {
+  // Always show dark bg on sign-in regardless of theme
+  useEffect(() => {
+    const wasLight = document.documentElement.classList.contains('light');
+    document.documentElement.classList.remove('light');
+    return () => { if (wasLight) document.documentElement.classList.add('light'); };
+  }, []);
+
   const isInAppBrowser = /Instagram|FBAN|FBAV/i.test(navigator.userAgent);
 
   if (isInAppBrowser) {
