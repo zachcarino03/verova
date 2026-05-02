@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-const DOC_TYPES = ['essay', 'cover letter', 'resume', 'bio', 'email response', 'other', 'rewrite'];
+const DOC_TYPES = ['essay', 'cover letter', 'resume', 'bio', 'email response', 'rewrite', 'other'];
 
 const DEMOS = [
   { type: 'essay',          label: 'College essay',        video: 'https://verova.co/videos/demo-essay.mp4' },
@@ -8,8 +8,8 @@ const DEMOS = [
   { type: 'resume',         label: 'Resume',               video: 'https://verova.co/videos/demo-resume.mp4' },
   { type: 'bio',            label: 'Bio',                  video: 'https://verova.co/videos/demo-bio.mp4' },
   { type: 'email response', label: 'Email reply',          video: 'https://verova.co/videos/demo-email.mp4' },
-  { type: 'other',          label: 'Other',                video: 'https://verova.co/videos/demo-other.mp4' },
   { type: 'rewrite',        label: 'Rewrite in my voice',  video: '' },
+  { type: 'other',          label: 'Other',                video: 'https://verova.co/videos/demo-other.mp4' },
 ];
 
 export default function NewProjectModal({ onClose, onCreate, initialTab = 'new' }) {

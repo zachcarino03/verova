@@ -10,7 +10,7 @@ import TextAlign from '@tiptap/extension-text-align';
 import { marked } from 'marked';
 import fastDiff from 'fast-diff';
 
-const DOC_TYPES = ['essay', 'cover letter', 'resume', 'bio', 'email response', 'other', 'rewrite'];
+const DOC_TYPES = ['essay', 'cover letter', 'resume', 'bio', 'email response', 'rewrite', 'other'];
 
 // Word-level diff — returns array of { type: 'equal'|'added'|'removed', text: string }
 function computeWordDiff(oldText, newText) {
