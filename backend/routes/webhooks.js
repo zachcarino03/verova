@@ -61,7 +61,7 @@ router.post('/lemonsqueezy', express.raw({ type: '*/*' }), async (req, res) => {
         currentPeriodEndsAt: attrs?.renews_at || attrs?.ends_at || null,
       });
     } else if (INACTIVE_EVENTS.includes(event)) {
-      await upsertSubscription({
+      const userId = await upsertSubscription({
         clerkUserId: customData?.user_id,
         customerEmail: attrs?.user_email,
         subscriptionId: String(payload.data?.id),
@@ -69,6 +69,7 @@ router.post('/lemonsqueezy', express.raw({ type: '*/*' }), async (req, res) => {
         plan: 'free',
         currentPeriodEndsAt: attrs?.ends_at || null,
       });
+      if (userId) await archiveExcessProjects(userId);
     } else {
       console.log('[webhook] Unhandled event, ignoring:', event);
     }
@@ -107,6 +108,25 @@ async function upsertSubscription({ clerkUserId, customerEmail, subscriptionId, 
   );
 
   console.log('[webhook] User', user.id, '→ plan:', plan);
+  return user.id;
+}
+
+async function archiveExcessProjects(userId) {
+  const result = await pool.query(
+    `UPDATE projects
+     SET archived = TRUE, updated_at = NOW()
+     WHERE user_id = $1
+       AND archived = FALSE
+       AND id != (
+         SELECT id FROM projects
+         WHERE user_id = $1 AND archived = FALSE
+         ORDER BY updated_at DESC
+         LIMIT 1
+       )`,
+    [userId]
+  );
+  const count = result.rowCount ?? 0;
+  if (count > 0) console.log('[webhook] Archived', count, 'excess project(s) for user', userId);
 }
 
 module.exports = router;
