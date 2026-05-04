@@ -33,7 +33,7 @@ const attachmentSchema = z.object({
 }).optional();
 
 const chatSchema = z.object({
-  message:       z.string().max(4000).default(''),
+  message:       z.string().max(50000).default(''),
   projectId:     projectIdField,
   attachment:    attachmentSchema,
   originalEmail: z.string().max(20000).optional(),

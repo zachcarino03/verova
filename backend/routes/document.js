@@ -34,7 +34,7 @@ const critiqueDocSchema = z.object({
 });
 
 const rewriteVoiceSchema = z.object({
-  pastedText: z.string().min(1, 'pastedText is required').max(15000, 'text too long (max 15 000 chars)'),
+  pastedText: z.string().min(1, 'pastedText is required').max(100000, 'text too long (max 100 000 chars)'),
   context:    z.string().max(500).optional(),
   projectId:  projectIdField,
 });

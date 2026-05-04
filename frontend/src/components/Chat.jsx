@@ -294,6 +294,14 @@ export default function Chat({
   const handleSend = useCallback(async (textOverride) => {
     const text = (typeof textOverride === 'string' ? textOverride : input).trim();
     if ((!text && !attachment) || isTyping || isChatStreaming || isStreaming) return;
+    if (text.length > 50000) {
+      onMessagesChange(prev => [...prev,
+        { id: Date.now(), role: 'user', content: text.slice(0, 120) + '…' },
+        { id: Date.now() + 1, role: 'assistant', content: "that message is too long — try splitting it into smaller chunks or paste it into the rewrite panel instead." },
+      ]);
+      setInput('');
+      return;
+    }
     hasInteractedRef.current = true;
     committedTextRef.current = '';
     setInput('');
