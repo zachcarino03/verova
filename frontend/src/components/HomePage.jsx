@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UserButton, useUser } from '@clerk/clerk-react';
-import { fetchProjects, createProject, deleteProject, fetchSubscription, updateProjectFields, shareProject } from '../api';
+import { fetchProjects, createProject, deleteProject, fetchSubscription, updateProjectFields, shareProject, fetchMe, dismissArchiveNotice } from '../api';
 import ProjectCard from './ProjectCard';
 import NewProjectModal from './NewProjectModal';
 import OnboardingTour from './OnboardingTour';
@@ -36,6 +36,7 @@ export default function HomePage() {
   const [isPro, setIsPro] = useState(false);
   const [subscription, setSubscription] = useState({ plan: 'free', current_period_ends_at: null });
   const [pinLimitReached, setPinLimitReached] = useState(false);
+  const [showArchiveBanner, setShowArchiveBanner] = useState(false);
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [feedbackType, setFeedbackType] = useState('suggestion');
   const [feedbackText, setFeedbackText] = useState('');
@@ -95,11 +96,21 @@ export default function HomePage() {
   };
 
   useEffect(() => {
-    Promise.all([fetchProjects(), fetchSubscription()])
-      .then(([p, sub]) => { setProjects(p); setIsPro(sub.plan === 'pro'); setSubscription(sub); })
+    Promise.all([fetchProjects(), fetchSubscription(), fetchMe()])
+      .then(([p, sub, me]) => {
+        setProjects(p);
+        setIsPro(sub.plan === 'pro');
+        setSubscription(sub);
+        if (me.show_archive_notice) setShowArchiveBanner(true);
+      })
       .catch(console.error)
       .finally(() => setLoading(false));
   }, []);
+
+  const handleDismissArchiveBanner = async () => {
+    setShowArchiveBanner(false);
+    try { await dismissArchiveNotice(); } catch {}
+  };
 
   const handleFeedbackSend = () => {
     if (!feedbackText.trim()) return;
@@ -131,6 +142,23 @@ export default function HomePage() {
 
   return (
     <div className="h-screen w-screen bg-[#0a0a0f] flex flex-col font-body overflow-hidden">
+      {/* Archive notice banner */}
+      {showArchiveBanner && (
+        <div className="shrink-0 bg-amber-400/10 border-b border-amber-400/20 px-4 py-3 flex items-center justify-between gap-4">
+          <p className="text-amber-300/90 text-sm font-body leading-snug">
+            <span className="font-medium">Some projects were archived</span> when your Pro subscription ended. Your 3 most recent projects are still active — the rest are safely stored in your archive.
+          </p>
+          <button
+            onClick={handleDismissArchiveBanner}
+            className="shrink-0 text-amber-400/50 hover:text-amber-400/90 transition-colors"
+            aria-label="Dismiss"
+          >
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+              <path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+            </svg>
+          </button>
+        </div>
+      )}
       {/* Header */}
       <div className="px-6 md:px-8 pt-6 md:pt-8 pb-4 md:pb-5 shrink-0 border-b border-white/[0.05] flex items-center justify-between">
         <a href="https://verova.co" className="group flex flex-col leading-none">
@@ -335,7 +363,7 @@ export default function HomePage() {
                       <div className="font-heading text-4xl text-[#f0ece4] mb-1">$0</div>
                       <div className="text-white/25 text-xs font-body mb-6">forever</div>
                       <ul className="space-y-3 mb-6">
-                        {['1 complete project', 'full voice experience', 'download .docx, .pdf, .txt', 'verova learns who you are'].map(f => (
+                        {['3 complete projects', 'full voice experience', 'download .docx, .pdf, .txt', 'verova learns who you are'].map(f => (
                           <li key={f} className="flex items-center gap-2 text-sm text-white/45 font-body">
                             <span className="w-1 h-1 rounded-full bg-white/20 shrink-0" />
                             {f}

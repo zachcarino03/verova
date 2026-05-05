@@ -45,7 +45,7 @@ router.post('/', validate(createProjectSchema), async (req, res) => {
     const plan = userRow.rows[0]?.plan || 'free';
     if (plan !== 'pro') {
       const existingProjects = await db.all('SELECT id FROM projects WHERE user_id = ?', [req.userId]);
-      if (existingProjects.length >= 1) {
+      if (existingProjects.length >= 3) {
         return res.status(403).json({ error: 'free_limit_reached' });
       }
     }
@@ -97,7 +97,7 @@ router.post('/:id/share', async (req, res) => {
     if (!project) return res.status(404).json({ error: 'Project not found' });
     let token = project.share_token;
     if (!token) {
-      token = randomUUID();
+      token = require('crypto').randomBytes(32).toString('hex');
       await updateProject(req.params.id, { share_token: token }, req.userId);
     }
     res.json({ token });

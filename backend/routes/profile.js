@@ -45,7 +45,7 @@ router.patch('/', validate(profilePatchSchema), async (req, res) => {
     return res.json({ ok: true, profile: await getProfile(uid) });
   } catch (err) {
     console.error('[profile patch error]', err);
-    return res.status(400).json({ error: err.message });
+    return res.status(400).json({ error: 'Invalid profile data' });
   }
 });
 

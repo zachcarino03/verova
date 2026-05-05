@@ -294,7 +294,7 @@ const suggestSchema = z.object({
   projectId: projectIdField,
 });
 
-router.post('/suggest', validate(suggestSchema), async (req, res) => {
+router.post('/suggest', chatLimiter, chatDailyLimiter, validate(suggestSchema), async (req, res) => {
   const { input, projectId } = req.body;
   const pid = projectId ? Number(projectId) : null;
   const uid = req.userId;
@@ -415,10 +415,10 @@ Self-knowledge — things you know about yourself:
 - Verova's Take: after a document is generated, Verova gives it a score /10, a verdict, strengths, and weaknesses — honest feedback, not just compliments. It stays saved after refresh.
 - Improve button: on the Verova's Take section — when user clicks it, they'll send a message listing the specific information their document needs. Ask them about each item ONE at a time (max 2 questions total before triggering). Don't re-ask what you already know. After they've answered, end your final message with __START_DOCUMENT__ to automatically trigger regeneration — don't just say "okay now regenerate", actually trigger it.
 - Email response projects: user pastes the original email in a field on the right. Ask only about what's UNIQUE to this email (desired tone, key point to make) — never about who the user is, their background, or anything already in your profile of them.
-- Free plan: 1 project. Pro ($10/month): unlimited projects + Verova remembers you across everything.
+- Free plan: 3 projects. Pro ($10/month): unlimited projects + Verova remembers you across everything.
 - Built by Zach Carino.
 
-This user's plan: ${userPlan === 'pro' ? 'Pro — they have unlimited projects and Verova remembers them across everything. Never suggest upgrading or mention plan limits to them.' : 'Free — limited to 1 project. If they ask about multiple projects or cross-project memory, let them know upgrading to Pro ($10/month) unlocks that at verova.co.'}
+This user's plan: ${userPlan === 'pro' ? 'Pro — they have unlimited projects and Verova remembers them across everything. Never suggest upgrading or mention plan limits to them.' : 'Free — limited to 3 projects. If they ask about more than 3 projects or cross-project memory, let them know upgrading to Pro ($10/month) unlocks unlimited projects at verova.co.'}
 
 Document rules — CRITICAL:
 - NEVER write the full document directly in a chat message. Chat is for conversation only.

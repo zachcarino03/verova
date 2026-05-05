@@ -244,6 +244,15 @@ export async function fetchMe() {
   return res.json();
 }
 
+export async function dismissArchiveNotice() {
+  const res = await fetch(`${BASE_URL}/api/user/dismiss-archive-notice`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...await authHeaders() },
+  });
+  if (!res.ok) throw new Error(`dismissArchiveNotice failed: ${res.status}`);
+  return res.json();
+}
+
 export async function acceptTerms() {
   const res = await fetch(`${BASE_URL}/api/user/accept-terms`, {
     method: 'POST',

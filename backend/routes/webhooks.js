@@ -1,6 +1,9 @@
 const express = require('express');
 const crypto = require('crypto');
 const { pool } = require('../db');
+const { Resend } = require('resend');
+
+const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
 const router = express.Router();
 
@@ -43,8 +46,17 @@ router.post('/lemonsqueezy', express.raw({ type: '*/*' }), async (req, res) => {
   const event = payload.meta?.event_name;
   const attrs = payload.data?.attributes;
   const customData = payload.meta?.custom_data;
+  const lemonId = `${event}:${payload.data?.id}`;
 
   console.log('[webhook] Lemon Squeezy event:', event);
+
+  // Deduplicate — LemonSqueezy retries on failure; ignore already-processed events
+  try {
+    await pool.query('INSERT INTO webhook_events (lemon_id) VALUES ($1)', [lemonId]);
+  } catch {
+    console.log('[webhook] Duplicate event ignored:', lemonId);
+    return res.json({ ok: true });
+  }
 
   try {
     const ACTIVE_EVENTS = ['subscription_created', 'subscription_updated', 'subscription_resumed', 'subscription_unpaused'];
@@ -61,15 +73,25 @@ router.post('/lemonsqueezy', express.raw({ type: '*/*' }), async (req, res) => {
         currentPeriodEndsAt: attrs?.renews_at || attrs?.ends_at || null,
       });
     } else if (INACTIVE_EVENTS.includes(event)) {
-      const userId = await upsertSubscription({
-        clerkUserId: customData?.user_id,
-        customerEmail: attrs?.user_email,
-        subscriptionId: String(payload.data?.id),
-        customerId: String(attrs?.customer_id),
-        plan: 'free',
-        currentPeriodEndsAt: attrs?.ends_at || null,
-      });
-      if (userId) await archiveExcessProjects(userId);
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const userId = await upsertSubscription({
+          clerkUserId: customData?.user_id,
+          customerEmail: attrs?.user_email,
+          subscriptionId: String(payload.data?.id),
+          customerId: String(attrs?.customer_id),
+          plan: 'free',
+          currentPeriodEndsAt: attrs?.ends_at || null,
+        }, client);
+        if (userId) await archiveExcessProjects(userId, client);
+        await client.query('COMMIT');
+      } catch (txErr) {
+        await client.query('ROLLBACK');
+        throw txErr;
+      } finally {
+        client.release();
+      }
     } else {
       console.log('[webhook] Unhandled event, ignoring:', event);
     }
@@ -81,17 +103,17 @@ router.post('/lemonsqueezy', express.raw({ type: '*/*' }), async (req, res) => {
   }
 });
 
-async function upsertSubscription({ clerkUserId, customerEmail, subscriptionId, customerId, plan, currentPeriodEndsAt }) {
+async function upsertSubscription({ clerkUserId, customerEmail, subscriptionId, customerId, plan, currentPeriodEndsAt }, db = pool) {
   // Find user by Clerk ID (from custom checkout data) or fall back to email
   let user = null;
 
   if (clerkUserId) {
-    const r = await pool.query('SELECT id FROM users WHERE clerk_user_id = $1', [clerkUserId]);
+    const r = await db.query('SELECT id FROM users WHERE clerk_user_id = $1', [clerkUserId]);
     user = r.rows[0] ?? null;
   }
 
   if (!user && customerEmail) {
-    const r = await pool.query('SELECT id FROM users WHERE email = $1', [customerEmail]);
+    const r = await db.query('SELECT id FROM users WHERE email = $1', [customerEmail]);
     user = r.rows[0] ?? null;
   }
 
@@ -100,7 +122,7 @@ async function upsertSubscription({ clerkUserId, customerEmail, subscriptionId, 
     return;
   }
 
-  await pool.query(
+  await db.query(
     `UPDATE users
      SET plan = $1, ls_subscription_id = $2, ls_customer_id = $3, current_period_ends_at = $4
      WHERE id = $5`,
@@ -111,22 +133,64 @@ async function upsertSubscription({ clerkUserId, customerEmail, subscriptionId, 
   return user.id;
 }
 
-async function archiveExcessProjects(userId) {
-  const result = await pool.query(
+async function archiveExcessProjects(userId, db = pool) {
+  const result = await db.query(
     `UPDATE projects
      SET archived = TRUE, updated_at = NOW()
      WHERE user_id = $1
        AND archived = FALSE
-       AND id != (
+       AND id NOT IN (
          SELECT id FROM projects
          WHERE user_id = $1 AND archived = FALSE
          ORDER BY updated_at DESC
-         LIMIT 1
+         LIMIT 3
        )`,
     [userId]
   );
   const count = result.rowCount ?? 0;
-  if (count > 0) console.log('[webhook] Archived', count, 'excess project(s) for user', userId);
+  if (count === 0) return;
+
+  console.log('[webhook] Archived', count, 'excess project(s) for user', userId);
+
+  // Set in-app notice flag (uses same db handle so it's inside the transaction if one is active)
+  await db.query(`UPDATE users SET show_archive_notice = TRUE WHERE id = $1`, [userId]);
+
+  // Send email if Resend is configured
+  if (!resend) return;
+  try {
+    const { rows } = await pool.query(`SELECT email FROM users WHERE id = $1`, [userId]);
+    const email = rows[0]?.email;
+    if (!email) return;
+
+    await resend.emails.send({
+      from: 'Verova <hello@verova.co>',
+      to: email,
+      subject: 'Your extra projects have been archived',
+      html: `
+        <div style="font-family:sans-serif;max-width:520px;margin:0 auto;color:#1a1a2e;padding:40px 24px">
+          <p style="font-size:22px;font-weight:600;margin-bottom:8px">Your projects have been archived</p>
+          <p style="color:#555;line-height:1.6;margin-bottom:20px">
+            Since your Pro subscription has ended, your account is now on the free plan,
+            which includes <strong>3 active projects</strong>. Your 3 most recently
+            updated projects are still active — the rest have been archived.
+          </p>
+          <p style="color:#555;line-height:1.6;margin-bottom:20px">
+            Archived projects aren't deleted. You can access them anytime from your
+            project list, or upgrade back to Pro to restore everything instantly.
+          </p>
+          <a href="https://app.verova.co" style="display:inline-block;background:#f5a623;color:#0a0a0f;text-decoration:none;padding:12px 28px;border-radius:100px;font-weight:600;font-size:15px">
+            Open Verova →
+          </a>
+          <p style="color:#aaa;font-size:13px;margin-top:32px">
+            Questions? Reply to this email or reach us at verova.info@gmail.com
+          </p>
+        </div>
+      `,
+    });
+    console.log('[webhook] Archive notice email sent to', email);
+  } catch (err) {
+    console.error('[webhook] Failed to send archive email:', err.message);
+  }
 }
 
 module.exports = router;

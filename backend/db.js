@@ -128,6 +128,18 @@ async function init() {
   await pool.query(`ALTER TABLE projects ADD COLUMN IF NOT EXISTS archived BOOLEAN NOT NULL DEFAULT FALSE`);
   await pool.query(`ALTER TABLE projects ADD COLUMN IF NOT EXISTS share_token TEXT`);
 
+  // --- archive notice flag (set when subscription cancels and projects are archived) ---
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS show_archive_notice BOOLEAN NOT NULL DEFAULT FALSE`);
+
+  // --- webhook idempotency (prevents duplicate processing on retry) ---
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS webhook_events (
+      id         SERIAL PRIMARY KEY,
+      lemon_id   TEXT NOT NULL UNIQUE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+
   console.log('[db] PostgreSQL tables and indexes ready');
 }
 

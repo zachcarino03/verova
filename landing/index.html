@@ -114,7 +114,7 @@
         "name": "Free",
         "price": "0",
         "priceCurrency": "USD",
-        "description": "1 complete project, full voice experience, profile learning included"
+        "description": "3 complete projects, full voice experience, profile learning included"
       },
       {
         "@type": "Offer",
@@ -164,7 +164,7 @@
         "name": "Is Verova free to use?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Yes. Verova offers a free plan that includes 1 complete project with the full voice experience and profile learning — no credit card required. The Pro plan is $10/month and includes unlimited projects and persistent memory across all your writing."
+          "text": "Yes. Verova offers a free plan that includes 3 complete projects with the full voice experience and profile learning — no credit card required. The Pro plan is $10/month and includes unlimited projects and persistent memory across all your writing."
         }
       },
       {
@@ -1364,6 +1364,73 @@
     }
 
     /* ── CTA ── */
+    /* ── FAQ ── */
+    .faq-section {
+      padding: 140px 24px;
+      max-width: 860px;
+      margin: 0 auto;
+      border-top: 1px solid var(--border);
+    }
+
+    .faq-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 56px;
+    }
+
+    .faq-item {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--card);
+      overflow: hidden;
+    }
+
+    .faq-item summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 20px 24px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      color: var(--text);
+      font-weight: 400;
+      user-select: none;
+    }
+
+    .faq-item summary::-webkit-details-marker { display: none; }
+
+    .faq-chevron {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      color: var(--text-muted);
+      transition: transform 0.22s ease, color 0.22s ease;
+    }
+
+    .faq-item[open] .faq-chevron {
+      transform: rotate(180deg);
+      color: var(--amber);
+    }
+
+    .faq-item[open] summary {
+      color: var(--text);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .faq-body {
+      padding: 18px 24px 22px;
+      color: var(--text-dim);
+      font-size: 0.9rem;
+      line-height: 1.7;
+    }
+
+    @media (max-width: 640px) {
+      .faq-grid { grid-template-columns: 1fr; }
+    }
+
     .cta-section {
       padding: 160px 24px;
       text-align: center;
@@ -2078,7 +2145,7 @@
         <div class="pricing-price">$0</div>
         <div class="pricing-per">forever</div>
         <ul class="pricing-features">
-          <li class="pricing-feature"><span class="feat-dot"></span>1 complete project</li>
+          <li class="pricing-feature"><span class="feat-dot"></span>3 complete projects</li>
           <li class="pricing-feature"><span class="feat-dot"></span>Full voice experience</li>
           <li class="pricing-feature"><span class="feat-dot"></span>Download as .docx, .pdf, .txt</li>
           <li class="pricing-feature"><span class="feat-dot"></span>Profile learning included</li>
@@ -2103,6 +2170,63 @@
     </div>
   </section>
 
+  <!-- ── FAQ ── -->
+  <section class="faq-section" id="faq">
+    <div class="section-label reveal">faq</div>
+    <h2 class="section-heading reveal d1" style="text-align:center;">Frequently asked<br /><em>questions</em></h2>
+    <div class="faq-grid">
+
+      <details class="faq-item reveal d1">
+        <summary>
+          What is Verova?
+          <svg class="faq-chevron" viewBox="0 0 16 16" fill="none"><path d="M3 5.5l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </summary>
+        <div class="faq-body">Verova is an AI writing partner that learns your voice through natural conversation and generates documents — essays, cover letters, resumes, and bios — that actually sound like you, not generic AI.</div>
+      </details>
+
+      <details class="faq-item reveal d2">
+        <summary>
+          How is Verova different from ChatGPT?
+          <svg class="faq-chevron" viewBox="0 0 16 16" fill="none"><path d="M3 5.5l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </summary>
+        <div class="faq-body">ChatGPT writes for anyone. Verova writes as you. Instead of accepting prompts, Verova asks real questions to understand your personality, stories, and voice — then generates documents that read like you wrote every word.</div>
+      </details>
+
+      <details class="faq-item reveal d1">
+        <summary>
+          What can Verova write for me?
+          <svg class="faq-chevron" viewBox="0 0 16 16" fill="none"><path d="M3 5.5l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </summary>
+        <div class="faq-body">College essays, personal statements, cover letters, resumes, professional bios, and more — all in your authentic voice, generated from a single conversation.</div>
+      </details>
+
+      <details class="faq-item reveal d2">
+        <summary>
+          Is Verova free to use?
+          <svg class="faq-chevron" viewBox="0 0 16 16" fill="none"><path d="M3 5.5l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </summary>
+        <div class="faq-body">Yes. The free plan includes 3 complete projects with the full voice experience and profile learning — no credit card required. Pro is $10/month and unlocks unlimited projects and persistent memory across all your writing.</div>
+      </details>
+
+      <details class="faq-item reveal d1">
+        <summary>
+          Will my writing sound like AI?
+          <svg class="faq-chevron" viewBox="0 0 16 16" fill="none"><path d="M3 5.5l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </summary>
+        <div class="faq-body">No. Verova builds a profile of your specific voice, tone, and stories through conversation. Every document is grounded in your own words and experiences — so it reads like you, not a chatbot.</div>
+      </details>
+
+      <details class="faq-item reveal d2">
+        <summary>
+          What happens if I cancel Pro?
+          <svg class="faq-chevron" viewBox="0 0 16 16" fill="none"><path d="M3 5.5l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </summary>
+        <div class="faq-body">Your 3 most recently updated projects stay fully active. Any extras are archived — not deleted. You can still view them, and they'll all come back the moment you resubscribe.</div>
+      </details>
+
+    </div>
+  </section>
+
   <!-- ── CTA ── -->
   <section class="cta-section">
     <div class="cta-orb"></div>
@@ -2112,7 +2236,7 @@
       <a href="https://app.verova.co" class="btn-primary" style="font-size:1rem; padding:14px 36px;">start for free →</a>
       <a href="#how" class="btn-ghost" style="font-size:1rem; padding:14px 28px;">see how it works</a>
     </div>
-    <p class="hero-note" style="margin-top:22px; position:relative;">No credit card · 1 free project · cancel anytime</p>
+    <p class="hero-note" style="margin-top:22px; position:relative;">No credit card · 3 free projects · cancel anytime</p>
   </section>
 
   <!-- ── Footer ── -->
