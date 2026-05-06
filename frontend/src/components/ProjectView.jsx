@@ -39,7 +39,7 @@ export default function ProjectView() {
   const voiceControlsRef = useRef(null);
   const triggerChatMessageRef = useRef(null);
   const [originalEmail, setOriginalEmail] = useState('');
-  const [splitPct, setSplitPct] = useState(50);
+  const [splitPx, setSplitPx] = useState(420);
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
   const [mobileW, setMobileW] = useState(() => window.innerWidth);
   const [showEntryTour, setShowEntryTour] = useState(() => !localStorage.getItem('verova_project_tour_done'));
@@ -369,9 +369,6 @@ export default function ProjectView() {
 
       {/* ── Desktop topbar ────────────────────────────────────────── */}
       <header className="ds-topbar hidden md:flex">
-        {/* Brand */}
-        <a href="/" className="ds-topbar-brand">verova</a>
-
         {/* Breadcrumbs — title is editable in place */}
         <div className="ds-crumbs">
           <button
@@ -453,7 +450,7 @@ export default function ProjectView() {
         <div
           style={isMobile
             ? { width: `${mobileW}px`, flexShrink: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }
-            : { width: `${splitPct}%`, flexShrink: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }
+            : { width: `${splitPx}px`, flexShrink: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }
           }
         >
           {documentType === 'rewrite' ? (
@@ -508,12 +505,12 @@ export default function ProjectView() {
           <div
             onMouseDown={(e) => {
               const startX = e.clientX;
-              const startPct = splitPct;
+              const startPx = splitPx;
               const onMove = (mv) => {
                 if (!containerRef.current) return;
-                const w = containerRef.current.offsetWidth;
-                const delta = ((mv.clientX - startX) / w) * 100;
-                setSplitPct(Math.min(75, Math.max(25, startPct + delta)));
+                const maxPx = containerRef.current.offsetWidth * 0.75;
+                const minPx = containerRef.current.offsetWidth * 0.25;
+                setSplitPx(Math.min(maxPx, Math.max(minPx, startPx + (mv.clientX - startX))));
               };
               const onUp = () => {
                 document.removeEventListener('mousemove', onMove);

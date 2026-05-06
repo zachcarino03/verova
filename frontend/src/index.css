@@ -561,7 +561,7 @@ html.light {
   position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
   z-index: 100;
   display: flex; align-items: center; gap: 8px;
-  padding: 8px 8px 8px 22px;
+  padding: 8px;
   background: var(--ds-island-bg);
   border: 1px solid var(--ds-island-border);
   border-radius: var(--ds-r-pill);
@@ -571,23 +571,22 @@ html.light {
   font-size: 13.5px;
   white-space: nowrap;
 }
-.ds-nav-brand { font-family: var(--ds-font-display); font-size: 19px; letter-spacing: -0.02em; margin-right: 12px; color: var(--ds-ink); }
-.ds-nav-links { display: flex; gap: 24px; align-items: center; color: var(--ds-ink-2); }
+.ds-nav-links { display: flex; gap: 24px; align-items: center; color: var(--ds-ink-2); padding: 0 8px; }
 .ds-nav-links a { padding: 4px 0; color: var(--ds-ink-2); transition: color 0.2s; }
 .ds-nav-links a:hover { color: var(--ds-ink); }
-.ds-nav-actions { display: flex; gap: 8px; margin-left: 16px; align-items: center; }
+.ds-nav-actions { display: flex; gap: 8px; margin-left: 8px; align-items: center; }
 @media (max-width: 1024px) { .ds-hide-sm { display: none !important; } }
 
 /* App shell */
-.ds-app-shell { display: grid; grid-template-columns: 240px 1fr; min-height: calc(100dvh - 90px); }
+.ds-app-shell { display: grid; grid-template-columns: 240px 1fr; min-height: 100dvh; }
 @media (max-width: 900px) { .ds-app-shell { grid-template-columns: 1fr; } .ds-sidebar { display: none; } }
 
 /* Sidebar */
 .ds-sidebar {
   border-right: 1px solid var(--ds-line);
-  padding: 28px 20px; background: var(--ds-bg-elev);
-  position: sticky; top: 90px; align-self: start;
-  height: calc(100dvh - 90px); overflow-y: auto; scrollbar-width: none;
+  padding: 32px 20px; background: var(--ds-bg-elev);
+  position: sticky; top: 0; align-self: start;
+  height: 100dvh; overflow-y: auto; scrollbar-width: none;
 }
 .ds-sidebar::-webkit-scrollbar { display: none; }
 .ds-side-section { margin-bottom: 28px; }
@@ -604,8 +603,8 @@ html.light {
 .ds-side-link.active .ds-badge { color: var(--ds-bg-elev); }
 
 /* Main */
-.ds-main { padding: 36px 48px 80px; overflow-y: auto; }
-@media (max-width: 900px) { .ds-main { padding: 28px 20px 60px; } }
+.ds-main { padding: 72px 48px 80px; overflow-y: auto; }
+@media (max-width: 900px) { .ds-main { padding: 72px 20px 60px; } }
 
 /* Page head */
 .ds-page-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 32px; }
