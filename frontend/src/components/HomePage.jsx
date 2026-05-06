@@ -244,7 +244,7 @@ export default function HomePage() {
           {/* Left sidebar */}
           <aside className="ds-sidebar">
             {/* Brand */}
-            <a href="/" style={{ display: 'block', fontFamily: 'Instrument Serif, Georgia, serif', fontSize: '28px', letterSpacing: '-0.03em', color: 'var(--ds-ink)', marginBottom: '36px', paddingTop: '4px', textDecoration: 'none' }}>
+            <a href="https://verova.co" style={{ display: 'block', fontFamily: 'Instrument Serif, Georgia, serif', fontSize: '28px', letterSpacing: '-0.03em', color: 'var(--ds-ink)', marginBottom: '36px', paddingTop: '4px', textDecoration: 'none' }}>
               verova
             </a>
             <div className="ds-side-section">
