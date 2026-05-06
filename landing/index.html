@@ -395,10 +395,12 @@
 <div id="tweaks-root"></div>
 
 <script>
-  const TWEAKS = { "theme": "light" };
+  const savedTheme = localStorage.getItem('verova_landing_theme') || 'dark';
+  const TWEAKS = { theme: savedTheme };
 
   function applyTweaks(t) {
     document.documentElement.setAttribute('data-theme', t.theme);
+    localStorage.setItem('verova_landing_theme', t.theme);
   }
   applyTweaks(TWEAKS);
 
@@ -408,10 +410,16 @@
     btn.className = 'btn btn-ghost';
     btn.style.padding = '10px';
     btn.setAttribute('aria-label', 'Toggle theme');
-    btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>';
+    function updateIcon() {
+      btn.innerHTML = TWEAKS.theme === 'dark'
+        ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="5"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" stroke-linecap="round"/></svg>'
+        : '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>';
+    }
+    updateIcon();
     btn.addEventListener('click', () => {
       TWEAKS.theme = TWEAKS.theme === 'dark' ? 'light' : 'dark';
       applyTweaks(TWEAKS);
+      updateIcon();
     });
     nav.insertBefore(btn, nav.firstChild);
   })();
