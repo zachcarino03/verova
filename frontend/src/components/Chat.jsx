@@ -772,7 +772,7 @@ export default function Chat({
       )}
 
       {/* Messages */}
-      <div id="tour-chat" ref={chatScrollRef} className="flex-1 overflow-y-auto py-4 scrollbar-hide">
+      <div id="tour-chat" ref={chatScrollRef} className="flex-1 overflow-y-auto py-4 scrollbar-hide" style={{ WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain' }}>
         {messages.map((msg, i) => (
           <Message
             key={msg.id ?? i}

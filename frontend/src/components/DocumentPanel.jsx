@@ -1491,7 +1491,7 @@ export default function DocumentPanel({
       )}
 
       {/* Document body */}
-      <div id="tour-document" ref={docScrollRef} className="flex-1 overflow-y-auto scrollbar-show" style={{ padding: '36px 28px 80px', background: 'var(--ds-bg)' }}>
+      <div id="tour-document" ref={docScrollRef} className="flex-1 overflow-y-auto scrollbar-show" style={{ padding: '36px 28px 80px', background: 'var(--ds-bg)', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain' }}>
         {thinProfileWarning && documentType === 'rewrite' && (
           <div className="mb-4 flex items-start justify-between gap-2 px-3 py-2.5 rounded-xl bg-amber-400/[0.06] border border-amber-400/15">
             <p className="text-[11px] font-body text-amber-400/60 leading-relaxed">

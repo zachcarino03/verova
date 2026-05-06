@@ -429,29 +429,77 @@ export default function ProjectView() {
       </header>
 
       {/* ── Main content: desktop flex+divider | mobile slide ────── */}
+      {/* Outer wrapper: grows to fill remaining height, clips overflow */}
       <div
         ref={containerRef}
-        className="flex-1 overflow-hidden"
-        style={isMobile ? {
-          display: 'flex',
-          width: `${mobileW * 2}px`,
-          height: '100%',
-          transform: mobileTab === 'document' ? `translateX(-${mobileW}px)` : 'translateX(0)',
-          transition: 'transform 0.3s cubic-bezier(0.33, 1, 0.68, 1)',
-          touchAction: 'pan-y',
-          overscrollBehaviorX: 'none',
-        } : {
-          display: 'flex',
-        }}
+        style={isMobile
+          ? { position: 'relative', flex: 1, minHeight: 0, overflow: 'hidden' }
+          : { display: 'flex', flex: 1, minHeight: 0, overflow: 'hidden' }
+        }
         onTouchStart={isMobile ? handleTouchStart : undefined}
         onTouchEnd={isMobile ? handleTouchEnd : undefined}
       >
+        {/* Mobile: absolute-positioned slide (gives children definite height) */}
+        {isMobile && (
+          <div
+            style={{
+              position: 'absolute', inset: 0,
+              display: 'flex',
+              width: `${mobileW * 2}px`,
+              transform: mobileTab === 'document' ? `translateX(-${mobileW}px)` : 'translateX(0)',
+              transition: 'transform 0.3s cubic-bezier(0.33, 1, 0.68, 1)',
+              touchAction: 'pan-y',
+            }}
+          >
+            {/* Chat panel */}
+            <div style={{ width: mobileW, height: '100%', flexShrink: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+              {documentType === 'rewrite' ? (
+                <RewritePanel onRewriteRequest={handleRewriteRequest} isStreaming={isStreaming} projectId={projectId} />
+              ) : (
+                <Chat
+                  messages={messages} onMessagesChange={setMessages} onAITyping={setIsAITyping}
+                  onShouldStartDoc={handleShouldStartDoc} isStreaming={isStreaming} documentType={documentType}
+                  originalEmail={originalEmail} onAIResponse={handleAIResponse} onAISentence={handleAISentence}
+                  stopSpeaking={stopSpeaking} isSpeaking={isSpeaking} hasDocument={hasDocument}
+                  onVoiceDocInstruction={(text) => setVoiceDocInstruction({ text, ts: Date.now() })}
+                  projectId={projectId} isMuted={isMuted}
+                  onToggleMute={() => { setIsMuted(v => !v); if (!isMuted) stopSpeaking(); }}
+                  voiceSpeed={speed} onSpeedChange={setSpeed} onProfile={() => setSidebarOpen(v => !v)}
+                  onReset={handleReset}
+                  onTour={() => { localStorage.removeItem('verova_project_tour_done'); localStorage.removeItem('verova_doc_tour_done'); setShowEntryTour(true); }}
+                  voiceMode={voiceMode} onRegisterAutoListen={(fn) => { autoListenRef.current = fn; }}
+                  onRegisterVoiceControls={(controls) => { voiceControlsRef.current = controls; }}
+                  onRegisterTriggerMessage={(fn) => { triggerChatMessageRef.current = fn; }}
+                  onEnterVoiceMode={handleEnterVoiceMode} onExitVoiceMode={handleExitVoiceMode}
+                  showPhotoOffer={showPhotoOffer}
+                  onPhotoAccept={() => { setShowPhotoOffer(false); setShowPhotoUpload(true); }}
+                  onPhotoDecline={() => setShowPhotoOffer(false)}
+                  onPhotoIntentDetected={() => setShowPhotoUpload(true)}
+                />
+              )}
+            </div>
+            {/* Doc panel */}
+            <div style={{ width: mobileW, height: '100%', flexShrink: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+              <DocumentPanel
+                documentType={documentType} onDocumentTypeChange={handleDocumentTypeChange}
+                triggerGenerate={triggerGenerate} onStreamingChange={setIsStreaming}
+                onGenerateHandled={handleGenerateHandled} triggerRewrite={rewriteTrigger}
+                onRewriteHandled={() => setRewriteTrigger(null)} voiceInstruction={voiceDocInstruction}
+                onDocumentChange={setHasDocument} projectId={projectId} initialDocument={initialDocument}
+                onImproveRequest={handleImproveRequest} onOriginalEmailChange={setOriginalEmail}
+                onClearDocument={() => { setHasDocument(false); setMobileTab('chat'); }}
+                project={project} onPinToggle={handlePinToggle} onDelete={handleDelete}
+                showPhotoUpload={showPhotoUpload} onRequestPhotoUpload={() => setShowPhotoUpload(true)}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Desktop: flex row with resizable divider */}
+        {!isMobile && (<>
         {/* Chat side */}
         <div
-          style={isMobile
-            ? { width: `${mobileW}px`, height: '100%', flexShrink: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }
-            : { width: `${splitPx}px`, flexShrink: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }
-          }
+          style={{ width: `${splitPx}px`, flexShrink: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
         >
           {documentType === 'rewrite' ? (
             <RewritePanel
@@ -500,9 +548,8 @@ export default function ProjectView() {
           )}
         </div>
 
-        {/* Draggable divider — desktop only */}
-        {!isMobile && (
-          <div
+        {/* Draggable divider */}
+        <div
             onMouseDown={(e) => {
               const startX = e.clientX;
               const startPx = splitPx;
@@ -532,37 +579,22 @@ export default function ProjectView() {
             onMouseEnter={e => { e.currentTarget.style.background = 'var(--ds-amber)'; e.currentTarget.style.opacity = '0.5'; }}
             onMouseLeave={e => { e.currentTarget.style.background = 'var(--ds-line)'; e.currentTarget.style.opacity = '1'; }}
           />
-        )}
 
         {/* Document side */}
-        <div
-          style={isMobile
-            ? { width: `${mobileW}px`, height: '100%', flexShrink: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }
-            : { flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, overflow: 'hidden' }
-          }
-        >
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, overflow: 'hidden' }}>
           <DocumentPanel
-            documentType={documentType}
-            onDocumentTypeChange={handleDocumentTypeChange}
-            triggerGenerate={triggerGenerate}
-            onStreamingChange={setIsStreaming}
-            onGenerateHandled={handleGenerateHandled}
-            triggerRewrite={rewriteTrigger}
-            onRewriteHandled={() => setRewriteTrigger(null)}
-            voiceInstruction={voiceDocInstruction}
-            onDocumentChange={setHasDocument}
-            projectId={projectId}
-            initialDocument={initialDocument}
-            onImproveRequest={handleImproveRequest}
-            onOriginalEmailChange={setOriginalEmail}
+            documentType={documentType} onDocumentTypeChange={handleDocumentTypeChange}
+            triggerGenerate={triggerGenerate} onStreamingChange={setIsStreaming}
+            onGenerateHandled={handleGenerateHandled} triggerRewrite={rewriteTrigger}
+            onRewriteHandled={() => setRewriteTrigger(null)} voiceInstruction={voiceDocInstruction}
+            onDocumentChange={setHasDocument} projectId={projectId} initialDocument={initialDocument}
+            onImproveRequest={handleImproveRequest} onOriginalEmailChange={setOriginalEmail}
             onClearDocument={() => { setHasDocument(false); setMobileTab('chat'); }}
-            project={project}
-            onPinToggle={handlePinToggle}
-            onDelete={handleDelete}
-            showPhotoUpload={showPhotoUpload}
-            onRequestPhotoUpload={() => setShowPhotoUpload(true)}
+            project={project} onPinToggle={handlePinToggle} onDelete={handleDelete}
+            showPhotoUpload={showPhotoUpload} onRequestPhotoUpload={() => setShowPhotoUpload(true)}
           />
         </div>
+        </>)}
       </div>
 
       {/* ── Mobile dot indicators ─────────────────────────────────── */}

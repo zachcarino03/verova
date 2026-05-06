@@ -181,7 +181,7 @@ export default function HomePage() {
   };
 
   return (
-    <div style={{ minHeight: '100dvh', background: 'var(--ds-bg)' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--ds-bg)', overflowX: 'hidden' }}>
       {/* Fixed floating nav island */}
       <nav className="ds-nav-island">
         <a href="https://verova.co" className="ds-nav-brand">verova</a>
