@@ -8,6 +8,109 @@ import { sendMessageStream, initChat, suggestCompletion } from '../api';
 const _initializedProjects = new Set();
 import { useVoice } from '../hooks/useVoice';
 
+function QuestionPicker({ question, options, onSelect, onSkip }) {
+  const [hovered, setHovered] = useState(null);
+  const [customText, setCustomText] = useState('');
+  const customRef = useRef(null);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') { onSkip(); return; }
+      const idx = parseInt(e.key, 10);
+      if (!isNaN(idx) && idx >= 1 && idx <= options.length) {
+        onSelect(options[idx - 1]);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [options, onSelect, onSkip]);
+
+  return (
+    <div className="absolute inset-0 z-40 flex items-end justify-center pb-[88px] px-4 animate-fade-in">
+      {/* Backdrop */}
+      <div className="absolute inset-0 bg-[#0a0a0f]/70 backdrop-blur-sm" onClick={onSkip} />
+
+      <div className="relative w-full max-w-sm bg-[#111118] border border-white/[0.08] rounded-2xl overflow-hidden shadow-2xl">
+        {/* Question */}
+        <div className="flex items-start justify-between px-5 pt-5 pb-3">
+          <p className="font-heading text-lg text-[#f0ece4] leading-snug pr-4">{question}</p>
+          <button
+            onClick={onSkip}
+            className="shrink-0 mt-0.5 text-white/25 hover:text-white/60 transition-colors"
+            aria-label="Skip"
+          >
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+              <path d="M1.5 1.5l11 11M12.5 1.5l-11 11" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+            </svg>
+          </button>
+        </div>
+
+        {/* Options */}
+        <div className="divide-y divide-white/[0.05]">
+          {options.map((opt, i) => (
+            <button
+              key={i}
+              onClick={() => onSelect(opt)}
+              onMouseEnter={() => setHovered(i)}
+              onMouseLeave={() => setHovered(null)}
+              className={[
+                'w-full flex items-center gap-3 px-5 py-3.5 text-left transition-colors duration-100',
+                hovered === i ? 'bg-white/[0.05]' : '',
+              ].join(' ')}
+            >
+              <span className={[
+                'shrink-0 w-6 h-6 rounded-lg flex items-center justify-center text-[11px] font-body font-medium transition-colors duration-100',
+                hovered === i ? 'bg-amber-400 text-[#0a0a0f]' : 'bg-white/[0.08] text-white/40',
+              ].join(' ')}>
+                {i + 1}
+              </span>
+              <span className="text-sm font-body text-[#f0ece4]/80">{opt}</span>
+              {hovered === i && (
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" className="ml-auto shrink-0 text-white/25">
+                  <path d="M1 6h9M7 3l3 3-3 3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              )}
+            </button>
+          ))}
+
+          {/* Custom input row */}
+          <div className="flex items-center gap-3 px-5 py-3">
+            <span className="shrink-0 w-6 h-6 rounded-lg bg-white/[0.06] flex items-center justify-center">
+              <svg width="10" height="10" viewBox="0 0 12 12" fill="none" className="text-white/30">
+                <path d="M6 1v10M1 6h10" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+              </svg>
+            </span>
+            <input
+              ref={customRef}
+              type="text"
+              value={customText}
+              onChange={e => setCustomText(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter' && customText.trim()) onSelect(customText.trim()); }}
+              placeholder="something else..."
+              className="flex-1 bg-transparent text-sm font-body text-[#f0ece4]/70 placeholder-white/20 outline-none"
+            />
+            <button
+              onClick={onSkip}
+              className="shrink-0 text-[11px] font-body text-white/25 hover:text-white/50 transition-colors border border-white/[0.08] rounded-lg px-2.5 py-1"
+            >
+              Skip
+            </button>
+          </div>
+        </div>
+
+        {/* Keyboard hint */}
+        <div className="px-5 py-2 border-t border-white/[0.05] flex items-center gap-3 text-[10px] font-body text-white/20">
+          <span>↑↓ to navigate</span>
+          <span>·</span>
+          <span>1–{options.length} to pick</span>
+          <span>·</span>
+          <span>Esc to skip</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 
 export default function Chat({
   messages,
@@ -54,6 +157,7 @@ export default function Chat({
   const [isDragOver, setIsDragOver] = useState(false);
   const [pendingDocType, setPendingDocType] = useState(null); // approval-gate before auto-generate
   const [suggestion, setSuggestion] = useState(''); // inline chat completion
+  const [questionPicker, setQuestionPicker] = useState(null); // { question, options } when AI presents a numbered list
   const suggestionTimerRef = useRef(null);
   const bottomRef = useRef(null);
   const chatScrollRef = useRef(null);
@@ -314,6 +418,20 @@ export default function Chat({
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Parse numbered option lists from AI messages to show the picker UI.
+  // Only triggers when the message contains 2+ numbered items (e.g. "1. Option\n2. Option").
+  const parseQuestionOptions = (text) => {
+    if (!text) return null;
+    const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+    const OPTION_RE = /^(\d+)[.)]\s+(.+)$/;
+    const optionLines = lines.filter(l => OPTION_RE.test(l));
+    if (optionLines.length < 2) return null;
+    const options = optionLines.map(l => l.match(OPTION_RE)[2]);
+    const firstOptionIdx = lines.findIndex(l => OPTION_RE.test(l));
+    const question = lines.slice(0, firstOptionIdx).join(' ').trim() || 'what would you like?';
+    return { question, options };
+  };
+
   // ── Core send ──────────────────────────────────────────────────────────────
   const handleSend = useCallback(async (textOverride) => {
     const text = (typeof textOverride === 'string' ? textOverride : input).trim();
@@ -331,6 +449,7 @@ export default function Chat({
     setInput('');
     setSuggestions([]);
     setChipInput('');
+    setQuestionPicker(null);
     // Interrupt any ongoing TTS so the old response stops before the new one starts
     stopSpeaking?.();
     const pendingAttachment = attachment;
@@ -407,6 +526,11 @@ export default function Chat({
             ));
           }
           onAIResponse?.(finalText ?? cleanedMessage);
+          // Show option picker if the AI's response contains a numbered list
+          if (!voiceMode) {
+            const parsed = parseQuestionOptions(finalText ?? cleanedMessage);
+            if (parsed) setQuestionPicker(parsed);
+          }
           if (shouldStartDocument) {
             if (voiceMode) {
               onShouldStartDoc?.(documentType || 'essay');
@@ -511,6 +635,16 @@ export default function Chat({
           </svg>
           <p className="font-body text-sm text-amber-400/80">drop to attach</p>
         </div>
+      )}
+
+      {/* Question picker modal */}
+      {questionPicker && !isTyping && !isChatStreaming && (
+        <QuestionPicker
+          question={questionPicker.question}
+          options={questionPicker.options}
+          onSelect={(text) => { setQuestionPicker(null); handleSend(text); }}
+          onSkip={() => setQuestionPicker(null)}
+        />
       )}
       {/* Header */}
       <div className="px-6 py-3.5 border-b border-white/[0.05] shrink-0 flex items-center justify-between">
