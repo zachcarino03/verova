@@ -565,8 +565,8 @@ html.light {
 .ds-nav-island {
   position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
   z-index: 100;
-  display: flex; align-items: center; gap: 8px;
-  padding: 8px;
+  display: flex; align-items: center; gap: 0;
+  padding: 6px 6px 6px 20px;
   background: var(--ds-island-bg);
   border: 1px solid var(--ds-island-border);
   border-radius: var(--ds-r-pill);
@@ -576,10 +576,16 @@ html.light {
   font-size: 13.5px;
   white-space: nowrap;
 }
-.ds-nav-links { display: flex; gap: 24px; align-items: center; color: var(--ds-ink-2); padding: 0 8px; }
+.ds-nav-brand {
+  font-family: var(--ds-font-display); font-size: 21px; letter-spacing: -0.025em;
+  color: var(--ds-ink); text-decoration: none; flex-shrink: 0;
+  padding-right: 20px; margin-right: 4px;
+  border-right: 1px solid var(--ds-line-2);
+}
+.ds-nav-links { display: flex; gap: 22px; align-items: center; color: var(--ds-ink-2); padding: 0 16px; }
 .ds-nav-links a { padding: 4px 0; color: var(--ds-ink-2); transition: color 0.2s; }
 .ds-nav-links a:hover { color: var(--ds-ink); }
-.ds-nav-actions { display: flex; gap: 8px; margin-left: 8px; align-items: center; }
+.ds-nav-actions { display: flex; gap: 8px; align-items: center; }
 @media (max-width: 1024px) { .ds-hide-sm { display: none !important; } }
 
 /* App shell */

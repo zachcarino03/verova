@@ -165,23 +165,12 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
 .container { max-width: 1280px; margin: 0 auto; padding: 0 var(--s-6); }
 @media (max-width: 720px) { .container { padding: 0 var(--s-5); } }
 
-/* Fixed brand — lives outside nav island */
-.site-brand {
-  position: fixed; top: 20px; left: 36px;
-  z-index: 101;
-  font-family: var(--font-display); font-size: 30px;
-  letter-spacing: -0.03em; color: var(--ink);
-  pointer-events: none;
-  user-select: none;
-}
-@media (max-width: 600px) { .site-brand { font-size: 24px; left: 20px; } }
-
 /* Nav island */
 .nav-island {
   position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
   z-index: 100;
-  display: flex; align-items: center; gap: var(--s-2);
-  padding: 8px;
+  display: flex; align-items: center; gap: 0;
+  padding: 6px 6px 6px 20px;
   background: var(--island-bg);
   border: 1px solid var(--island-border);
   border-radius: var(--r-pill);
@@ -190,7 +179,13 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
   box-shadow: var(--island-shadow);
   font-size: 13.5px;
 }
-.nav-island .nav-links { padding-left: 8px; }
+.nav-island .brand {
+  font-family: var(--font-display); font-size: 21px; letter-spacing: -0.025em;
+  color: var(--ink); text-decoration: none; flex-shrink: 0;
+  padding-right: 20px; margin-right: 4px;
+  border-right: 1px solid var(--line-2);
+}
+.nav-island .nav-links { display: flex; gap: 22px; align-items: center; color: var(--ink-2); padding: 0 16px; }
 .nav-island .nav-links { display: flex; gap: var(--s-5); align-items: center; color: var(--ink-2); }
 .nav-island .nav-links a { position: relative; padding: 4px 0; white-space: nowrap; transition: color 0.2s ease; }
 .nav-island .nav-links a:hover { color: var(--ink); }
