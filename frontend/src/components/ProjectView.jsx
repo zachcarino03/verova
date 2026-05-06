@@ -39,7 +39,7 @@ export default function ProjectView() {
   const voiceControlsRef = useRef(null);
   const triggerChatMessageRef = useRef(null);
   const [originalEmail, setOriginalEmail] = useState('');
-  const [splitPx, setSplitPx] = useState(420);
+  const [splitPx, setSplitPx] = useState(560);
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
   const [mobileW, setMobileW] = useState(() => window.innerWidth);
   const [showEntryTour, setShowEntryTour] = useState(() => !localStorage.getItem('verova_project_tour_done'));
@@ -250,7 +250,6 @@ export default function ProjectView() {
       <div style={{ height: '100dvh', background: 'var(--ds-bg)', display: 'flex', flexDirection: 'column' }}>
         {/* Skeleton topbar */}
         <div className="ds-topbar hidden md:flex">
-          <span className="ds-topbar-brand">verova</span>
           <div className="ds-crumbs">
             <span style={{ color: 'var(--ds-ink-3)', fontSize: '13px' }}>projects</span>
             <span className="ds-crumbs-sep">/</span>
@@ -258,7 +257,7 @@ export default function ProjectView() {
           </div>
         </div>
         <div className="w-screen bg-[#0a0a0f] flex font-body flex-1" style={{ overflow: 'hidden' }}>
-          <div className="flex flex-col h-full border-r border-white/[0.06] animate-fade-in" style={{ width: '420px', flexShrink: 0 }}>
+          <div className="flex flex-col h-full border-r border-white/[0.06] animate-fade-in" style={{ width: '560px', flexShrink: 0 }}>
             <div className="px-5 py-4 border-b border-white/[0.06] flex items-center gap-3">
               <Skeleton className="h-4 w-24" />
             </div>
