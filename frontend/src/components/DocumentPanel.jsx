@@ -1491,7 +1491,7 @@ export default function DocumentPanel({
       )}
 
       {/* Document body */}
-      <div id="tour-document" ref={docScrollRef} className="flex-1 overflow-y-auto px-8 py-8 scrollbar-show">
+      <div id="tour-document" ref={docScrollRef} className="flex-1 overflow-y-auto scrollbar-show" style={{ padding: '36px 28px 80px', background: 'var(--ds-bg)' }}>
         {thinProfileWarning && documentType === 'rewrite' && (
           <div className="mb-4 flex items-start justify-between gap-2 px-3 py-2.5 rounded-xl bg-amber-400/[0.06] border border-amber-400/15">
             <p className="text-[11px] font-body text-amber-400/60 leading-relaxed">
@@ -1530,7 +1530,7 @@ export default function DocumentPanel({
             <div className="w-px h-16 bg-gradient-to-t from-transparent to-amber-400/20 mt-6 pointer-events-none" />
           </div>
         ) : (
-          <div ref={docContentRef} className="max-w-2xl mx-auto relative">
+          <div ref={docContentRef} className="ds-paper relative">
 
             {/* Profile photo — resume only, draggable */}
             {documentType === 'resume' && showPhotoUpload && (

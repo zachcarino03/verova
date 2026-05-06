@@ -36,18 +36,14 @@ export default function ProjectView() {
   const [voiceMode, setVoiceMode] = useState(false);
   const voiceModeRef = useRef(false);
   const autoListenRef = useRef(null);
-  const voiceControlsRef = useRef(null); // { pauseSTT, resumeSTT, startButtInMonitor, stopButtInMonitor } from Chat's useVoice instance
-  const triggerChatMessageRef = useRef(null); // programmatic message send for "improve" button
+  const voiceControlsRef = useRef(null);
+  const triggerChatMessageRef = useRef(null);
   const [originalEmail, setOriginalEmail] = useState('');
-  const [leftWidth, setLeftWidth] = useState(45); // percent — desktop only
-  // Mobile-specific
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
   const [mobileW, setMobileW] = useState(() => window.innerWidth);
-  // In-project tour
   const [showEntryTour, setShowEntryTour] = useState(() => !localStorage.getItem('verova_project_tour_done'));
   const [showDocTour, setShowDocTour] = useState(false);
   const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
-
   const [showPhotoUpload, setShowPhotoUpload] = useState(false);
   const [showPhotoOffer, setShowPhotoOffer] = useState(false);
   const hasOfferedPhotoRef = useRef(false);
@@ -55,11 +51,9 @@ export default function ProjectView() {
 
   const profilePollRef = useRef(null);
   const containerRef = useRef(null);
-  const isDraggingRef = useRef(false);
   const touchStartXRef = useRef(null);
   const touchStartYRef = useRef(null);
 
-  // Keep voiceModeRef in sync so onSpeakEnd closure always reads the latest value
   useEffect(() => { voiceModeRef.current = voiceMode; }, [voiceMode]);
 
   const { speak, stopSpeaking, speed, setSpeed } = useVoice({
@@ -84,60 +78,28 @@ export default function ProjectView() {
     },
   });
 
-  // Called per sentence during streaming — starts TTS immediately as text arrives
   const handleAISentence = useCallback((sentence) => {
     if (!isMuted) speak(sentence);
   }, [speak, isMuted]);
 
-  // Called with full cleaned message when stream ends — used for voice mode turn-taking
-  const handleAIResponse = useCallback((_text) => {
-    // TTS is handled sentence-by-sentence via handleAISentence
-  }, []);
+  const handleAIResponse = useCallback((_text) => {}, []);
 
   const handleEnterVoiceMode = useCallback(() => {
     setVoiceMode(true);
-    // Kick off first listen after a short delay (overlay needs to mount)
     setTimeout(() => autoListenRef.current?.(), 150);
   }, []);
 
   const handleExitVoiceMode = useCallback(() => {
     setVoiceMode(false);
     stopSpeaking();
-    // stopListening is handled inside Chat via the voiceMode prop changing
   }, [stopSpeaking]);
 
-  // Track mobile breakpoint
   useEffect(() => {
     const check = () => { setIsMobile(window.innerWidth < 768); setMobileW(window.innerWidth); };
     window.addEventListener('resize', check);
     return () => window.removeEventListener('resize', check);
   }, []);
 
-  // Draggable divider — desktop only
-  useEffect(() => {
-    const handleMouseMove = (e) => {
-      if (!isDraggingRef.current || !containerRef.current) return;
-      const rect = containerRef.current.getBoundingClientRect();
-      const pct = ((e.clientX - rect.left) / rect.width) * 100;
-      setLeftWidth(Math.min(70, Math.max(25, pct)));
-    };
-    const handleMouseUp = () => { isDraggingRef.current = false; document.body.style.cursor = ''; document.body.style.userSelect = ''; };
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseup', handleMouseUp);
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
-    };
-  }, []);
-
-  const handleDividerMouseDown = (e) => {
-    e.preventDefault();
-    isDraggingRef.current = true;
-    document.body.style.cursor = 'col-resize';
-    document.body.style.userSelect = 'none';
-  };
-
-  // Swipe handlers — mobile only
   const handleTouchStart = (e) => {
     touchStartXRef.current = e.touches[0].clientX;
     touchStartYRef.current = e.touches[0].clientY;
@@ -149,14 +111,12 @@ export default function ProjectView() {
     const dy = e.changedTouches[0].clientY - touchStartYRef.current;
     touchStartXRef.current = null;
     touchStartYRef.current = null;
-    // Only register if horizontal swipe dominates vertical
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
       if (dx < 0 && mobileTab === 'chat') setMobileTab('document');
       if (dx > 0 && mobileTab === 'document') setMobileTab('chat');
     }
   };
 
-  // Load project + conversation + profile on mount (parallel)
   useEffect(() => {
     Promise.all([
       fetchProject(projectId),
@@ -176,7 +136,6 @@ export default function ProjectView() {
     }).catch(() => navigate('/'));
   }, [projectId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Poll profile while AI is active
   useEffect(() => {
     const active = isAITyping || isStreaming;
     if (active) {
@@ -190,7 +149,6 @@ export default function ProjectView() {
     return () => clearInterval(profilePollRef.current);
   }, [isAITyping, isStreaming]);
 
-  // After a resume finishes generating, offer to add a profile photo (once per session)
   useEffect(() => {
     if (prevStreamingRef.current && !isStreaming && documentType === 'resume' && !hasOfferedPhotoRef.current && hasDocument) {
       hasOfferedPhotoRef.current = true;
@@ -199,10 +157,8 @@ export default function ProjectView() {
     prevStreamingRef.current = isStreaming;
   }, [isStreaming, documentType, hasDocument]);
 
-  // Trigger doc-tools tour the first time a document is ready
   useEffect(() => {
     if (hasDocument && !isStreaming && !localStorage.getItem('verova_doc_tour_done')) {
-      // Small delay so the document panel has rendered its buttons
       const t = setTimeout(() => setShowDocTour(true), 800);
       return () => clearTimeout(t);
     }
@@ -223,15 +179,12 @@ export default function ProjectView() {
     setMobileTab('document');
   }, []);
 
-  // Called by DocumentPanel's "improve" button — injects a targeted improvement prompt
-  // into the chat based on Verova's Take weaknesses, then switches to chat tab
   const handleDocumentTypeChange = useCallback((type) => {
     if (type === documentType) return;
     setDocumentType(type);
     updateProjectFields(projectId, { document_type: type }).catch(err =>
       console.error('[doc type save error]', err)
     );
-    // Inject a visual-only event into the chat thread so the AI sees the switch in history
     setMessages(prev => [...prev, {
       id: `type-change-${Date.now()}`,
       role: 'system',
@@ -281,65 +234,67 @@ export default function ProjectView() {
     }
   }, [projectId, navigate]);
 
+  const saveTitle = (value) => {
+    const trimmed = value.trim();
+    if (trimmed && trimmed !== project?.title) {
+      updateProjectFields(projectId, { title: trimmed })
+        .then(() => setProject(p => ({ ...p, title: trimmed })))
+        .catch(console.error);
+    }
+    setEditingTitle(false);
+  };
+
   if (loading) {
     return (
-      <div className="w-screen bg-[#0a0a0f] flex font-body" style={{ height: '100dvh' }}>
-        {/* Chat skeleton */}
-        <div className="flex flex-col h-full border-r border-white/[0.06] animate-fade-in" style={{ width: '45%' }}>
-          {/* Header */}
-          <div className="px-5 py-4 border-b border-white/[0.06] flex items-center gap-3">
-            <Skeleton className="h-4 w-24" />
-          </div>
-          {/* Messages */}
-          <div className="flex-1 flex flex-col gap-5 px-5 py-6 overflow-hidden">
-            <div className="flex gap-3 items-end">
-              <div className="w-1.5 h-1.5 rounded-full bg-amber-400/30 shrink-0 mb-1" />
-              <Skeleton className="h-14 w-3/4 rounded-2xl rounded-tl-sm" />
-            </div>
-            <div className="flex justify-end">
-              <Skeleton className="h-10 w-1/2 rounded-2xl rounded-br-sm" />
-            </div>
-            <div className="flex gap-3 items-end">
-              <div className="w-1.5 h-1.5 rounded-full bg-amber-400/30 shrink-0 mb-1" />
-              <Skeleton className="h-20 w-4/5 rounded-2xl rounded-tl-sm" />
-            </div>
-            <div className="flex justify-end">
-              <Skeleton className="h-10 w-2/5 rounded-2xl rounded-br-sm" />
-            </div>
-            <div className="flex gap-3 items-end">
-              <div className="w-1.5 h-1.5 rounded-full bg-amber-400/30 shrink-0 mb-1" />
-              <Skeleton className="h-16 w-3/4 rounded-2xl rounded-tl-sm" />
-            </div>
-          </div>
-          {/* Input */}
-          <div className="px-4 py-4 border-t border-white/[0.06]">
-            <Skeleton className="h-11 w-full rounded-2xl" />
+      <div style={{ height: '100dvh', background: 'var(--ds-bg)', display: 'flex', flexDirection: 'column' }}>
+        {/* Skeleton topbar */}
+        <div className="ds-topbar hidden md:flex">
+          <span className="ds-topbar-brand">verova</span>
+          <div className="ds-crumbs">
+            <span style={{ color: 'var(--ds-ink-3)', fontSize: '13px' }}>projects</span>
+            <span className="ds-crumbs-sep">/</span>
+            <span className="ds-crumbs-now" style={{ width: '120px', height: '14px', background: 'var(--ds-line)', borderRadius: '4px', display: 'inline-block' }} />
           </div>
         </div>
-
-        {/* Document skeleton */}
-        <div className="flex-1 flex flex-col h-full animate-fade-in">
-          {/* Toolbar */}
-          <div className="px-6 py-3 border-b border-white/[0.06] flex items-center gap-3">
-            <Skeleton className="h-4 w-16 rounded-full" />
-            <Skeleton className="h-4 w-20 rounded-full" />
-            <div className="ml-auto flex gap-2">
-              <Skeleton className="h-4 w-12 rounded-full" />
-              <Skeleton className="h-4 w-12 rounded-full" />
+        <div className="w-screen bg-[#0a0a0f] flex font-body flex-1" style={{ overflow: 'hidden' }}>
+          <div className="flex flex-col h-full border-r border-white/[0.06] animate-fade-in" style={{ width: '420px', flexShrink: 0 }}>
+            <div className="px-5 py-4 border-b border-white/[0.06] flex items-center gap-3">
+              <Skeleton className="h-4 w-24" />
+            </div>
+            <div className="flex-1 flex flex-col gap-5 px-5 py-6 overflow-hidden">
+              <div className="flex gap-3 items-end">
+                <div className="w-1.5 h-1.5 rounded-full bg-amber-400/30 shrink-0 mb-1" />
+                <Skeleton className="h-14 w-3/4 rounded-2xl rounded-tl-sm" />
+              </div>
+              <div className="flex justify-end">
+                <Skeleton className="h-10 w-1/2 rounded-2xl rounded-br-sm" />
+              </div>
+              <div className="flex gap-3 items-end">
+                <div className="w-1.5 h-1.5 rounded-full bg-amber-400/30 shrink-0 mb-1" />
+                <Skeleton className="h-20 w-4/5 rounded-2xl rounded-tl-sm" />
+              </div>
+            </div>
+            <div className="px-4 py-4 border-t border-white/[0.06]">
+              <Skeleton className="h-11 w-full rounded-2xl" />
             </div>
           </div>
-          {/* Content */}
-          <div className="flex-1 px-10 py-10 flex flex-col gap-4">
-            <Skeleton className="h-7 w-2/3" />
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-5/6" />
-            <Skeleton className="h-4 w-full mt-2" />
-            <Skeleton className="h-4 w-4/5" />
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-3/4 mt-2" />
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-5/6" />
+          <div className="flex-1 flex flex-col h-full animate-fade-in">
+            <div className="px-6 py-3 border-b border-white/[0.06] flex items-center gap-3">
+              <Skeleton className="h-4 w-16 rounded-full" />
+              <Skeleton className="h-4 w-20 rounded-full" />
+              <div className="ml-auto flex gap-2">
+                <Skeleton className="h-4 w-12 rounded-full" />
+                <Skeleton className="h-4 w-12 rounded-full" />
+              </div>
+            </div>
+            <div className="flex-1 px-10 py-10 flex flex-col gap-4">
+              <Skeleton className="h-7 w-2/3" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-5/6" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-4/5 mt-2" />
+              <Skeleton className="h-4 w-full" />
+            </div>
           </div>
         </div>
       </div>
@@ -348,8 +303,7 @@ export default function ProjectView() {
 
   return (
     <div
-      className="w-screen overflow-hidden bg-[#0a0a0f] flex flex-col font-body"
-      style={{ height: '100dvh' }}
+      style={{ height: '100dvh', overflow: 'hidden', display: 'flex', flexDirection: 'column', background: 'var(--ds-bg)' }}
       onClick={() => {
         if (!window._audioUnlocked) {
           const audio = new Audio();
@@ -358,9 +312,8 @@ export default function ProjectView() {
         }
       }}
     >
-
       {/* ── Mobile header ─────────────────────────────────────────── */}
-      <div className="md:hidden flex items-center justify-between px-4 py-3 border-b border-white/[0.06] shrink-0">
+      <div className="md:hidden flex items-center justify-between px-4 py-3 shrink-0" style={{ borderBottom: '1px solid var(--ds-line)' }}>
         <button
           onClick={() => navigate('/')}
           className="text-white/25 hover:text-white/60 transition-colors p-1"
@@ -377,15 +330,7 @@ export default function ProjectView() {
               ref={titleInputRef}
               value={titleInput}
               onChange={e => setTitleInput(e.target.value)}
-              onBlur={() => {
-                const trimmed = titleInput.trim();
-                if (trimmed && trimmed !== project?.title) {
-                  updateProjectFields(projectId, { title: trimmed }).then(() => {
-                    setProject(p => ({ ...p, title: trimmed }));
-                  }).catch(console.error);
-                }
-                setEditingTitle(false);
-              }}
+              onBlur={() => saveTitle(titleInput)}
               onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') setEditingTitle(false); }}
               className="font-heading text-base text-[#f0ece4] bg-transparent border-b border-amber-400/40 outline-none w-40"
               autoFocus
@@ -421,39 +366,98 @@ export default function ProjectView() {
         </button>
       </div>
 
-      {/* ── Main content (desktop flex layout preserved exactly) ───── */}
+      {/* ── Desktop topbar ────────────────────────────────────────── */}
+      <header className="ds-topbar hidden md:flex">
+        {/* Brand */}
+        <a href="/" className="ds-topbar-brand">verova</a>
+
+        {/* Breadcrumbs */}
+        <div className="ds-crumbs">
+          <button
+            onClick={() => navigate('/')}
+            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ds-ink-3)', fontSize: '13px', fontFamily: 'inherit', padding: 0, transition: 'color 0.15s' }}
+            onMouseEnter={e => e.currentTarget.style.color = 'var(--ds-ink)'}
+            onMouseLeave={e => e.currentTarget.style.color = 'var(--ds-ink-3)'}
+          >
+            projects
+          </button>
+          <span className="ds-crumbs-sep">/</span>
+          <span className="ds-crumbs-now">{project?.title || 'untitled'}</span>
+        </div>
+
+        {/* Editable title */}
+        {editingTitle ? (
+          <input
+            value={titleInput}
+            onChange={e => setTitleInput(e.target.value)}
+            onBlur={() => saveTitle(titleInput)}
+            onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') setEditingTitle(false); }}
+            autoFocus
+            className="ds-topbar-title"
+            style={{ border: '1px solid var(--ds-amber)', borderRadius: '6px', padding: '2px 8px', background: 'var(--ds-surface)' }}
+          />
+        ) : (
+          <span
+            className="ds-topbar-title"
+            onClick={() => { setTitleInput(project?.title || ''); setEditingTitle(true); }}
+            title="click to rename"
+          >
+            {project?.title || 'untitled'}
+          </span>
+        )}
+
+        <div style={{ flex: 1 }} />
+
+        {/* Autosave indicator */}
+        <span className="ds-save-state">
+          <span className="ds-save-dot" />
+          autosaved
+        </span>
+
+        {/* Topbar actions */}
+        <div className="ds-topbar-actions">
+          <button
+            onClick={() => setSidebarOpen(v => !v)}
+            className="ds-btn ds-btn-ghost"
+            style={{ fontSize: '13px', padding: '6px 14px' }}
+          >
+            profile
+          </button>
+          <button
+            onClick={handleReset}
+            className="ds-btn ds-btn-outline"
+            style={{ fontSize: '13px', padding: '6px 14px' }}
+          >
+            reset chat
+          </button>
+        </div>
+      </header>
+
+      {/* ── Main content: desktop grid | mobile slide ─────────────── */}
       <div
         ref={containerRef}
-        className="flex-1 overflow-hidden flex"
+        className="flex-1 overflow-hidden"
         style={isMobile ? {
+          display: 'flex',
           width: `${mobileW * 2}px`,
           transform: mobileTab === 'document' ? `translateX(-${mobileW}px)` : 'translateX(0)',
           transition: 'transform 0.3s cubic-bezier(0.33, 1, 0.68, 1)',
           touchAction: 'pan-y',
           overscrollBehaviorX: 'none',
-        } : {}}
+        } : {
+          display: 'grid',
+          gridTemplateColumns: '420px 1fr',
+        }}
         onTouchStart={isMobile ? handleTouchStart : undefined}
         onTouchEnd={isMobile ? handleTouchEnd : undefined}
       >
-
-        {/* Left: Chat */}
+        {/* Chat side */}
         <div
-          className="flex flex-col border-r border-white/[0.06] shrink-0"
-          style={{ width: isMobile ? `${mobileW}px` : `${leftWidth}%` }}
+          style={isMobile
+            ? { width: `${mobileW}px`, flexShrink: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }
+            : { borderRight: '1px solid var(--ds-line)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }
+          }
         >
-          {/* Desktop header */}
-          <div className="hidden md:flex items-center px-4 py-2 shrink-0">
-            <button
-              onClick={() => navigate('/')}
-              className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-body text-white/25 hover:text-white/55 hover:bg-white/[0.05] transition-all duration-200"
-            >
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                <path d="M7.5 9L4.5 6l3-3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              projects
-            </button>
-          </div>
-
           {documentType === 'rewrite' ? (
             <RewritePanel
               onRewriteRequest={handleRewriteRequest}
@@ -501,16 +505,13 @@ export default function ProjectView() {
           )}
         </div>
 
-        {/* Draggable divider — desktop only, unchanged */}
+        {/* Document side */}
         <div
-          className="hidden md:flex w-[5px] cursor-col-resize items-center justify-center shrink-0 group"
-          onMouseDown={handleDividerMouseDown}
+          style={isMobile
+            ? { width: `${mobileW}px`, flexShrink: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }
+            : { display: 'flex', flexDirection: 'column', minWidth: 0, overflow: 'hidden' }
+          }
         >
-          <div className="w-[1px] h-full bg-white/[0.06] group-hover:bg-amber-400/30 transition-colors duration-200" />
-        </div>
-
-        {/* Right: Document panel */}
-        <div className="flex-1 flex flex-col min-w-0">
           <DocumentPanel
             documentType={documentType}
             onDocumentTypeChange={handleDocumentTypeChange}
@@ -561,10 +562,7 @@ export default function ProjectView() {
             className="relative w-full bg-[#141420] rounded-t-3xl border-t border-white/[0.06] px-6 pt-4 pb-8"
             onClick={e => e.stopPropagation()}
           >
-            {/* Drag handle */}
             <div className="w-8 h-1 bg-white/10 rounded-full mx-auto mb-6" />
-
-            {/* Speed */}
             <div className="mb-5">
               <div className="text-white/30 text-[10px] uppercase tracking-widest font-body mb-3">voice speed</div>
               <div className="flex gap-2">
@@ -584,8 +582,6 @@ export default function ProjectView() {
                 ))}
               </div>
             </div>
-
-            {/* Mute */}
             <div className="flex items-center justify-between py-4 border-t border-white/[0.04]">
               <span className="text-sm text-white/50 font-body">voice</span>
               <button
@@ -598,7 +594,6 @@ export default function ProjectView() {
                 {isMuted ? 'muted' : 'on'}
               </button>
             </div>
-
             <button
               onClick={() => setMobileSettingsOpen(false)}
               className="w-full mt-4 py-3 rounded-full bg-white/[0.06] text-white/40 text-sm font-body transition-all"
@@ -616,14 +611,12 @@ export default function ProjectView() {
         onProfileUpdate={(updated) => setProfile(updated)}
       />
 
-      {/* In-project onboarding tours */}
       {showEntryTour && (
         <ProjectTour phase="entry" onComplete={() => setShowEntryTour(false)} />
       )}
       {showDocTour && !showEntryTour && (
         <ProjectTour phase="document" onComplete={() => setShowDocTour(false)} />
       )}
-
     </div>
   );
 }

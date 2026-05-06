@@ -1,11 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UserButton, useUser } from '@clerk/clerk-react';
 import { fetchProjects, createProject, deleteProject, fetchSubscription, updateProjectFields, shareProject, fetchMe, dismissArchiveNotice } from '../api';
 import ProjectCard from './ProjectCard';
 import NewProjectModal from './NewProjectModal';
 import OnboardingTour from './OnboardingTour';
-import Tooltip from './Tooltip';
 import Skeleton from './Skeleton';
 
 function useTheme() {
@@ -26,6 +25,8 @@ function getLocalPrice() {
   return '$10/month';
 }
 
+const DOC_TYPES = ['essay', 'cover letter', 'bio', 'resume', 'email response', 'rewrite', 'other'];
+
 export default function HomePage() {
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -41,12 +42,41 @@ export default function HomePage() {
   const [feedbackType, setFeedbackType] = useState('suggestion');
   const [feedbackText, setFeedbackText] = useState('');
   const [feedbackSent, setFeedbackSent] = useState(false);
+  const [activeFilter, setActiveFilter] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [profileData, setProfileData] = useState(null);
+
   const navigate = useNavigate();
   const { isLight, toggle: toggleTheme } = useTheme();
   const { user } = useUser();
 
+  const drafts = projects.filter(p => p.status !== 'completed');
+  const finished = projects.filter(p => p.status === 'completed');
+
+  const profileDepth = useMemo(() => {
+    if (!profileData) return 0;
+    const traitCount = profileData.trait_count || 0;
+    const convoCount = profileData.conversation_count || 0;
+    return Math.min(100, Math.round(traitCount * 5 + convoCount * 2));
+  }, [profileData]);
+
+  const filteredProjects = useMemo(() => {
+    let result = projects;
+    if (activeFilter === 'draft') result = result.filter(p => p.status !== 'completed');
+    else if (activeFilter === 'finished') result = result.filter(p => p.status === 'completed');
+    else if (activeFilter !== 'all') result = result.filter(p => p.document_type === activeFilter);
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      result = result.filter(p =>
+        p.title.toLowerCase().includes(q) ||
+        (p.preview || '').toLowerCase().includes(q)
+      );
+    }
+    return result;
+  }, [projects, activeFilter, searchQuery]);
+
   const handleDelete = async (id) => {
-    if (!window.confirm('delete this project? this can\'t be undone')) return;
+    if (!window.confirm("delete this project? this can't be undone")) return;
     try {
       await deleteProject(id);
       setProjects(prev => prev.filter(p => p.id !== id));
@@ -101,6 +131,7 @@ export default function HomePage() {
         setProjects(p);
         setIsPro(sub.plan === 'pro');
         setSubscription(sub);
+        setProfileData(me);
         if (me.show_archive_notice) setShowArchiveBanner(true);
       })
       .catch(console.error)
@@ -141,159 +172,282 @@ export default function HomePage() {
   };
 
   return (
-    <div className="h-screen w-screen bg-[#0a0a0f] flex flex-col font-body overflow-hidden">
-      {/* Archive notice banner */}
-      {showArchiveBanner && (
-        <div className="shrink-0 bg-amber-400/10 border-b border-amber-400/20 px-4 py-3 flex items-center justify-between gap-4">
-          <p className="text-amber-300/90 text-sm font-body leading-snug">
-            <span className="font-medium">Some projects were archived</span> when your Pro subscription ended. Your 3 most recent projects are still active — the rest are safely stored in your archive.
-          </p>
+    <div style={{ minHeight: '100dvh', background: 'var(--ds-bg)' }}>
+      {/* Fixed floating nav island */}
+      <nav className="ds-nav-island">
+        <span className="ds-nav-brand">verova</span>
+        <div className="ds-nav-links ds-hide-sm">
           <button
-            onClick={handleDismissArchiveBanner}
-            className="shrink-0 text-amber-400/50 hover:text-amber-400/90 transition-colors"
-            aria-label="Dismiss"
+            onClick={() => { setModalInitialTab('demos'); setShowModal(true); }}
+            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px 0', color: 'var(--ds-ink-2)', fontSize: '14px', fontFamily: 'inherit', transition: 'color 0.2s' }}
+            onMouseEnter={e => e.currentTarget.style.color = 'var(--ds-ink)'}
+            onMouseLeave={e => e.currentTarget.style.color = 'var(--ds-ink-2)'}
           >
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-              <path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-            </svg>
+            demos
+          </button>
+          <button
+            onClick={() => { localStorage.removeItem('verova_tour_done'); setShowTour(true); }}
+            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px 0', color: 'var(--ds-ink-2)', fontSize: '14px', fontFamily: 'inherit', transition: 'color 0.2s' }}
+            onMouseEnter={e => e.currentTarget.style.color = 'var(--ds-ink)'}
+            onMouseLeave={e => e.currentTarget.style.color = 'var(--ds-ink-2)'}
+          >
+            how it works
           </button>
         </div>
-      )}
-      {/* Header */}
-      <div className="px-6 md:px-8 pt-6 md:pt-8 pb-4 md:pb-5 shrink-0 border-b border-white/[0.05] flex items-center justify-between">
-        <a href="https://verova.co" className="group flex flex-col leading-none">
-          <span className="font-heading text-[2rem] text-[#f0ece4] tracking-[-0.04em] leading-none group-hover:text-white transition-colors duration-200">verova</span>
-          <span className="text-[10px] text-white/20 font-body tracking-[0.12em] uppercase mt-1.5 group-hover:text-white/35 transition-colors duration-200">your writing partner</span>
-        </a>
-        <div className="flex items-center gap-2 md:gap-3">
-          <Tooltip text={isLight ? 'switch to dark mode' : 'switch to light mode'} position="bottom">
-            <button
-              onClick={toggleTheme}
-              className="flex items-center justify-center w-8 h-8 rounded-full text-white/25 hover:text-white/55 hover:bg-white/[0.05] transition-all duration-200"
-            >
-              {isLight ? (
-                <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-                  <circle cx="8" cy="8" r="3" stroke="currentColor" strokeWidth="1.4"/>
-                  <path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3.05 3.05l1.06 1.06M11.89 11.89l1.06 1.06M3.05 12.95l1.06-1.06M11.89 4.11l1.06-1.06" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
-                </svg>
-              ) : (
-                <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
-                  <path d="M13 8.5A6 6 0 1 1 5.5 1a4.5 4.5 0 0 0 7.5 7.5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
-                </svg>
-              )}
-            </button>
-          </Tooltip>
-          <Tooltip text="watch feature demos" position="bottom">
-            <button
-              onClick={() => { setModalInitialTab('demos'); setShowModal(true); }}
-              className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-body text-white/25 hover:text-white/55 hover:bg-white/[0.05] transition-all duration-200"
-            >
-              <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
-                <circle cx="7" cy="7" r="5.5" stroke="currentColor" strokeWidth="1.3"/>
-                <path d="M5.5 5l4 2-4 2V5z" fill="currentColor" stroke="currentColor" strokeWidth="0.5" strokeLinejoin="round"/>
-              </svg>
-              demos
-            </button>
-          </Tooltip>
-          <Tooltip text="replay how-it-works tour" position="bottom">
-            <button
-              onClick={() => { localStorage.removeItem('verova_tour_done'); setShowTour(true); }}
-              className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-body text-white/25 hover:text-white/55 hover:bg-white/[0.05] transition-all duration-200"
-            >
-              <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
-                <circle cx="7" cy="7" r="5.5" stroke="currentColor" strokeWidth="1.3"/>
-                <path d="M7 4.5v2.75l1.5 1.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-              how it works
-            </button>
-          </Tooltip>
+        <div className="ds-nav-actions">
           <button
-            onClick={() => setShowUpgradeModal(true)}
-            className={[
-              'px-4 py-1.5 rounded-full border text-xs font-body transition-all duration-200',
-              isPro
-                ? 'border-amber-400/30 text-amber-400/70 bg-amber-400/[0.05] hover:bg-amber-400/[0.10] hover:border-amber-400/50'
-                : 'border-white/[0.12] text-white/50 hover:border-amber-400/50 hover:text-amber-400 hover:bg-amber-400/[0.06]',
-            ].join(' ')}
+            onClick={toggleTheme}
+            aria-label="Toggle theme"
+            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ds-ink-3)', width: '32px', height: '32px', borderRadius: '50%', display: 'grid', placeItems: 'center', transition: 'color 0.2s, background 0.2s' }}
+            onMouseEnter={e => { e.currentTarget.style.color = 'var(--ds-ink)'; e.currentTarget.style.background = 'var(--ds-surface)'; }}
+            onMouseLeave={e => { e.currentTarget.style.color = 'var(--ds-ink-3)'; e.currentTarget.style.background = 'transparent'; }}
           >
-            {isPro ? 'Pro ✦' : 'Upgrade'}
+            {isLight ? (
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                <circle cx="8" cy="8" r="3" stroke="currentColor" strokeWidth="1.4"/>
+                <path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3.05 3.05l1.06 1.06M11.89 11.89l1.06 1.06M3.05 12.95l1.06-1.06M11.89 4.11l1.06-1.06" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+              </svg>
+            ) : (
+              <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
+                <path d="M13 8.5A6 6 0 1 1 5.5 1a4.5 4.5 0 0 0 7.5 7.5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
+              </svg>
+            )}
+          </button>
+          <button onClick={() => setShowUpgradeModal(true)} className="ds-btn ds-btn-ghost" style={{ padding: '6px 14px', fontSize: '13px' }}>
+            {isPro ? 'Pro ✦' : 'upgrade'}
           </button>
           <UserButton appearance={{ elements: { avatarBox: 'w-8 h-8' } }} />
         </div>
-      </div>
+      </nav>
 
-      {/* Content */}
-      <div className="flex-1 overflow-y-auto px-8 py-8 scrollbar-hide">
-        {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 max-w-7xl animate-fade-in">
-            {[...Array(6)].map((_, i) => (
-              <div key={i} className="p-5 rounded-2xl border border-white/[0.055] bg-white/[0.025]">
-                {/* Title */}
-                <Skeleton className="h-5 w-2/3 mb-4" />
-                {/* Badges */}
-                <div className="flex gap-1.5 mb-4">
-                  <Skeleton className="h-4 w-14 rounded-full" />
-                  <Skeleton className="h-4 w-16 rounded-full" />
-                </div>
-                {/* Preview lines */}
-                <Skeleton className="h-3 w-full mb-2" />
-                <Skeleton className="h-3 w-4/5 mb-2" />
-                <Skeleton className="h-3 w-3/5" />
-                {/* Footer */}
-                <div className="mt-5 pt-3.5 border-t border-white/[0.04] flex justify-end">
-                  <Skeleton className="h-3 w-12 rounded-full" />
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : projects.length === 0 ? (
-          <div className="flex flex-col items-center justify-center text-center min-h-[60vh]">
-            <div className="w-px h-16 bg-gradient-to-b from-transparent via-amber-400/25 to-amber-400/10 mb-10" />
-            <h2 className="font-heading text-[2.2rem] text-white/18 leading-[1.1] tracking-[-0.03em] max-w-[280px]">
-              ready to tell<br />your story?
-            </h2>
-            <p className="font-body text-sm text-white/12 mt-4 max-w-[200px] leading-relaxed">
-              every great piece starts with a single conversation
+      {/* Content wrapper — pushed below fixed nav */}
+      <div style={{ paddingTop: '90px' }}>
+        {/* Archive notice banner */}
+        {showArchiveBanner && (
+          <div style={{ background: 'rgba(245,166,35,0.08)', borderBottom: '1px solid rgba(245,166,35,0.2)', padding: '12px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px' }}>
+            <p style={{ color: 'var(--ds-amber)', opacity: 0.9, fontSize: '13.5px', lineHeight: 1.5, margin: 0 }}>
+              <strong>Some projects were archived</strong> when your Pro subscription ended. Your 3 most recent projects are still active — the rest are safely stored in your archive.
             </p>
             <button
-              onClick={() => { setModalInitialTab('new'); setShowModal(true); }}
-              className="mt-10 px-9 py-3 rounded-full bg-amber-400 text-[#0a0a0f] font-body font-medium text-sm hover:bg-amber-300 transition-all duration-200 shadow-[0_0_40px_rgba(245,166,35,0.18)] hover:shadow-[0_0_50px_rgba(245,166,35,0.28)]"
+              onClick={handleDismissArchiveBanner}
+              aria-label="Dismiss"
+              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ds-amber)', opacity: 0.5, flexShrink: 0, display: 'grid', placeItems: 'center' }}
             >
-              start your first project
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+              </svg>
             </button>
-            <div className="w-px h-16 bg-gradient-to-t from-transparent via-amber-400/25 to-amber-400/10 mt-10" />
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 max-w-7xl">
-            {projects.map(p => (
-              <ProjectCard
-                key={p.id}
-                project={p}
-                onClick={() => navigate(`/project/${p.id}`)}
-                onDelete={handleDelete}
-                onRename={handleRename}
-                onPin={handlePin}
-                onShare={handleShare}
-                isPro={isPro}
-              />
-            ))}
           </div>
         )}
+
+        {/* App shell — sidebar + main */}
+        <div className="ds-app-shell">
+          {/* Left sidebar */}
+          <aside className="ds-sidebar">
+            <div className="ds-side-section">
+              <h6>workspace</h6>
+              <div
+                className={`ds-side-link${activeFilter === 'all' ? ' active' : ''}`}
+                onClick={() => setActiveFilter('all')}
+              >
+                All projects <span className="ds-badge">{projects.length}</span>
+              </div>
+              <div
+                className={`ds-side-link${activeFilter === 'draft' ? ' active' : ''}`}
+                onClick={() => setActiveFilter('draft')}
+              >
+                Drafts <span className="ds-badge">{drafts.length}</span>
+              </div>
+              <div
+                className={`ds-side-link${activeFilter === 'finished' ? ' active' : ''}`}
+                onClick={() => setActiveFilter('finished')}
+              >
+                Finished <span className="ds-badge">{finished.length}</span>
+              </div>
+            </div>
+
+            <div className="ds-side-section">
+              <h6>by type</h6>
+              {DOC_TYPES.map(type => {
+                const count = projects.filter(p => p.document_type === type).length;
+                if (count === 0) return null;
+                return (
+                  <div
+                    key={type}
+                    className={`ds-side-link${activeFilter === type ? ' active' : ''}`}
+                    onClick={() => setActiveFilter(type)}
+                    style={{ textTransform: 'capitalize' }}
+                  >
+                    {type} <span className="ds-badge">{count}</span>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="ds-side-section">
+              <h6>account</h6>
+              <div className="ds-side-link" onClick={() => setShowUpgradeModal(true)}>
+                {isPro ? (
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    Pro plan <span className="ds-chip ds-chip-purple">pro</span>
+                  </span>
+                ) : 'upgrade'}
+              </div>
+              <div className="ds-side-link" onClick={() => setShowFeedbackModal(true)}>
+                feedback
+              </div>
+            </div>
+          </aside>
+
+          {/* Main content area */}
+          <main className="ds-main">
+            {/* Page head */}
+            <div className="ds-page-head">
+              <div>
+                <p className="ds-eyebrow">workspace · {user?.firstName || 'you'}</p>
+                <h1>Your <em>projects.</em></h1>
+                <p style={{ color: 'var(--ds-ink-3)', fontSize: '13px', marginTop: '6px' }}>
+                  {projects.length} project{projects.length !== 1 ? 's' : ''}
+                </p>
+              </div>
+              <button
+                id="tour-new-project"
+                className="ds-btn ds-btn-cta ds-btn-lg"
+                onClick={() => { setModalInitialTab('new'); setShowModal(true); }}
+              >
+                + new project
+              </button>
+            </div>
+
+            {/* Profile strip */}
+            {user && (
+              <div className="ds-profile-strip">
+                <div className="ds-avatar">
+                  {user.firstName?.[0]?.toUpperCase() ||
+                    user.emailAddresses?.[0]?.emailAddress?.[0]?.toUpperCase() || 'V'}
+                </div>
+                <div style={{ flex: 1 }}>
+                  <div className="ds-profile-name">
+                    {user.firstName || 'you'} · your voice profile
+                  </div>
+                  <div className="ds-profile-stats">
+                    {profileData?.trait_count
+                      ? `${profileData.trait_count} traits learned · ${profileData.conversation_count || 0} conversations`
+                      : 'start chatting to build your profile'}
+                  </div>
+                </div>
+                <div className="ds-progress-wrap">
+                  <div className="ds-progress-label">
+                    <span>profile depth</span>
+                    <span>{profileDepth}%</span>
+                  </div>
+                  <div className="ds-progress-bar">
+                    <span style={{ width: `${profileDepth}%` }} />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Search + filter toolbar */}
+            <div className="ds-toolbar">
+              <div className="ds-search">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style={{ flexShrink: 0, opacity: 0.5 }}>
+                  <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.3"/>
+                  <path d="M9.5 9.5L13 13" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+                </svg>
+                <input
+                  value={searchQuery}
+                  onChange={e => setSearchQuery(e.target.value)}
+                  placeholder="search projects..."
+                />
+              </div>
+              {['all', ...DOC_TYPES].map(f => (
+                <button
+                  key={f}
+                  className={`ds-filter-pill${activeFilter === f ? ' active' : ''}`}
+                  onClick={() => setActiveFilter(f)}
+                >
+                  {f}
+                </button>
+              ))}
+            </div>
+
+            {/* Project grid */}
+            {loading ? (
+              <div className="ds-grid">
+                {[...Array(6)].map((_, i) => (
+                  <div key={i} className="ds-card" style={{ opacity: 0.45, pointerEvents: 'none' }}>
+                    <div style={{ height: '14px', background: 'var(--ds-line)', borderRadius: '3px', width: '55%', marginBottom: '14px' }} />
+                    <div style={{ height: '11px', background: 'var(--ds-line)', borderRadius: '3px', width: '88%', marginBottom: '8px' }} />
+                    <div style={{ height: '11px', background: 'var(--ds-line)', borderRadius: '3px', width: '70%', marginBottom: '8px' }} />
+                    <div style={{ height: '11px', background: 'var(--ds-line)', borderRadius: '3px', width: '82%' }} />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="ds-grid">
+                {/* New project card */}
+                <div
+                  className="ds-new-card"
+                  onClick={() => { setModalInitialTab('new'); setShowModal(true); }}
+                >
+                  <div className="ds-new-card-plus">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                      <path d="M10 4v12M4 10h12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/>
+                    </svg>
+                  </div>
+                  <div className="ds-new-card-title">Start a <em>new</em> project</div>
+                  <div className="ds-new-card-desc">one conversation. one document.</div>
+                </div>
+
+                {/* Filtered project cards */}
+                {filteredProjects.map(p => (
+                  <ProjectCard
+                    key={p.id}
+                    project={p}
+                    onClick={() => navigate(`/project/${p.id}`)}
+                    onDelete={handleDelete}
+                    onRename={handleRename}
+                    onPin={handlePin}
+                    onShare={handleShare}
+                    isPro={isPro}
+                  />
+                ))}
+
+                {/* Empty filtered state */}
+                {!loading && filteredProjects.length === 0 && projects.length > 0 && (
+                  <div style={{ gridColumn: '1 / -1', padding: '40px 0', textAlign: 'center', color: 'var(--ds-ink-3)' }}>
+                    no projects match this filter
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Empty state — no projects at all */}
+            {!loading && projects.length === 0 && (
+              <div style={{ textAlign: 'center', padding: '5rem 1rem', color: 'var(--ds-ink-3)' }}>
+                <p style={{ fontSize: '1.4rem', fontFamily: 'var(--ds-font-display)', letterSpacing: '-0.02em', marginBottom: '12px', color: 'var(--ds-ink)' }}>
+                  ready to tell your story?
+                </p>
+                <p style={{ fontSize: '13px', opacity: 0.65 }}>
+                  every great piece starts with a single conversation
+                </p>
+              </div>
+            )}
+          </main>
+        </div>
+
+        {/* Legal footer */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '20px', padding: '16px 32px', borderTop: '1px solid var(--ds-line)' }}>
+          <a href="https://verova.co/privacy" target="_blank" rel="noopener noreferrer" style={{ fontSize: '12px', color: 'var(--ds-ink-4)', textDecoration: 'none' }}>Privacy Policy</a>
+          <span style={{ color: 'var(--ds-ink-4)', fontSize: '12px' }}>·</span>
+          <a href="https://verova.co/terms" target="_blank" rel="noopener noreferrer" style={{ fontSize: '12px', color: 'var(--ds-ink-4)', textDecoration: 'none' }}>Terms of Service</a>
+          <span style={{ color: 'var(--ds-ink-4)', fontSize: '12px' }}>·</span>
+          <button onClick={() => setShowFeedbackModal(true)} style={{ fontSize: '12px', color: 'var(--ds-ink-4)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: 'inherit' }}>feedback</button>
+        </div>
       </div>
 
-      {/* FAB — only shown when there are projects */}
-      {projects.length > 0 && (
-        <div className="fixed bottom-8 right-8">
-          <button
-            id="tour-new-project"
-            onClick={() => { setModalInitialTab('new'); setShowModal(true); }}
-            className="w-14 h-14 rounded-full bg-amber-400 text-[#0a0a0f] flex items-center justify-center shadow-[0_0_30px_rgba(245,166,35,0.25)] hover:bg-amber-300 hover:shadow-[0_0_40px_rgba(245,166,35,0.4)] transition-all duration-200 text-2xl font-light leading-none"
-          >
-            +
-          </button>
-        </div>
-      )}
-
+      {/* New project modal */}
       {showModal && (
         <NewProjectModal
           onClose={() => setShowModal(false)}
@@ -302,14 +456,13 @@ export default function HomePage() {
         />
       )}
 
+      {/* Upgrade / Pro modal */}
       {showUpgradeModal && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowUpgradeModal(false)}>
           <div className="bg-[#0f0f1a] border border-white/[0.07] rounded-2xl max-w-2xl w-full overflow-hidden animate-slide-up shadow-[0_32px_80px_rgba(0,0,0,0.6)]" onClick={e => e.stopPropagation()}>
             <div className="h-px bg-gradient-to-r from-transparent via-amber-400/40 to-transparent" />
             <div className="p-8">
-
               {isPro ? (
-                /* ── Pro status view ── */
                 <>
                   <div className="text-center mb-8">
                     <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-400/10 border border-amber-400/25 mb-5">
@@ -323,41 +476,27 @@ export default function HomePage() {
                         : 'your plan is active'}
                     </p>
                   </div>
-
                   <div className="bg-white/[0.025] border border-white/[0.06] rounded-xl p-5 mb-6">
                     <div className="text-[10px] text-white/30 font-body uppercase tracking-widest mb-4">what's included</div>
                     <ul className="space-y-3">
                       {['unlimited projects', 'full voice on everything', 'verova remembers you always', 'priority responses', 'all future pro features'].map(f => (
                         <li key={f} className="flex items-center gap-2.5 text-sm text-white/60 font-body">
-                          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="var(--amber, #f5a623)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#f5a623" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
                           {f}
                         </li>
                       ))}
                     </ul>
                   </div>
-
                   <div className="flex gap-2.5">
-                    <button onClick={() => setShowUpgradeModal(false)} className="flex-1 py-2.5 rounded-full bg-amber-400 text-[#0a0a0f] text-sm font-body font-medium hover:bg-amber-300 transition-all">
-                      looks good
-                    </button>
-                    <a
-                      href="https://app.lemonsqueezy.com/my-orders"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-5 py-2.5 rounded-full border border-white/[0.08] text-white/35 text-sm font-body hover:text-white/55 hover:border-white/15 transition-all"
-                    >
-                      manage billing
-                    </a>
+                    <button onClick={() => setShowUpgradeModal(false)} className="flex-1 py-2.5 rounded-full bg-amber-400 text-[#0a0a0f] text-sm font-body font-medium hover:bg-amber-300 transition-all">looks good</button>
+                    <a href="https://app.lemonsqueezy.com/my-orders" target="_blank" rel="noopener noreferrer" className="px-5 py-2.5 rounded-full border border-white/[0.08] text-white/35 text-sm font-body hover:text-white/55 hover:border-white/15 transition-all">manage billing</a>
                   </div>
                 </>
               ) : (
-                /* ── Upgrade view ── */
                 <>
                   <h2 className="font-heading text-3xl text-[#f0ece4] text-center tracking-[-0.025em] mb-2">plans that grow with you</h2>
                   <p className="text-white/30 text-sm text-center font-body mb-8">start free. upgrade when you're ready.</p>
-
                   <div className="grid grid-cols-2 gap-3">
-                    {/* Free tier */}
                     <div className="bg-white/[0.025] border border-white/[0.06] rounded-xl p-6">
                       <div className="text-white/35 text-[10px] font-body uppercase tracking-widest mb-3">Free</div>
                       <div className="font-heading text-4xl text-[#f0ece4] mb-1">$0</div>
@@ -370,12 +509,8 @@ export default function HomePage() {
                           </li>
                         ))}
                       </ul>
-                      <button onClick={() => setShowUpgradeModal(false)} className="w-full py-2.5 rounded-full border border-white/[0.07] text-white/35 text-sm font-body hover:border-white/15 hover:text-white/55 transition-all">
-                        stay on free
-                      </button>
+                      <button onClick={() => setShowUpgradeModal(false)} className="w-full py-2.5 rounded-full border border-white/[0.07] text-white/35 text-sm font-body hover:border-white/15 hover:text-white/55 transition-all">stay on free</button>
                     </div>
-
-                    {/* Pro tier */}
                     <div className="bg-white/[0.02] border border-amber-400/28 rounded-xl p-6 relative overflow-hidden">
                       <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-amber-400 to-transparent" />
                       <div className="text-amber-400 text-[10px] font-body uppercase tracking-widest mb-3">Pro</div>
@@ -399,45 +534,15 @@ export default function HomePage() {
                       </a>
                     </div>
                   </div>
-
                   <p className="text-center text-white/18 text-xs font-body mt-5">no credit card required for free tier · cancel anytime</p>
                 </>
               )}
-
             </div>
           </div>
         </div>
       )}
 
       {showTour && <OnboardingTour onComplete={() => setShowTour(false)} />}
-
-      {/* Legal footer */}
-      <div className="shrink-0 px-8 py-3 flex items-center justify-center gap-5 border-t border-white/[0.03]">
-        <a
-          href="https://verova.co/privacy"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-xs text-white/20 font-body hover:text-white/35 transition-colors"
-        >
-          Privacy Policy
-        </a>
-        <span className="text-white/10 text-xs">·</span>
-        <a
-          href="https://verova.co/terms"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-xs text-white/20 font-body hover:text-white/35 transition-colors"
-        >
-          Terms of Service
-        </a>
-        <span className="text-white/10 text-xs">·</span>
-        <button
-          onClick={() => setShowFeedbackModal(true)}
-          className="text-xs text-white/20 font-body hover:text-amber-400/60 transition-colors"
-        >
-          feedback
-        </button>
-      </div>
 
       {/* Feedback modal */}
       {showFeedbackModal && (
@@ -456,14 +561,8 @@ export default function HomePage() {
                 <>
                   <h2 className="font-heading text-xl text-[#f0ece4] tracking-[-0.02em] mb-1">share your thoughts</h2>
                   <p className="text-white/25 text-xs font-body mb-6">we read everything — bugs, ideas, or just a hi</p>
-
-                  {/* Category chips */}
                   <div className="flex gap-2 mb-5">
-                    {[
-                      { id: 'bug', label: 'bug report' },
-                      { id: 'suggestion', label: 'suggestion' },
-                      { id: 'love note', label: 'love note' },
-                    ].map(({ id, label }) => (
+                    {[{ id: 'bug', label: 'bug report' }, { id: 'suggestion', label: 'suggestion' }, { id: 'love note', label: 'love note' }].map(({ id, label }) => (
                       <button
                         key={id}
                         onClick={() => setFeedbackType(id)}
@@ -478,8 +577,6 @@ export default function HomePage() {
                       </button>
                     ))}
                   </div>
-
-                  {/* Textarea */}
                   <textarea
                     autoFocus
                     value={feedbackText}
@@ -492,8 +589,6 @@ export default function HomePage() {
                     rows={4}
                     className="w-full bg-white/[0.03] border border-white/[0.07] rounded-xl px-4 py-3 text-sm text-[#f0ece4]/80 placeholder-white/15 font-body outline-none resize-none focus:border-white/15 transition-colors"
                   />
-
-                  {/* Actions */}
                   <div className="flex gap-2.5 mt-4">
                     <button
                       onClick={handleFeedbackSend}
@@ -518,7 +613,7 @@ export default function HomePage() {
 
       {/* Pin limit toast */}
       {pinLimitReached && (
-        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-[#1a1a28] border border-white/[0.08] text-white/50 text-xs font-body shadow-xl animate-fade-in">
+        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-[#1a1a28] border border-white/[0.08] text-white/50 text-xs font-body shadow-xl animate-fade-in">
           you can only pin up to 3 projects
         </div>
       )}

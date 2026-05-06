@@ -1,2543 +1,419 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
-  <!-- Primary SEO -->
-  <title>Verova — AI Writing That Sounds Like You, Not a Bot | Essays, Cover Letters & Bios</title>
-  <meta name="description" content="Verova is the AI writing tool that learns your voice through conversation and writes essays, cover letters, resumes, and bios that actually sound like you — not generic AI. Start free, no credit card needed." />
-  <meta name="keywords" content="Verova, Verova AI, AI writing tool, AI writing partner, essay writer AI, cover letter generator, resume writer AI, bio writer, personal statement writer, AI that sounds human, write in my voice, authentic AI writing, college essay AI, job application writer, voice-based writing tool, AI writing assistant" />
-  <meta name="author" content="Verova" />
-  <meta name="robots" content="index, follow" />
-  <link rel="canonical" href="https://verova.co" />
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  <link rel="icon" href="/favicon.ico" sizes="any" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
-
-  <!-- Open Graph -->
-  <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://verova.co" />
-  <meta property="og:title" content="Verova — AI Writing That Sounds Like You, Not a Bot" />
-  <meta property="og:description" content="Verova learns your voice through conversation and writes essays, cover letters, resumes, and bios that actually sound like you — not generic AI. Start free." />
-  <meta property="og:site_name" content="Verova" />
-  <meta property="og:image" content="https://verova.co/og-image.png" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Verova — AI writing that sounds like you" />
-
-  <!-- Twitter / X Card -->
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:site" content="@verovaapp" />
-  <meta name="twitter:creator" content="@verovaapp" />
-  <meta name="twitter:title" content="Verova — AI Writing That Sounds Like You, Not a Bot" />
-  <meta name="twitter:description" content="Verova learns your voice through conversation and writes essays, cover letters, resumes, and bios that actually sound like you — not generic AI." />
-  <meta name="twitter:image" content="https://verova.co/og-image.png" />
-  <meta name="twitter:image:alt" content="Verova — AI writing that sounds like you" />
-
-  <!-- Structured data — Organization (brand entity signal) -->
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    "@id": "https://verova.co/#organization",
-    "name": "Verova",
-    "url": "https://verova.co",
-    "logo": {
-      "@type": "ImageObject",
-      "url": "https://verova.co/og-image.png",
-      "width": 1200,
-      "height": 630
-    },
-    "description": "Verova is an AI writing tool that learns your voice through conversation and generates essays, cover letters, resumes, and bios that sound authentically like you — not like AI.",
-    "sameAs": [
-      "https://app.verova.co",
-      "https://www.instagram.com/verova.co/",
-      "https://www.tiktok.com/@verova.co"
-    ],
-    "contactPoint": {
-      "@type": "ContactPoint",
-      "contactType": "customer support",
-      "url": "https://verova.co"
-    }
-  }
-  </script>
-
-  <!-- Structured data — WebSite with SearchAction (enables sitelinks) -->
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    "@id": "https://verova.co/#website",
-    "name": "Verova",
-    "url": "https://verova.co",
-    "publisher": { "@id": "https://verova.co/#organization" },
-    "potentialAction": {
-      "@type": "SearchAction",
-      "target": {
-        "@type": "EntryPoint",
-        "urlTemplate": "https://app.verova.co?q={search_term_string}"
-      },
-      "query-input": "required name=search_term_string"
-    }
-  }
-  </script>
-
-  <!-- Structured data — SoftwareApplication -->
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    "@id": "https://verova.co/#app",
-    "name": "Verova",
-    "url": "https://app.verova.co",
-    "applicationCategory": "ProductivityApplication",
-    "applicationSubCategory": "Writing Assistant",
-    "operatingSystem": "Web",
-    "description": "Verova is an AI writing tool that learns your voice through conversation and generates essays, cover letters, resumes, and bios that sound authentically like you — not generic AI.",
-    "featureList": [
-      "Conversational voice learning",
-      "AI essay writer",
-      "AI cover letter generator",
-      "AI resume writer",
-      "AI bio writer",
-      "Personal statement writer",
-      "Voice-based document creation",
-      "Persistent user profile",
-      "Export to .docx, .pdf, .txt"
-    ],
-    "screenshot": "https://verova.co/og-image.png",
-    "offers": [
-      {
-        "@type": "Offer",
-        "name": "Free",
-        "price": "0",
-        "priceCurrency": "USD",
-        "description": "3 complete projects, full voice experience, profile learning included"
-      },
-      {
-        "@type": "Offer",
-        "name": "Pro",
-        "price": "10",
-        "priceCurrency": "USD",
-        "billingIncrement": "month",
-        "description": "Unlimited projects, Verova remembers you across all projects, priority responses"
-      }
-    ],
-    "publisher": { "@id": "https://verova.co/#organization" }
-  }
-  </script>
-
-  <!-- Structured data — FAQPage (rich snippet eligibility) -->
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    "mainEntity": [
-      {
-        "@type": "Question",
-        "name": "What is Verova?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Verova is an AI writing tool that learns your voice through natural conversation and generates documents — essays, cover letters, resumes, and bios — that actually sound like you, not generic AI."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "How is Verova different from ChatGPT?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "ChatGPT writes for anyone. Verova writes as you. Instead of accepting prompts, Verova asks real questions to understand your personality, stories, and voice — then generates documents that read like you wrote every word."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "What can Verova write for me?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Verova can write college essays, personal statements, cover letters, resumes, professional bios, and more — all in your authentic voice, generated from a single conversation."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Is Verova free to use?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Yes. Verova offers a free plan that includes 3 complete projects with the full voice experience and profile learning — no credit card required. The Pro plan is $10/month and includes unlimited projects and persistent memory across all your writing."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Will my writing sound like AI?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "No. Verova builds a profile of your specific voice, tone, and stories through conversation. Every document it generates is grounded in your own words and experiences — so it reads like you, not like a chatbot."
-        }
-      }
-    ]
-  }
-  </script>
-
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet" />
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-    :root {
-      --bg:   #0a0a0f;
-      --bg2:  #0e0e18;
-      --bg3:  #111120;
-      --amber: #f5a623;
-      --amber-dim:    rgba(245,166,35,0.12);
-      --amber-border: rgba(245,166,35,0.22);
-      --text:       #f0ece4;
-      --text-dim:   rgba(240,236,228,0.50);
-      --text-muted: rgba(240,236,228,0.22);
-      --border: rgba(255,255,255,0.06);
-      --card:   #141420;
-    }
-
-    html { scroll-behavior: smooth; }
-
-    body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: 'DM Sans', sans-serif;
-      font-weight: 300;
-      line-height: 1.6;
-      overflow-x: hidden;
-    }
-
-    body::before {
-      content: '';
-      position: fixed;
-      inset: 0;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
-      pointer-events: none;
-      z-index: 9999;
-      opacity: 0.35;
-    }
-
-    /* ── Nav ── */
-    nav {
-      position: fixed;
-      top: 0; left: 0; right: 0;
-      z-index: 100;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 22px 52px;
-      transition: background 0.4s, padding 0.3s, border-color 0.4s;
-      border-bottom: 1px solid transparent;
-    }
-
-    nav.scrolled {
-      background: rgba(10,10,15,0.92);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      padding: 14px 52px;
-      border-color: var(--border);
-    }
-
-    .nav-logo {
-      font-family: 'Instrument Serif', serif;
-      font-size: 1.9rem;
-      color: var(--text);
-      text-decoration: none;
-      letter-spacing: -0.02em;
-    }
-
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 36px;
-    }
-
-    .nav-links a {
-      color: var(--text-dim);
-      text-decoration: none;
-      font-size: 0.875rem;
-      transition: color 0.2s;
-    }
-
-    .nav-links a:hover { color: var(--text); }
-
-    .btn-primary {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 24px;
-      background: var(--amber);
-      color: #0a0a0f !important;
-      border-radius: 100px;
-      font-family: 'DM Sans', sans-serif;
-      font-size: 0.875rem;
-      font-weight: 600;
-      text-decoration: none;
-      transition: all 0.2s;
-      border: none;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .btn-primary:hover {
-      background: #f0b94a;
-      transform: translateY(-1px);
-      box-shadow: 0 8px 28px rgba(245,166,35,0.3);
-    }
-
-    .btn-ghost {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 24px;
-      background: transparent;
-      color: var(--text-dim);
-      border-radius: 100px;
-      font-family: 'DM Sans', sans-serif;
-      font-size: 0.875rem;
-      text-decoration: none;
-      transition: all 0.2s;
-      border: 1px solid var(--border);
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .btn-ghost:hover {
-      color: var(--text);
-      border-color: rgba(255,255,255,0.16);
-    }
-
-    /* ── Hero ── */
-    .hero {
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 140px 24px 120px;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .hero-orb {
-      position: absolute;
-      width: 800px;
-      height: 800px;
-      background: radial-gradient(circle, rgba(245,166,35,0.07) 0%, transparent 65%);
-      top: 50%; left: 50%;
-      transform: translate(-50%, -55%);
-      pointer-events: none;
-    }
-
-    .hero-eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 16px;
-      background: var(--amber-dim);
-      border: 1px solid var(--amber-border);
-      border-radius: 100px;
-      font-size: 0.72rem;
-      color: var(--amber);
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      margin-bottom: 36px;
-      animation: fadeUp 0.7s ease both;
-      position: relative;
-    }
-
-    .eyebrow-dot {
-      width: 6px;
-      height: 6px;
-      background: var(--amber);
-      border-radius: 50%;
-      animation: pulse 2.5s infinite;
-    }
-
-    .hero-title {
-      font-family: 'Instrument Serif', serif;
-      font-size: clamp(3.4rem, 9.5vw, 8rem);
-      line-height: 1.02;
-      letter-spacing: -0.04em;
-      color: var(--text);
-      max-width: 980px;
-      animation: fadeUp 0.7s ease 0.1s both;
-      position: relative;
-    }
-
-    .hero-word {
-      display: inline-block;
-      font-style: italic;
-      color: var(--amber);
-      transition: opacity 0.4s ease, transform 0.4s ease;
-    }
-
-    .hero-subtitle {
-      font-size: clamp(0.95rem, 2vw, 1.15rem);
-      color: var(--text-dim);
-      max-width: 460px;
-      margin: 30px auto 0;
-      font-weight: 300;
-      line-height: 1.7;
-      animation: fadeUp 0.7s ease 0.2s both;
-      position: relative;
-    }
-
-    .hero-cta {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      margin-top: 44px;
-      animation: fadeUp 0.7s ease 0.3s both;
-      flex-wrap: wrap;
-      justify-content: center;
-      position: relative;
-    }
-
-    .hero-note {
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      margin-top: 18px;
-      animation: fadeUp 0.7s ease 0.4s both;
-      position: relative;
-    }
-
-    .scroll-hint {
-      position: absolute;
-      bottom: 40px;
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      opacity: 0.5;
-      animation: fadeUp 0.7s ease 0.8s both;
-    }
-
-    .scroll-hint-text {
-      font-size: 0.62rem;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--amber);
-    }
-
-    .scroll-hint-line {
-      width: 1px;
-      height: 44px;
-      background: linear-gradient(to bottom, var(--amber), transparent);
-      animation: scrollPulse 2s ease-in-out infinite;
-    }
-
-    @keyframes scrollPulse {
-      0%, 100% { opacity: 0.5; transform: scaleY(0.9); }
-      50% { opacity: 1; transform: scaleY(1); }
-    }
-
-    /* ── Marquee ── */
-    .marquee-wrap {
-      border-top: 1px solid var(--border);
-      border-bottom: 1px solid var(--border);
-      background: var(--bg2);
-      overflow: hidden;
-      padding: 18px 0;
-    }
-
-    .marquee-track {
-      display: flex;
-      gap: 0;
-      width: max-content;
-      animation: marqueeScroll 30s linear infinite;
-    }
-
-    .marquee-item {
-      display: flex;
-      align-items: center;
-      gap: 18px;
-      padding: 0 28px;
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      white-space: nowrap;
-      letter-spacing: 0.03em;
-    }
-
-    .marquee-dot {
-      width: 4px;
-      height: 4px;
-      background: var(--amber);
-      border-radius: 50%;
-      opacity: 0.7;
-      flex-shrink: 0;
-    }
-
-    @keyframes marqueeScroll {
-      from { transform: translateX(0); }
-      to   { transform: translateX(-50%); }
-    }
-
-    /* ── Demo section ── */
-    .demo-wrap {
-      padding: 120px 24px 100px;
-      max-width: 1180px;
-      margin: 0 auto;
-    }
-
-    .section-label {
-      font-size: 0.7rem;
-      letter-spacing: 0.13em;
-      text-transform: uppercase;
-      color: var(--amber);
-      margin-bottom: 16px;
-    }
-
-    .section-heading {
-      font-family: 'Instrument Serif', serif;
-      font-size: clamp(2rem, 5vw, 3.6rem);
-      line-height: 1.1;
-      letter-spacing: -0.025em;
-    }
-
-    .section-heading em { font-style: italic; color: var(--amber); }
-
-    .demo-header {
-      text-align: center;
-      margin-bottom: 72px;
-    }
-
-    .demo-header .section-heading { max-width: 660px; margin: 0 auto; }
-
-    /* App window */
-    .app-window {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      overflow: hidden;
-      box-shadow:
-        0 60px 160px rgba(0,0,0,0.7),
-        0 0 0 1px rgba(255,255,255,0.03),
-        0 0 120px rgba(245,166,35,0.04);
-    }
-
-    .app-bar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 14px 20px;
-      border-bottom: 1px solid var(--border);
-      background: rgba(255,255,255,0.015);
-    }
-
-    .app-dot { width: 10px; height: 10px; border-radius: 50%; }
-    .app-dot:nth-child(1) { background: #ff5f57; }
-    .app-dot:nth-child(2) { background: #febc2e; }
-    .app-dot:nth-child(3) { background: #28c840; }
-
-    .app-url {
-      margin: 0 auto;
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      background: rgba(255,255,255,0.035);
-      padding: 4px 16px;
-      border-radius: 6px;
-    }
-
-    .app-body {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      min-height: 500px;
-    }
-
-    /* Chat panel */
-    .chat-panel {
-      border-right: 1px solid var(--border);
-      padding: 28px;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      max-height: 500px;
-    }
-
-    .chat-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-bottom: 20px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 20px;
-      flex-shrink: 0;
-    }
-
-    .chat-name {
-      font-family: 'Instrument Serif', serif;
-      font-size: 1.15rem;
-      color: var(--text);
-    }
-
-    .chat-sub {
-      font-size: 0.68rem;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-
-    .chat-status {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.65rem;
-      color: var(--amber);
-    }
-
-    .status-dot {
-      width: 6px;
-      height: 6px;
-      background: var(--amber);
-      border-radius: 50%;
-      animation: pulse 2.5s infinite;
-    }
-
-    .chat-messages {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      flex: 1;
-      overflow-y: auto;
-      scrollbar-width: none;
-    }
-
-    .chat-messages::-webkit-scrollbar { display: none; }
-
-    .msg { display: flex; flex-direction: column; }
-    .msg-ai  { align-items: flex-start; }
-    .msg-user { align-items: flex-end; }
-
-    .msg-bubble {
-      padding: 10px 14px;
-      border-radius: 12px;
-      font-size: 0.78rem;
-      line-height: 1.55;
-      max-width: 88%;
-      opacity: 0;
-      transform: translateY(6px);
-      transition: opacity 0.4s ease, transform 0.4s ease;
-    }
-
-    .msg-bubble.show { opacity: 1; transform: none; }
-
-    .msg-ai .msg-bubble {
-      background: #0f0f1c;
-      border-left: 2px solid var(--amber);
-      color: var(--text-dim);
-      border-radius: 2px 12px 12px 12px;
-    }
-
-    .msg-user .msg-bubble {
-      background: #1a1a26;
-      color: var(--text);
-      border-radius: 12px 12px 2px 12px;
-    }
-
-    .typing-dots {
-      display: flex;
-      gap: 5px;
-      padding: 10px 14px;
-      background: #0f0f1c;
-      border-left: 2px solid var(--amber);
-      border-radius: 2px 12px 12px 12px;
-      width: fit-content;
-      opacity: 0;
-      transition: opacity 0.3s;
-      flex-shrink: 0;
-    }
-
-    .typing-dots.show { opacity: 1; }
-
-    .typing-dot {
-      width: 5px;
-      height: 5px;
-      background: var(--amber);
-      border-radius: 50%;
-      animation: typingBounce 1.2s infinite;
-      opacity: 0.5;
-    }
-
-    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
-    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
-
-    /* Doc panel */
-    .doc-panel {
-      padding: 28px;
-      background: #0c0c16;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    .doc-pills {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 20px;
-      flex-shrink: 0;
-    }
-
-    .doc-pill {
-      padding: 4px 12px;
-      border-radius: 100px;
-      font-size: 0.65rem;
-      font-weight: 500;
-    }
-
-    .doc-pill-on  { background: var(--amber); color: #0a0a0f; }
-    .doc-pill-off { background: rgba(255,255,255,0.05); color: var(--text-muted); }
-
-    .doc-gen-label {
-      font-size: 0.63rem;
-      color: var(--amber);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      margin-bottom: 14px;
-      opacity: 0;
-      transition: opacity 0.4s;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
-    .doc-gen-label.show { opacity: 1; }
-
-    .doc-content {
-      font-size: 0.82rem;
-      color: rgba(240,236,228,0.7);
-      line-height: 1.88;
-      flex: 1;
-      overflow-y: auto;
-      scrollbar-width: none;
-    }
-
-    .doc-content::-webkit-scrollbar { display: none; }
-    .doc-content p { margin-bottom: 14px; }
-
-    .doc-cursor {
-      display: inline-block;
-      width: 2px;
-      height: 0.88em;
-      background: var(--amber);
-      margin-left: 1px;
-      vertical-align: middle;
-      animation: blink 1s infinite;
-    }
-
-    /* ── Feature sections ── */
-    .feature-section {
-      padding: 140px 24px;
-    }
-
-    .feature-section-alt {
-      background: var(--bg2);
-      border-top: 1px solid var(--border);
-      border-bottom: 1px solid var(--border);
-    }
-
-    .feature-inner {
-      max-width: 1100px;
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 80px;
-      align-items: center;
-    }
-
-    .feature-inner.flip { direction: rtl; }
-    .feature-inner.flip > * { direction: ltr; }
-
-    .feature-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 14px;
-      background: var(--amber-dim);
-      border: 1px solid var(--amber-border);
-      border-radius: 100px;
-      font-size: 0.7rem;
-      color: var(--amber);
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      margin-bottom: 24px;
-    }
-
-    .feature-heading {
-      font-family: 'Instrument Serif', serif;
-      font-size: clamp(2rem, 4vw, 3.2rem);
-      line-height: 1.1;
-      letter-spacing: -0.025em;
-      margin-bottom: 20px;
-    }
-
-    .feature-heading em { font-style: italic; color: var(--amber); }
-
-    .feature-body {
-      font-size: 0.95rem;
-      color: var(--text-dim);
-      line-height: 1.8;
-      max-width: 400px;
-    }
-
-    .feature-points {
-      margin-top: 32px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .feature-point {
-      display: flex;
-      align-items: flex-start;
-      gap: 12px;
-      font-size: 0.88rem;
-      color: var(--text-dim);
-    }
-
-    .fp-icon {
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: var(--amber-dim);
-      border: 1px solid var(--amber-border);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      margin-top: 1px;
-      color: var(--amber);
-    }
-
-    /* Feature visuals */
-    .visual-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 30px;
-      box-shadow: 0 32px 80px rgba(0,0,0,0.4);
-    }
-
-    .profile-header {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      padding-bottom: 20px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 22px;
-    }
-
-    .profile-avatar {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      background: var(--amber-dim);
-      border: 1px solid var(--amber-border);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: 'Instrument Serif', serif;
-      font-size: 1.2rem;
-      color: var(--amber);
-      flex-shrink: 0;
-    }
-
-    .profile-name { font-size: 0.9rem; color: var(--text); font-weight: 400; }
-    .profile-sub  { font-size: 0.68rem; color: var(--text-muted); margin-top: 2px; }
-
-    .profile-badge {
-      margin-left: auto;
-      padding: 3px 10px;
-      background: var(--amber-dim);
-      border: 1px solid var(--amber-border);
-      border-radius: 100px;
-      font-size: 0.63rem;
-      color: var(--amber);
-    }
-
-    .profile-traits { display: flex; flex-direction: column; gap: 16px; }
-
-    .trait-label {
-      font-size: 0.62rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-muted);
-      margin-bottom: 5px;
-    }
-
-    .trait-text { font-size: 0.78rem; color: var(--text-dim); }
-
-    .trait-bar {
-      height: 3px;
-      background: rgba(255,255,255,0.05);
-      border-radius: 2px;
-      overflow: hidden;
-      margin-top: 7px;
-    }
-
-    .trait-fill {
-      height: 100%;
-      background: linear-gradient(90deg, var(--amber), rgba(245,166,35,0.55));
-      border-radius: 2px;
-      width: 0;
-      transition: width 1.3s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    .quote-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 36px;
-      box-shadow: 0 32px 80px rgba(0,0,0,0.4);
-      position: relative;
-    }
-
-    .quote-badge {
-      position: absolute;
-      top: 24px;
-      right: 24px;
-      padding: 4px 12px;
-      background: var(--amber-dim);
-      border: 1px solid var(--amber-border);
-      border-radius: 100px;
-      font-size: 0.63rem;
-      color: var(--amber);
-    }
-
-    .quote-mark {
-      font-family: 'Instrument Serif', serif;
-      font-size: 5rem;
-      color: rgba(245,166,35,0.15);
-      line-height: 0.8;
-      margin-bottom: 10px;
-    }
-
-    .quote-text {
-      font-family: 'Instrument Serif', serif;
-      font-size: 1.12rem;
-      color: var(--text);
-      line-height: 1.68;
-      font-style: italic;
-      margin-bottom: 24px;
-    }
-
-    .quote-attr { font-size: 0.73rem; color: var(--text-muted); }
-
-    .chat-mini { display: flex; flex-direction: column; gap: 10px; }
-
-    .mini-label {
-      font-size: 0.63rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-muted);
-      margin-bottom: 10px;
-    }
-
-    .mini-ai {
-      background: #0f0f1c;
-      border-left: 2px solid var(--amber);
-      border-radius: 2px 12px 12px 12px;
-      padding: 10px 14px;
-      font-size: 0.78rem;
-      color: var(--text-dim);
-      max-width: 88%;
-    }
-
-    .mini-user {
-      background: #1a1a26;
-      border-radius: 12px 12px 2px 12px;
-      padding: 10px 14px;
-      font-size: 0.78rem;
-      color: var(--text);
-      max-width: 88%;
-      align-self: flex-end;
-    }
-
-    .mini-attach {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      background: var(--amber-dim);
-      border: 1px solid var(--amber-border);
-      border-radius: 10px 10px 2px 10px;
-      padding: 9px 13px;
-      font-size: 0.75rem;
-      color: var(--amber);
-      align-self: flex-end;
-      max-width: 88%;
-    }
-
-    .mini-attach-icon {
-      width: 26px;
-      height: 30px;
-      background: rgba(245,166,35,0.18);
-      border-radius: 4px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      font-size: 0.6rem;
-      font-weight: 700;
-      letter-spacing: 0.03em;
-      color: var(--amber);
-    }
-
-    .mini-attach-name {
-      font-size: 0.75rem;
-      color: var(--text);
-      font-weight: 400;
-    }
-
-    .mini-attach-size {
-      font-size: 0.65rem;
-      color: var(--text-muted);
-      margin-top: 1px;
-    }
-
-    /* ── Stats ── */
-    .stats-section {
-      background: var(--bg3);
-      border-top: 1px solid var(--border);
-      border-bottom: 1px solid var(--border);
-      padding: 80px 24px;
-    }
-
-    .stats-inner {
-      max-width: 1100px;
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 2px;
-    }
-
-    .stat-item {
-      background: var(--card);
-      border: 1px solid var(--border);
-      padding: 48px 40px;
-      text-align: center;
-    }
-
-    .stat-item:first-child { border-radius: 16px 0 0 16px; }
-    .stat-item:last-child  { border-radius: 0 16px 16px 0; }
-
-    .stat-number {
-      font-family: 'Instrument Serif', serif;
-      font-size: clamp(2.8rem, 5vw, 4.5rem);
-      color: var(--amber);
-      line-height: 1;
-      margin-bottom: 10px;
-    }
-
-    .stat-label { font-size: 0.875rem; color: var(--text-dim); }
-
-    /* ── How it works ── */
-    /* ── Use case demo ── */
-    .use-case-wrap {
-      padding: 120px 24px;
-      max-width: 1140px;
-      margin: 0 auto;
-    }
-
-    .use-case-card {
-      background: var(--bg2);
-      border: 1px solid var(--border);
-      border-radius: 28px;
-      padding: 52px 56px;
-      display: grid;
-      grid-template-columns: 320px 1fr;
-      gap: 56px;
-      align-items: start;
-    }
-
-    .use-case-heading {
-      font-family: 'Instrument Serif', serif;
-      font-size: clamp(1.55rem, 2.8vw, 2rem);
-      line-height: 1.18;
-      letter-spacing: -0.025em;
-      color: var(--text);
-      margin-bottom: 32px;
-    }
-
-    .use-case-options {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .use-case-opt {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 11px 16px;
-      border-radius: 12px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--text-dim);
-      font-family: 'DM Sans', sans-serif;
-      font-size: 0.875rem;
-      font-weight: 300;
-      cursor: pointer;
-      transition: all 0.18s;
-      text-align: left;
-      width: 100%;
-    }
-
-    .use-case-opt:hover {
-      background: rgba(255,255,255,0.03);
-      color: var(--text);
-      border-color: var(--border);
-    }
-
-    .use-case-opt.active {
-      background: var(--amber-dim);
-      border-color: var(--amber-border);
-      color: var(--text);
-    }
-
-    .uc-opt-icon {
-      width: 30px;
-      height: 30px;
-      border-radius: 8px;
-      background: rgba(255,255,255,0.04);
-      border: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      font-size: 0.85rem;
-    }
-
-    .use-case-opt.active .uc-opt-icon {
-      background: rgba(245,166,35,0.14);
-      border-color: var(--amber-border);
-    }
-
-    .use-case-right {
-      position: relative;
-    }
-
-    .use-case-video-wrap {
-      border-radius: 16px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-      aspect-ratio: 16 / 9;
-      background: #0a0a0f;
-      position: relative;
-    }
-
-    .uc-panel {
-      display: none;
-      position: absolute;
-      inset: 0;
-    }
-
-    .uc-panel.active { display: block; }
-
-    .uc-panel video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      position: relative;
-      z-index: 1;
-    }
-
-    .uc-placeholder {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      z-index: 0;
-      background: radial-gradient(ellipse at 50% 40%, rgba(245,166,35,0.06) 0%, transparent 65%);
-    }
-
-    .uc-ph-logo {
-      font-family: 'Instrument Serif', serif;
-      font-size: 2.4rem;
-      color: var(--amber);
-      opacity: 0.25;
-    }
-
-    .uc-ph-label {
-      font-size: 0.68rem;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-    }
-
-    .uc-desc {
-      margin-top: 18px;
-      font-size: 0.85rem;
-      color: var(--text-dim);
-      line-height: 1.7;
-    }
-
-    @media (max-width: 768px) {
-      .use-case-card { grid-template-columns: 1fr; padding: 32px 24px; gap: 36px; }
-      .use-case-heading { font-size: 1.5rem; }
-    }
-
-    /* ── Compare ── */
-    .compare-section {
-      padding: 140px 24px;
-      background: var(--bg2);
-      border-top: 1px solid var(--border);
-      border-bottom: 1px solid var(--border);
-    }
-
-    .compare-inner { max-width: 1100px; margin: 0 auto; }
-
-    .compare-header { text-align: center; margin-bottom: 72px; }
-    .compare-header .section-heading { max-width: 640px; margin: 0 auto; }
-
-    .compare-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 2px;
-    }
-
-    .compare-col {
-      background: var(--card);
-      border: 1px solid var(--border);
-      padding: 44px;
-    }
-
-    .compare-col:first-child { border-radius: 16px 0 0 16px; }
-
-    .compare-col.v {
-      border-radius: 0 16px 16px 0;
-      border-color: var(--amber-border);
-      background: rgba(245,166,35,0.025);
-      position: relative;
-      overflow: hidden;
-    }
-
-    .compare-col.v::before {
-      content: '';
-      position: absolute;
-      top: 0; left: 0; right: 0;
-      height: 2px;
-      background: linear-gradient(90deg, transparent, var(--amber), transparent);
-    }
-
-    .compare-name {
-      font-size: 0.73rem;
-      font-weight: 500;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--text-muted);
-      margin-bottom: 28px;
-    }
-
-    .compare-name.a { color: var(--amber); }
-
-    .compare-item {
-      display: flex;
-      align-items: flex-start;
-      gap: 12px;
-      padding: 14px 0;
-      border-bottom: 1px solid var(--border);
-      font-size: 0.875rem;
-    }
-
-    .compare-item:last-child { border-bottom: none; }
-
-    .ci-x     { color: rgba(255,100,100,0.55); flex-shrink: 0; margin-top: 1px; }
-    .ci-check { color: var(--amber);            flex-shrink: 0; margin-top: 1px; }
-    .ci-text  { color: var(--text-dim); }
-    .ci-text.g { color: var(--text); }
-
-    /* ── Pricing ── */
-    .pricing-section {
-      padding: 140px 24px;
-      max-width: 860px;
-      margin: 0 auto;
-      text-align: center;
-    }
-
-    .pricing-section .section-heading { margin: 0 auto; }
-
-    .pricing-cards {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-      margin-top: 64px;
-      text-align: left;
-    }
-
-    .pricing-card {
-      padding: 44px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-    }
-
-    .pricing-card.pro {
-      border-color: var(--amber-border);
-      background: rgba(245,166,35,0.025);
-      position: relative;
-      overflow: hidden;
-    }
-
-    .pricing-card.pro::before {
-      content: '';
-      position: absolute;
-      top: 0; left: 0; right: 0;
-      height: 2px;
-      background: linear-gradient(90deg, transparent, var(--amber), transparent);
-    }
-
-    .pricing-badge {
-      display: inline-block;
-      padding: 3px 12px;
-      background: var(--amber);
-      color: #0a0a0f;
-      border-radius: 100px;
-      font-size: 0.65rem;
-      font-weight: 500;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      margin-bottom: 20px;
-    }
-
-    .pricing-tier {
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      margin-bottom: 10px;
-    }
-
-    .pricing-price {
-      font-family: 'Instrument Serif', serif;
-      font-size: 3.8rem;
-      color: var(--text);
-      line-height: 1;
-      margin-bottom: 6px;
-    }
-
-    .pricing-per {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      margin-bottom: 36px;
-    }
-
-    .pricing-features {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      margin-bottom: 36px;
-    }
-
-    .pricing-feature {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 0.875rem;
-      color: var(--text-dim);
-    }
-
-    .feat-dot {
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
-      background: var(--amber);
-      flex-shrink: 0;
-    }
-
-    .pro-note {
-      font-size: 0.78rem;
-      color: rgba(245,166,35,0.6);
-      font-style: italic;
-      margin-top: 16px;
-      margin-bottom: 36px;
-      line-height: 1.65;
-    }
-
-    /* ── CTA ── */
-    /* ── FAQ ── */
-    .faq-section {
-      padding: 140px 24px;
-      max-width: 860px;
-      margin: 0 auto;
-      border-top: 1px solid var(--border);
-    }
-
-    .faq-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-top: 56px;
-    }
-
-    .faq-item {
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      background: var(--card);
-      overflow: hidden;
-    }
-
-    .faq-item summary {
-      list-style: none;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 20px 24px;
-      cursor: pointer;
-      font-size: 0.95rem;
-      color: var(--text);
-      font-weight: 400;
-      user-select: none;
-    }
-
-    .faq-item summary::-webkit-details-marker { display: none; }
-
-    .faq-chevron {
-      width: 18px;
-      height: 18px;
-      flex-shrink: 0;
-      color: var(--text-muted);
-      transition: transform 0.22s ease, color 0.22s ease;
-    }
-
-    .faq-item[open] .faq-chevron {
-      transform: rotate(180deg);
-      color: var(--amber);
-    }
-
-    .faq-item[open] summary {
-      color: var(--text);
-      border-bottom: 1px solid var(--border);
-    }
-
-    .faq-body {
-      padding: 18px 24px 22px;
-      color: var(--text-dim);
-      font-size: 0.9rem;
-      line-height: 1.7;
-    }
-
-    @media (max-width: 640px) {
-      .faq-grid { grid-template-columns: 1fr; }
-    }
-
-    .cta-section {
-      padding: 160px 24px;
-      text-align: center;
-      position: relative;
-      overflow: hidden;
-      border-top: 1px solid var(--border);
-    }
-
-    .cta-orb {
-      position: absolute;
-      width: 900px;
-      height: 500px;
-      background: radial-gradient(ellipse, rgba(245,166,35,0.06) 0%, transparent 65%);
-      top: 50%; left: 50%;
-      transform: translate(-50%, -50%);
-      pointer-events: none;
-    }
-
-    .cta-heading {
-      font-family: 'Instrument Serif', serif;
-      font-size: clamp(2.8rem, 7.5vw, 6.5rem);
-      line-height: 1.04;
-      letter-spacing: -0.04em;
-      max-width: 780px;
-      margin: 0 auto 20px;
-      position: relative;
-    }
-
-    .cta-heading em { font-style: italic; color: var(--amber); }
-
-    .cta-sub {
-      font-size: 1rem;
-      color: var(--text-dim);
-      margin-bottom: 44px;
-      position: relative;
-    }
-
-    .cta-btns {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      flex-wrap: wrap;
-      position: relative;
-    }
-
-    /* ── Footer ── */
-    footer {
-      border-top: 1px solid var(--border);
-      padding: 36px 52px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: var(--bg2);
-    }
-
-    .footer-logo {
-      font-family: 'Instrument Serif', serif;
-      font-size: 1.2rem;
-      color: var(--text-muted);
-    }
-
-    .footer-links { display: flex; gap: 28px; }
-
-    .footer-links a {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      text-decoration: none;
-      transition: color 0.2s;
-    }
-
-    .footer-links a:hover { color: var(--text-dim); }
-    .footer-note { font-size: 0.75rem; color: var(--text-muted); }
-
-    .footer-right { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
-    .footer-socials { display: flex; align-items: center; gap: 16px; }
-    .footer-socials a {
-      color: var(--text-muted);
-      transition: color 0.2s;
-      display: flex;
-      align-items: center;
-    }
-    .footer-socials a:hover { color: var(--text-dim); }
-
-    /* ── Scroll animations ── */
-    .reveal, .reveal-left, .reveal-right, .reveal-scale {
-      transition: opacity 0.85s cubic-bezier(0.4,0,0.2,1), transform 0.85s cubic-bezier(0.4,0,0.2,1);
-    }
-
-    .reveal       { opacity: 0; transform: translateY(36px); }
-    .reveal-left  { opacity: 0; transform: translateX(-44px); }
-    .reveal-right { opacity: 0; transform: translateX(44px); }
-    .reveal-scale { opacity: 0; transform: scale(0.95); }
-
-    .reveal.visible, .reveal-left.visible, .reveal-right.visible, .reveal-scale.visible {
-      opacity: 1;
-      transform: none;
-    }
-
-    .d1 { transition-delay: 0.10s !important; }
-    .d2 { transition-delay: 0.20s !important; }
-    .d3 { transition-delay: 0.30s !important; }
-    .d4 { transition-delay: 0.40s !important; }
-    .d5 { transition-delay: 0.55s !important; }
-
-    /* ── Keyframes ── */
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(24px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50%       { opacity: 0.3; }
-    }
-
-    @keyframes blink {
-      0%, 100% { opacity: 1; }
-      50%       { opacity: 0; }
-    }
-
-    @keyframes typingBounce {
-      0%, 100% { transform: translateY(0); opacity: 0.4; }
-      50%       { transform: translateY(-4px); opacity: 1; }
-    }
-
-    /* ── Mobile ── */
-    @media (max-width: 768px) {
-      nav { padding: 16px 20px; }
-      nav.scrolled { padding: 12px 20px; }
-      .nav-links a:not(.btn-primary):not(.btn-ghost) { display: none; }
-      .btn-ghost { display: none; }
-
-      .hero { padding: 110px 20px 100px; }
-      .scroll-hint { display: none; }
-
-      .app-body { grid-template-columns: 1fr; min-height: auto; }
-      .doc-panel { display: none; }
-      .chat-panel { max-height: 380px; }
-
-      .feature-inner { grid-template-columns: 1fr; gap: 44px; }
-      .feature-inner.flip { direction: ltr; }
-      .feature-body { max-width: 100%; }
-
-      .stats-inner { grid-template-columns: 1fr; }
-      .stat-item { border-radius: 0 !important; }
-      .stat-item:first-child { border-radius: 16px 16px 0 0 !important; }
-      .stat-item:last-child  { border-radius: 0 0 16px 16px !important; }
-
-.compare-grid { grid-template-columns: 1fr; }
-      .compare-col:first-child { border-radius: 16px 16px 0 0; }
-      .compare-col.v { border-radius: 0 0 16px 16px; }
-
-      .pricing-cards { grid-template-columns: 1fr; }
-
-      footer { flex-direction: column; align-items: center; gap: 16px; text-align: center; padding: 28px 20px; }
-      .footer-links { display: none; }
-      .footer-right { align-items: center; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verova — Write like yourself</title>
+<meta name="description" content="AI writing that sounds like you, not a bot. Personal essays, cover letters, bios, emails — written in your voice. One conversation. Your complete document.">
+<meta name="keywords" content="AI writing, personal essays, college applications, cover letters, voice AI, writing assistant">
+<meta property="og:title" content="Verova — Write like yourself">
+<meta property="og:description" content="AI writing that sounds like you, not a bot. One conversation. Your complete document.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://verova.co">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Verova — Write like yourself">
+<meta name="twitter:description" content="AI writing that sounds like you, not a bot.">
+<link rel="icon" href="favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
-  <!-- ── Nav ── -->
-  <nav id="mainNav">
-    <a href="/" class="nav-logo">verova</a>
-    <div class="nav-links">
-      <a href="#how">how it works</a>
-      <a href="#pricing">pricing</a>
-      <a href="https://app.verova.co" class="btn-ghost">sign in</a>
-      <a href="https://app.verova.co" class="btn-primary">try free →</a>
-    </div>
-  </nav>
+<!-- lavalamp background -->
+<div class="lava" aria-hidden="true">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+  <div class="blob b4"></div>
+</div>
 
-  <!-- ── Hero ── -->
-  <section class="hero">
-    <div class="hero-orb"></div>
+<!-- ============ NAV ISLAND ============ -->
+<nav class="nav-island" aria-label="Primary">
+  <span class="brand">verova</span>
+  <div class="nav-links hide-sm">
+    <a href="#how">how it works</a>
+    <a href="#compare">vs chatgpt</a>
+    <a href="#pricing">pricing</a>
+  </div>
+  <div class="nav-actions">
+    <a class="btn btn-ghost" href="https://app.verova.co">sign in</a>
+    <a class="btn btn-cta" href="https://app.verova.co">try free &rarr;</a>
+  </div>
+</nav>
 
+<!-- ============ HERO ============ -->
+<header class="hero">
+  <div class="container">
     <div class="hero-eyebrow">
-      <span class="eyebrow-dot"></span>
-      Verova · your voice · your words
+      <span class="dot"></span>
+      <span class="eyebrow">verova &middot; your voice &middot; your words</span>
     </div>
-
-    <h1 class="hero-title">
-      Stop sounding like<br />
-      <span class="hero-word" id="heroWord">everyone else.</span>
-    </h1>
-
-    <p class="hero-subtitle">
-      Verova learns who you are and writes in your authentic voice — not AI voice. Yours.
+    <h1>Stop sounding<br>like <span class="pop">everyone else.</span></h1>
+    <p class="hero-sub">
+      Verova learns who you are and writes in your <strong>authentic voice</strong> &mdash;
+      not AI voice. Yours. One conversation. Your complete document. Yours to keep.
     </p>
+    <div class="hero-actions">
+      <a class="btn btn-cta btn-lg" href="https://app.verova.co">start writing free &rarr;</a>
+      <a class="btn btn-ghost btn-lg" href="#demo">see it in action</a>
+    </div>
+    <div class="hero-meta">1 free project &middot; no credit card &middot; cancel anytime</div>
+  </div>
+</header>
 
-    <div class="hero-cta">
-      <a href="https://app.verova.co" class="btn-primary" style="font-size: 0.95rem; padding: 13px 30px;">
-        start writing free →
-      </a>
-      <a href="#demo" class="btn-ghost">see it in action</a>
+<!-- ============ MARQUEE ============ -->
+<section class="marquee no-border" aria-hidden="true">
+  <div class="marquee-track">
+    <span>
+      personal essays <span class="sep">&middot;</span>
+      <em>cover letters</em> <span class="sep">&middot;</span>
+      linkedin bios <span class="sep">&middot;</span>
+      <em>college applications</em> <span class="sep">&middot;</span>
+      resumes <span class="sep">&middot;</span>
+      <em>personal statements</em> <span class="sep">&middot;</span>
+      study notes <span class="sep">&middot;</span>
+      <em>scholarship essays</em> <span class="sep">&middot;</span>
+      grad school applications <span class="sep">&middot;</span>
+      <em>summaries</em> <span class="sep">&middot;</span>
+      artist statements <span class="sep">&middot;</span>
+      <em>email responses</em> <span class="sep">&middot;</span>
+    </span>
+    <span aria-hidden="true">
+      personal essays <span class="sep">&middot;</span>
+      <em>cover letters</em> <span class="sep">&middot;</span>
+      linkedin bios <span class="sep">&middot;</span>
+      <em>college applications</em> <span class="sep">&middot;</span>
+      resumes <span class="sep">&middot;</span>
+      <em>personal statements</em> <span class="sep">&middot;</span>
+      study notes <span class="sep">&middot;</span>
+      <em>scholarship essays</em> <span class="sep">&middot;</span>
+      grad school applications <span class="sep">&middot;</span>
+      <em>summaries</em> <span class="sep">&middot;</span>
+      artist statements <span class="sep">&middot;</span>
+      <em>email responses</em> <span class="sep">&middot;</span>
+    </span>
+  </div>
+</section>
+
+<!-- ============ DEMO ============ -->
+<section id="demo" class="no-border">
+  <div class="container">
+    <div class="index-rule">
+      <span>i / 04</span>
+      <span class="center">live demo</span>
+      <span class="right">&darr; scroll</span>
     </div>
 
-    <p class="hero-note">1 free project · no credit card needed</p>
-
-    <div class="scroll-hint">
-      <span class="scroll-hint-text">scroll</span>
-      <div class="scroll-hint-line"></div>
+    <div class="section-head" style="margin-top: 56px;">
+      <p class="eyebrow">one conversation</p>
+      <h2>Your <em>complete document.</em><br>From a single conversation.</h2>
     </div>
-  </section>
 
-  <!-- ── Marquee ── -->
-  <div class="marquee-wrap">
-    <div class="marquee-track">
-      <div class="marquee-item"><span class="marquee-dot"></span>personal essays</div>
-      <div class="marquee-item"><span class="marquee-dot"></span>cover letters</div>
-      <div class="marquee-item"><span class="marquee-dot"></span>linkedin bios</div>
-      <div class="marquee-item"><span class="marquee-dot"></span>college applications</div>
-      <div class="marquee-item"><span class="marquee-dot"></span>resumes</div>
-      <div class="marquee-item"><span class="marquee-dot"></span>personal statements</div>
-      <div class="marquee-item"><span class="marquee-dot"></span>study notes</div>
-      <div class="marquee-item"><span class="marquee-dot"></span>scholarship essays</div>
-      <div class="marquee-item"><span class="marquee-dot"></span>grad school applications</div>
-      <div class="marquee-item"><span class="marquee-dot"></span>summaries</div>
-      <div class="marquee-item"><span class="marquee-dot"></span>artist statements</div>
-      <div class="marquee-item"><span class="marquee-dot"></span>email responses</div>
-      <!-- duplicate for seamless loop -->
-      <div class="marquee-item"><span class="marquee-dot"></span>personal essays</div>
-      <div class="marquee-item"><span class="marquee-dot"></span>cover letters</div>
-      <div class="marquee-item"><span class="marquee-dot"></span>linkedin bios</div>
-      <div class="marquee-item"><span class="marquee-dot"></span>college applications</div>
-      <div class="marquee-item"><span class="marquee-dot"></span>resumes</div>
-      <div class="marquee-item"><span class="marquee-dot"></span>personal statements</div>
-      <div class="marquee-item"><span class="marquee-dot"></span>study notes</div>
-      <div class="marquee-item"><span class="marquee-dot"></span>scholarship essays</div>
-      <div class="marquee-item"><span class="marquee-dot"></span>grad school applications</div>
-      <div class="marquee-item"><span class="marquee-dot"></span>summaries</div>
-      <div class="marquee-item"><span class="marquee-dot"></span>artist statements</div>
-      <div class="marquee-item"><span class="marquee-dot"></span>email responses</div>
+    <div class="demo-frame">
+      <div class="demo-toolbar">
+        <div class="dots"><span></span><span></span><span></span></div>
+        <div class="url">app.verova.co/projects/maya-bio</div>
+        <span>verova</span>
+      </div>
+      <div class="demo-body">
+        <div class="demo-chat">
+          <div class="msg bot">what&rsquo;s something you&rsquo;ve actually struggled with?</div>
+          <div class="msg user">moving schools three times. never felt like i belonged anywhere.</div>
+          <div class="msg bot accent-purple">three times &mdash; what did that <em>actually</em> teach you? not the lesson you&rsquo;re supposed to learn. the real one.</div>
+          <div class="msg user">that you can&rsquo;t wait to feel comfortable. you just have to start.</div>
+          <div class="msg bot accent-yellow">that&rsquo;s your essay. let me write it.</div>
+          <div class="typing"><span></span><span></span><span></span></div>
+        </div>
+        <div class="demo-doc">
+          <div class="doc-tabs">
+            <span class="doc-tab">Essay</span>
+            <span class="doc-tab active">Bio</span>
+            <span class="doc-tab">Cover Letter</span>
+            <span class="doc-tab">Resume</span>
+          </div>
+          <h3 class="doc-title">Maya, on the act of beginning.</h3>
+          <div class="doc-byline">draft &middot; written by verova for maya &middot; 14:02</div>
+          <p class="doc-p">
+            Maya doesn&rsquo;t separate her life into neat categories. Medicine, running, people &mdash;
+            for her, it&rsquo;s all the same thing: <span class="highlight">showing up fully, even when it&rsquo;s hard.</span>
+          </p>
+          <p class="doc-p">
+            She&rsquo;s moved three times before her seventeenth birthday. Each move taught
+            her the same lesson, until she finally heard it: <em>you cannot wait to feel
+            comfortable. you have to start anyway.</em>
+          </p>
+          <p class="doc-p muted">
+            <span style="opacity: 0.5">She begins her mornings the way she begins everything&hellip;</span>
+          </p>
+        </div>
+      </div>
     </div>
   </div>
+</section>
 
-  <!-- ── Live Demo ── -->
-  <section id="demo">
-    <div class="demo-wrap">
-      <div class="demo-header">
-        <div class="section-label reveal">live demo</div>
-        <h2 class="section-heading reveal d1">One conversation.<br />Your <em>complete document.</em></h2>
-      </div>
-
-      <div class="app-window reveal-scale d2">
-        <div class="app-bar">
-          <div class="app-dot"></div>
-          <div class="app-dot"></div>
-          <div class="app-dot"></div>
-          <div class="app-url">app.verova.co</div>
-        </div>
-        <div class="app-body">
-
-          <!-- Chat panel -->
-          <div class="chat-panel">
-            <div class="chat-top">
-              <div>
-                <div class="chat-name">verova</div>
-                <div class="chat-sub">your writing partner</div>
-              </div>
-              <div class="chat-status">
-                <div class="status-dot"></div>
-                writing
-              </div>
-            </div>
-            <div class="chat-messages" id="chatMessages">
-              <div class="typing-dots" id="typingDots">
-                <div class="typing-dot"></div>
-                <div class="typing-dot"></div>
-                <div class="typing-dot"></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Doc panel -->
-          <div class="doc-panel">
-            <div class="doc-pills">
-              <div class="doc-pill doc-pill-on">Essay</div>
-              <div class="doc-pill doc-pill-off">Cover Letter</div>
-              <div class="doc-pill doc-pill-off">Bio</div>
-            </div>
-            <div class="doc-gen-label" id="genLabel">
-              <svg width="7" height="7" viewBox="0 0 8 8" fill="currentColor"><circle cx="4" cy="4" r="4"/></svg>
-              generating
-            </div>
-            <div class="doc-content" id="docContent">
-              <p id="dp1"></p>
-              <p id="dp2"></p>
-              <p id="dp3"></p>
-            </div>
-          </div>
-
-        </div>
-      </div>
+<!-- ============ FEATURE 1 ============ -->
+<section id="how">
+  <div class="container">
+    <div class="index-rule">
+      <span>ii / 04</span>
+      <span class="center">how it starts</span>
+      <span class="right">a real conversation</span>
     </div>
-  </section>
 
-  <!-- ── Feature 1: Asks real questions ── -->
-  <section class="feature-section feature-section-alt">
-    <div class="feature-inner">
-      <div class="feature-text reveal-left">
-        <div class="feature-tag">how it starts</div>
-        <h2 class="feature-heading">Asks the questions<br />that <em>actually</em> matter.</h2>
-        <p class="feature-body">
-          You don't fill out a form or craft prompts. You just talk. Verova figures out what to ask — drawing out your real stories, your specific experiences, your actual voice.
-        </p>
-        <div class="feature-points">
-          <div class="feature-point">
-            <div class="fp-icon">
-              <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 5l2.5 2.5L8 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </div>
-            No prompts to write. No templates to fill.
-          </div>
-          <div class="feature-point">
-            <div class="fp-icon">
-              <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 5l2.5 2.5L8 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </div>
-            Digs past surface answers to find your real story.
-          </div>
-          <div class="feature-point">
-            <div class="fp-icon">
-              <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 5l2.5 2.5L8 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </div>
-            Type or use your voice — whatever feels natural.
-          </div>
-        </div>
-      </div>
-      <div class="feature-visual reveal-right">
-        <div class="visual-card">
-          <div class="mini-label">a real conversation</div>
-          <div class="chat-mini">
-            <div class="mini-ai">what's something you've actually struggled with?</div>
-            <div class="mini-user">moving schools three times. never felt like i belonged anywhere</div>
-            <div class="mini-ai">three times — what did that actually teach you? not the lesson you're supposed to learn. the real one.</div>
-            <div class="mini-user">that you can't wait to feel comfortable. you just have to start</div>
-            <div class="mini-ai">that's your essay. let me write it.</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ── Feature 2: Remembers you ── -->
-  <section class="feature-section">
-    <div class="feature-inner flip">
-      <div class="feature-text reveal-right">
-        <div class="feature-tag">your identity</div>
-        <h2 class="feature-heading">Remembers who<br />you are — <em>always.</em></h2>
-        <p class="feature-body">
-          As you talk, Verova builds a profile — your tone, your values, your experiences, your way of speaking. It grows with every conversation and shapes every document.
-        </p>
-        <div class="feature-points">
-          <div class="feature-point">
-            <div class="fp-icon">
-              <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 5l2.5 2.5L8 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </div>
-            Never re-explain yourself again.
-          </div>
-          <div class="feature-point">
-            <div class="fp-icon">
-              <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 5l2.5 2.5L8 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </div>
-            Your profile deepens with every project.
-          </div>
-          <div class="feature-point">
-            <div class="fp-icon">
-              <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 5l2.5 2.5L8 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </div>
-            See exactly what Verova knows about you.
-          </div>
-        </div>
-      </div>
-      <div class="feature-visual reveal-left">
-        <div class="visual-card" id="profileCard">
-          <div class="profile-header">
-            <div class="profile-avatar">Y</div>
-            <div>
-              <div class="profile-name">your profile</div>
-              <div class="profile-sub">updated as you talk</div>
-            </div>
-            <div class="profile-badge">growing</div>
-          </div>
-          <div class="profile-traits">
-            <div>
-              <div class="trait-label">writing voice</div>
-              <div class="trait-text">direct, introspective, personal — avoids jargon</div>
-              <div class="trait-bar"><div class="trait-fill" data-w="82%"></div></div>
-            </div>
-            <div>
-              <div class="trait-label">tone</div>
-              <div class="trait-text">honest, grounded, occasionally self-deprecating</div>
-              <div class="trait-bar"><div class="trait-fill" data-w="70%"></div></div>
-            </div>
-            <div>
-              <div class="trait-label">background</div>
-              <div class="trait-text">first-gen student · med school · marathon runner</div>
-            </div>
-            <div>
-              <div class="trait-label">core themes</div>
-              <div class="trait-text">resilience · intentionality · showing up fully</div>
-              <div class="trait-bar"><div class="trait-fill" data-w="90%"></div></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ── Feature 3: Reads like you ── -->
-  <section class="feature-section feature-section-alt">
-    <div class="feature-inner">
-      <div class="feature-text reveal-left">
-        <div class="feature-tag">the result</div>
-        <h2 class="feature-heading">Reads like <em>you</em><br />wrote every word.</h2>
-        <p class="feature-body">
-          The document that comes out isn't AI-flavored writing with your name on it. It's structured from your actual words, your specific stories, your real voice.
-        </p>
-        <div class="feature-points">
-          <div class="feature-point">
-            <div class="fp-icon">
-              <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 5l2.5 2.5L8 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </div>
-            No generic phrases. No AI tell-signs.
-          </div>
-          <div class="feature-point">
-            <div class="fp-icon">
-              <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 5l2.5 2.5L8 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </div>
-            Refine with a single sentence, anytime.
-          </div>
-          <div class="feature-point">
-            <div class="fp-icon">
-              <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 5l2.5 2.5L8 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </div>
-            Export as .docx, .pdf, or .txt instantly.
-          </div>
-        </div>
-      </div>
-      <div class="feature-visual reveal-right">
-        <div class="quote-card">
-          <div class="quote-badge">output</div>
-          <div class="quote-mark">"</div>
-          <div class="quote-text">Maya doesn't separate her life into neat categories. Medicine, running, people — for her, it's all the same thing: showing up fully, even when it's hard.</div>
-          <div class="quote-attr">— from a bio written by Verova, for Maya</div>
-        </div>
-        <div style="margin-top: 12px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px 22px; display: flex; align-items: center; gap: 12px;">
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5L12 3" stroke="var(--amber)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span style="font-size: 0.8rem; color: var(--text-dim);">Verova doesn't write for you — it helps you write like yourself.</span>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ── Feature 4: Drop anything in ── -->
-  <section class="feature-section">
-    <div class="feature-inner flip">
-      <div class="feature-text reveal-right">
-        <div class="feature-tag">not just personal</div>
-        <h2 class="feature-heading">Drop anything in.<br />Get something <em>useful</em> out.</h2>
-        <p class="feature-body">
-          Not everything you need to write is about yourself. Paste your notes, attach a PDF, drop in an email thread — Verova reads it and helps you write from it. Summaries, study guides, breakdowns — whatever the task actually needs.
-        </p>
-        <div class="feature-points">
-          <div class="feature-point">
-            <div class="fp-icon">
-              <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 5l2.5 2.5L8 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </div>
-            Attach PDFs, images, or text files directly.
-          </div>
-          <div class="feature-point">
-            <div class="fp-icon">
-              <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 5l2.5 2.5L8 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </div>
-            Ask for a summary, rewrite, or breakdown.
-          </div>
-          <div class="feature-point">
-            <div class="fp-icon">
-              <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 5l2.5 2.5L8 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </div>
-            Output shaped to your task — not a generic template.
-          </div>
-        </div>
-      </div>
-      <div class="feature-visual reveal-left">
-        <div class="visual-card">
-          <div class="mini-label">paste anything · get what you need</div>
-          <div class="chat-mini">
-            <div class="mini-attach">
-              <div class="mini-attach-icon">PDF</div>
-              <div>
-                <div class="mini-attach-name">chem_equilibrium_notes.pdf</div>
-                <div class="mini-attach-size">84 KB</div>
-              </div>
-            </div>
-            <div class="mini-user">make a summary for this</div>
-            <div class="mini-ai">chemistry stuff — study notes or an actual assignment?</div>
-            <div class="mini-user">notes for a test</div>
-            <div class="mini-ai">got it — generating your study notes now</div>
-          </div>
-        </div>
-        <div style="margin-top: 12px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px;">
-          <div style="font-size: 0.63rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 10px;">output</div>
-          <div style="font-size: 0.8rem; color: var(--text-dim); line-height: 1.6;">
-            <strong style="color: var(--text); font-weight: 500;">Chemical Equilibrium</strong> — when forward and reverse reaction rates balance. Concentrations stay constant, not equal. Think: both teams scoring at the same rate.<br />
-            <span style="color: var(--text-muted); font-size: 0.75rem; margin-top: 6px; display: block;">+ 4 more sections →</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ── Stats ── -->
-  <section class="stats-section">
-    <div class="stats-inner">
-      <div class="stat-item reveal d1">
-        <div class="stat-number">1</div>
-        <div class="stat-label">conversation to a complete document</div>
-      </div>
-      <div class="stat-item reveal d2">
-        <div class="stat-number">0</div>
-        <div class="stat-label">prompts to write or templates to fill</div>
-      </div>
-      <div class="stat-item reveal d3">
-        <div class="stat-number">∞</div>
-        <div class="stat-label">rewrites and refinements, any time</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ── How it works ── -->
-  <section id="how">
-    <div class="use-case-wrap">
-      <div class="use-case-card reveal">
-
-        <!-- Left: heading + options + CTA -->
-        <div class="use-case-left">
-          <h2 class="use-case-heading">How would you like to use Verova first?</h2>
-
-          <div class="use-case-options">
-            <button class="use-case-opt active" data-uc="essay">
-              <span class="uc-opt-icon">✍️</span>
-              Write a college essay
-            </button>
-            <button class="use-case-opt" data-uc="cover-letter">
-              <span class="uc-opt-icon">💼</span>
-              Write a cover letter
-            </button>
-            <button class="use-case-opt" data-uc="resume">
-              <span class="uc-opt-icon">📄</span>
-              Build a resume
-            </button>
-            <button class="use-case-opt" data-uc="bio">
-              <span class="uc-opt-icon">👤</span>
-              Write a bio
-            </button>
-            <button class="use-case-opt" data-uc="email">
-              <span class="uc-opt-icon">📧</span>
-              Reply to an email
-            </button>
-            <button class="use-case-opt" data-uc="other">
-              <span class="uc-opt-icon">📚</span>
-              Summarize notes
-            </button>
-          </div>
-
-          <a href="https://app.verova.co" class="btn-primary" style="margin-top: 36px; display: inline-flex;">
-            start writing free →
-          </a>
-        </div>
-
-        <!-- Right: video preview -->
-        <div class="use-case-right">
-          <div class="use-case-video-wrap">
-
-            <div class="uc-panel active" id="uc-essay">
-              <video autoplay muted loop playsinline>
-                <source src="/videos/demo-essay.mp4" type="video/mp4">
-              </video>
-              <div class="uc-placeholder">
-                <div class="uc-ph-logo">verova</div>
-                <div class="uc-ph-label">college essay demo</div>
-              </div>
-            </div>
-
-            <div class="uc-panel" id="uc-cover-letter">
-              <video muted loop playsinline>
-                <source src="/videos/demo-cover-letter.mp4" type="video/mp4">
-              </video>
-              <div class="uc-placeholder">
-                <div class="uc-ph-logo">verova</div>
-                <div class="uc-ph-label">cover letter demo</div>
-              </div>
-            </div>
-
-            <div class="uc-panel" id="uc-resume">
-              <video muted loop playsinline>
-                <source src="/videos/demo-resume.mp4" type="video/mp4">
-              </video>
-              <div class="uc-placeholder">
-                <div class="uc-ph-logo">verova</div>
-                <div class="uc-ph-label">resume demo</div>
-              </div>
-            </div>
-
-            <div class="uc-panel" id="uc-bio">
-              <video muted loop playsinline>
-                <source src="/videos/demo-bio.mp4" type="video/mp4">
-              </video>
-              <div class="uc-placeholder">
-                <div class="uc-ph-logo">verova</div>
-                <div class="uc-ph-label">bio demo</div>
-              </div>
-            </div>
-
-            <div class="uc-panel" id="uc-email">
-              <video muted loop playsinline>
-                <source src="/videos/demo-email.mp4" type="video/mp4">
-              </video>
-              <div class="uc-placeholder">
-                <div class="uc-ph-logo">verova</div>
-                <div class="uc-ph-label">email reply demo</div>
-              </div>
-            </div>
-
-            <div class="uc-panel" id="uc-other">
-              <video muted loop playsinline>
-                <source src="/videos/demo-other.mp4" type="video/mp4">
-              </video>
-              <div class="uc-placeholder">
-                <div class="uc-ph-logo">verova</div>
-                <div class="uc-ph-label">study notes demo</div>
-              </div>
-            </div>
-
-          </div>
-
-          <!-- Per-use-case description -->
-          <p class="uc-desc" id="ucDesc">Applying to college? Verova digs into your real story — the stuff essays are actually supposed to capture — then writes it in your voice.</p>
-        </div>
-
-      </div>
-    </div>
-  </section>
-
-  <!-- ── Compare ── -->
-  <section class="compare-section" id="compare">
-    <div class="compare-inner">
-      <div class="compare-header">
-        <div class="section-label reveal">the difference</div>
-        <h2 class="section-heading reveal d1">ChatGPT writes for anyone.<br />Verova writes as <em>you.</em></h2>
-      </div>
-      <div class="compare-grid">
-        <div class="compare-col reveal">
-          <div class="compare-name">ChatGPT</div>
-          <div class="compare-item">
-            <svg class="ci-x" width="16" height="16" fill="none" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-            <span class="ci-text">You explain yourself every single time</span>
-          </div>
-          <div class="compare-item">
-            <svg class="ci-x" width="16" height="16" fill="none" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-            <span class="ci-text">Forgets you after every chat</span>
-          </div>
-          <div class="compare-item">
-            <svg class="ci-x" width="16" height="16" fill="none" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-            <span class="ci-text">Writes generically for anyone</span>
-          </div>
-          <div class="compare-item">
-            <svg class="ci-x" width="16" height="16" fill="none" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-            <span class="ci-text">Requires prompt engineering</span>
-          </div>
-          <div class="compare-item">
-            <svg class="ci-x" width="16" height="16" fill="none" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-            <span class="ci-text">Sounds like AI. Everyone can tell.</span>
-          </div>
-        </div>
-        <div class="compare-col v reveal d2">
-          <div class="compare-name a">Verova</div>
-          <div class="compare-item">
-            <svg class="ci-check" width="16" height="16" fill="none" viewBox="0 0 16 16"><path d="M3 8l3.5 3.5L13 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span class="ci-text g">Learns who you are once, remembers forever</span>
-          </div>
-          <div class="compare-item">
-            <svg class="ci-check" width="16" height="16" fill="none" viewBox="0 0 16 16"><path d="M3 8l3.5 3.5L13 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span class="ci-text g">Your profile grows with every conversation</span>
-          </div>
-          <div class="compare-item">
-            <svg class="ci-check" width="16" height="16" fill="none" viewBox="0 0 16 16"><path d="M3 8l3.5 3.5L13 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span class="ci-text g">Writes in your specific voice, not a template</span>
-          </div>
-          <div class="compare-item">
-            <svg class="ci-check" width="16" height="16" fill="none" viewBox="0 0 16 16"><path d="M3 8l3.5 3.5L13 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span class="ci-text g">Just talk naturally. No prompts needed.</span>
-          </div>
-          <div class="compare-item">
-            <svg class="ci-check" width="16" height="16" fill="none" viewBox="0 0 16 16"><path d="M3 8l3.5 3.5L13 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span class="ci-text g">Sounds like you. Because it is you.</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ── Pricing ── -->
-  <section class="pricing-section" id="pricing">
-    <div class="section-label reveal">pricing</div>
-    <h2 class="section-heading reveal d1" style="text-align:center;">Simple, honest pricing</h2>
-    <div class="pricing-cards">
-      <div class="pricing-card reveal d1">
-        <div class="pricing-tier">Free</div>
-        <div class="pricing-price">$0</div>
-        <div class="pricing-per">forever</div>
-        <ul class="pricing-features">
-          <li class="pricing-feature"><span class="feat-dot"></span>3 complete projects</li>
-          <li class="pricing-feature"><span class="feat-dot"></span>Full voice experience</li>
-          <li class="pricing-feature"><span class="feat-dot"></span>Download as .docx, .pdf, .txt</li>
-          <li class="pricing-feature"><span class="feat-dot"></span>Profile learning included</li>
+    <div class="feature" style="margin-top: 56px;">
+      <div class="copy">
+        <p class="eyebrow" style="margin-bottom: 18px;">how it starts</p>
+        <h3>Asks the questions that <em>actually</em> matter.</h3>
+        <p>You don&rsquo;t fill out a form or craft prompts. You just talk. Verova figures out what to ask &mdash; drawing out your real stories, your specific experiences, your actual voice.</p>
+        <ul class="list">
+          <li>No prompts to write. No templates to fill.</li>
+          <li>Digs past surface answers to find the real story.</li>
+          <li>Type or use your voice &mdash; whatever feels natural.</li>
         </ul>
-        <a href="https://app.verova.co" class="btn-ghost" style="width:100%; justify-content:center;">get started free</a>
       </div>
-      <div class="pricing-card pro reveal d2">
-        <div class="pricing-badge">Pro</div>
-        <div class="pricing-tier">Pro</div>
-        <div class="pricing-price">$10</div>
-        <div class="pricing-per">per month</div>
-        <ul class="pricing-features">
-          <li class="pricing-feature"><span class="feat-dot"></span>Unlimited projects</li>
-          <li class="pricing-feature"><span class="feat-dot"></span>Full voice on everything</li>
-          <li class="pricing-feature"><span class="feat-dot"></span>Verova remembers you across projects</li>
-          <li class="pricing-feature"><span class="feat-dot"></span>Priority responses</li>
-          <li class="pricing-feature"><span class="feat-dot"></span>All future Pro features</li>
-        </ul>
-        <p class="pro-note">Verova remembers who you are — so every project starts from where you left off, not from scratch.</p>
-        <a href="https://app.verova.co" class="btn-primary" style="width:100%; justify-content:center;">upgrade to Pro</a>
+      <div class="panel" style="padding: 28px;">
+        <div class="eyebrow" style="margin-bottom: 18px;">a real conversation</div>
+        <div class="flex-col gap-3">
+          <div class="msg bot">what&rsquo;s something you&rsquo;ve actually struggled with?</div>
+          <div class="msg user">moving schools three times. never felt like i belonged anywhere.</div>
+          <div class="msg bot accent-purple">three times &mdash; what did that <em>actually</em> teach you? not the lesson you&rsquo;re supposed to learn. the real one.</div>
+          <div class="msg user">that you can&rsquo;t wait to feel comfortable. you just have to start.</div>
+          <div class="msg bot accent-yellow">that&rsquo;s your essay. let me write it.</div>
+        </div>
       </div>
-    </div>
-  </section>
-
-  <!-- ── FAQ ── -->
-  <section class="faq-section" id="faq">
-    <div class="section-label reveal">faq</div>
-    <h2 class="section-heading reveal d1" style="text-align:center;">Frequently asked<br /><em>questions</em></h2>
-    <div class="faq-grid">
-
-      <details class="faq-item reveal d1">
-        <summary>
-          What is Verova?
-          <svg class="faq-chevron" viewBox="0 0 16 16" fill="none"><path d="M3 5.5l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </summary>
-        <div class="faq-body">Verova is an AI writing partner that learns your voice through natural conversation and generates documents — essays, cover letters, resumes, and bios — that actually sound like you, not generic AI.</div>
-      </details>
-
-      <details class="faq-item reveal d2">
-        <summary>
-          How is Verova different from ChatGPT?
-          <svg class="faq-chevron" viewBox="0 0 16 16" fill="none"><path d="M3 5.5l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </summary>
-        <div class="faq-body">ChatGPT writes for anyone. Verova writes as you. Instead of accepting prompts, Verova asks real questions to understand your personality, stories, and voice — then generates documents that read like you wrote every word.</div>
-      </details>
-
-      <details class="faq-item reveal d1">
-        <summary>
-          What can Verova write for me?
-          <svg class="faq-chevron" viewBox="0 0 16 16" fill="none"><path d="M3 5.5l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </summary>
-        <div class="faq-body">College essays, personal statements, cover letters, resumes, professional bios, and more — all in your authentic voice, generated from a single conversation.</div>
-      </details>
-
-      <details class="faq-item reveal d2">
-        <summary>
-          Is Verova free to use?
-          <svg class="faq-chevron" viewBox="0 0 16 16" fill="none"><path d="M3 5.5l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </summary>
-        <div class="faq-body">Yes. The free plan includes 3 complete projects with the full voice experience and profile learning — no credit card required. Pro is $10/month and unlocks unlimited projects and persistent memory across all your writing.</div>
-      </details>
-
-      <details class="faq-item reveal d1">
-        <summary>
-          Will my writing sound like AI?
-          <svg class="faq-chevron" viewBox="0 0 16 16" fill="none"><path d="M3 5.5l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </summary>
-        <div class="faq-body">No. Verova builds a profile of your specific voice, tone, and stories through conversation. Every document is grounded in your own words and experiences — so it reads like you, not a chatbot.</div>
-      </details>
-
-      <details class="faq-item reveal d2">
-        <summary>
-          What happens if I cancel Pro?
-          <svg class="faq-chevron" viewBox="0 0 16 16" fill="none"><path d="M3 5.5l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </summary>
-        <div class="faq-body">Your 3 most recently updated projects stay fully active. Any extras are archived — not deleted. You can still view them, and they'll all come back the moment you resubscribe.</div>
-      </details>
-
-    </div>
-  </section>
-
-  <!-- ── CTA ── -->
-  <section class="cta-section">
-    <div class="cta-orb"></div>
-    <h2 class="cta-heading reveal">Ready to write like<br /><em>yourself?</em></h2>
-    <p class="cta-sub reveal d1">One conversation. Your authentic voice. Yours to keep.</p>
-    <div class="cta-btns reveal d2">
-      <a href="https://app.verova.co" class="btn-primary" style="font-size:1rem; padding:14px 36px;">start for free →</a>
-      <a href="#how" class="btn-ghost" style="font-size:1rem; padding:14px 28px;">see how it works</a>
-    </div>
-    <p class="hero-note" style="margin-top:22px; position:relative;">No credit card · 3 free projects · cancel anytime</p>
-  </section>
-
-  <!-- ── Footer ── -->
-  <footer>
-    <div class="footer-logo">verova</div>
-    <div class="footer-links">
-      <a href="#how">how it works</a>
-      <a href="#compare">vs chatgpt</a>
-      <a href="#pricing">pricing</a>
-      <a href="/privacy" style="color:var(--text-muted)">privacy</a>
-      <a href="/terms" style="color:var(--text-muted)">terms</a>
-      <a href="https://app.verova.co">sign in</a>
-    </div>
-    <div class="footer-right">
-      <div class="footer-socials">
-        <!-- Instagram -->
-        <a href="https://www.instagram.com/verova.co/" target="_blank" rel="noopener" aria-label="Verova on Instagram">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
-            <circle cx="12" cy="12" r="4"/>
-            <circle cx="17.5" cy="6.5" r="0.8" fill="currentColor" stroke="none"/>
-          </svg>
-        </a>
-        <!-- TikTok -->
-        <a href="https://www.tiktok.com/@verova.co" target="_blank" rel="noopener" aria-label="Verova on TikTok">
-          <svg width="15" height="17" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.69a8.18 8.18 0 0 0 4.78 1.52V6.75a4.85 4.85 0 0 1-1.01-.06z"/>
-          </svg>
-        </a>
-      </div>
-      <div class="footer-note">© 2026 Verova · write like yourself</div>
-    </div>
-  </footer>
-
-  <!-- ── GDPR / CCPA consent banner ── -->
-  <div id="consentBanner" style="
-    position: fixed; bottom: 0; left: 0; right: 0; z-index: 9000;
-    background: rgba(14,14,24,0.96); backdrop-filter: blur(12px);
-    border-top: 1px solid rgba(255,255,255,0.06);
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 16px 48px; gap: 20px; flex-wrap: wrap;
-    transform: translateY(100%);
-    transition: transform 0.4s cubic-bezier(0.16,1,0.3,1);
-  ">
-    <p style="font-size:0.8rem; color:rgba(240,236,228,0.45); margin:0; max-width:560px; line-height:1.6;">
-      We collect usage data to improve Verova.
-      <a href="/privacy" style="color:rgba(245,166,35,0.7); text-decoration:none;">Learn more →</a>
-    </p>
-    <div style="display:flex; align-items:center; gap:10px; flex-shrink:0;">
-      <button id="consentDecline" style="
-        padding:7px 18px; border-radius:100px; border:1px solid rgba(255,255,255,0.08);
-        background:transparent; color:rgba(240,236,228,0.35); font-family:'DM Sans',sans-serif;
-        font-size:0.78rem; cursor:pointer; transition:all 0.2s;
-      ">decline</button>
-      <button id="consentAccept" style="
-        padding:7px 18px; border-radius:100px; border:none;
-        background:#f5a623; color:#0a0a0f; font-family:'DM Sans',sans-serif;
-        font-size:0.78rem; font-weight:500; cursor:pointer; transition:all 0.2s;
-      ">accept</button>
     </div>
   </div>
+</section>
 
-  <script>
-    (function() {
-      const banner = document.getElementById('consentBanner');
-      const stored = localStorage.getItem('verova_consent');
-      if (!stored) {
-        // Show after a brief delay so it doesn't feel abrupt
-        setTimeout(() => { banner.style.transform = 'translateY(0)'; }, 1200);
-      }
-      function dismiss(choice) {
-        localStorage.setItem('verova_consent', choice);
-        banner.style.transform = 'translateY(100%)';
-      }
-      document.getElementById('consentAccept').addEventListener('click', () => dismiss('accepted'));
-      document.getElementById('consentDecline').addEventListener('click', () => dismiss('declined'));
-    })();
-  </script>
+<!-- ============ FEATURE 2: IDENTITY ============ -->
+<section>
+  <div class="container">
+    <div class="feature reverse">
+      <div class="identity">
+        <div class="identity-head">
+          <div class="who">
+            <div class="avatar">M</div>
+            <div>
+              <div style="font-family: var(--font-display); font-size: 22px; line-height: 1;">your profile</div>
+              <div class="eyebrow" style="margin-top: 4px;">updated as you talk &middot; growing</div>
+            </div>
+          </div>
+          <span class="chip green">live</span>
+        </div>
+        <div class="identity-row">
+          <span class="k">writing voice</span>
+          <span class="v">direct, introspective, personal &mdash; avoids jargon</span>
+        </div>
+        <div class="identity-row">
+          <span class="k">tone</span>
+          <span class="v">honest, grounded, occasionally self-deprecating</span>
+        </div>
+        <div class="identity-row">
+          <span class="k">background</span>
+          <span class="v">first-gen student &middot; med school &middot; marathon runner</span>
+        </div>
+        <div class="identity-row">
+          <span class="k">core themes</span>
+          <span class="v">resilience &middot; intentionality &middot; showing up fully</span>
+        </div>
+      </div>
 
-  <script>
-    // ── Nav scroll state ──
-    const nav = document.getElementById('mainNav');
-    window.addEventListener('scroll', () => {
-      nav.classList.toggle('scrolled', window.scrollY > 60);
-    }, { passive: true });
+      <div class="copy">
+        <p class="eyebrow" style="margin-bottom: 18px;">your identity</p>
+        <h3>Remembers who you are &mdash; <em>always.</em></h3>
+        <p>As you talk, Verova builds a profile &mdash; your tone, your values, your experiences, your way of speaking. It grows with every conversation and shapes every document.</p>
+        <ul class="list">
+          <li>Never re-explain yourself again.</li>
+          <li>Profile deepens with every project.</li>
+          <li>See exactly what Verova knows about you.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
 
-    // ── Hero word cycle ──
-    const words = ['everyone else.', 'every template.', 'every AI.', 'every chatbot.'];
-    let wi = 0;
-    const heroWord = document.getElementById('heroWord');
-    if (heroWord) {
-      heroWord.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
-      setInterval(() => {
-        heroWord.style.opacity = '0';
-        heroWord.style.transform = 'translateY(-10px)';
-        setTimeout(() => {
-          wi = (wi + 1) % words.length;
-          heroWord.textContent = words[wi];
-          heroWord.style.transition = 'none';
-          heroWord.style.transform = 'translateY(10px)';
-          heroWord.style.opacity = '0';
-          requestAnimationFrame(() => requestAnimationFrame(() => {
-            heroWord.style.transition = 'opacity 0.45s ease, transform 0.45s ease';
-            heroWord.style.opacity = '1';
-            heroWord.style.transform = 'translateY(0)';
-          }));
-        }, 320);
-      }, 3200);
-    }
+<!-- ============ GIANT WORD BREAK ============ -->
+<div class="giant"><em>your</em> voice.</div>
 
-    // ── Scroll reveal ──
-    const revealObs = new IntersectionObserver((entries) => {
-      entries.forEach(e => {
-        if (e.isIntersecting) {
-          e.target.classList.add('visible');
-          revealObs.unobserve(e.target);
-        }
-      });
-    }, { threshold: 0.1 });
+<!-- ============ COUNTERS ============ -->
+<section class="no-border" style="padding: 0;">
+  <div class="counters">
+    <div class="col">
+      <div class="num">1</div>
+      <div class="lbl">conversation to a complete document.</div>
+    </div>
+    <div class="col">
+      <div class="num"><em>0</em></div>
+      <div class="lbl">prompts to write or templates to fill.</div>
+    </div>
+    <div class="col">
+      <div class="num">&infin;</div>
+      <div class="lbl">rewrites and refinements, any time.</div>
+    </div>
+  </div>
+</section>
 
-    document.querySelectorAll('.reveal, .reveal-left, .reveal-right, .reveal-scale')
-      .forEach(el => revealObs.observe(el));
+<!-- ============ TEMPLATES ============ -->
+<section>
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">first draft</p>
+      <h2>How would you like<br>to use Verova first?</h2>
+    </div>
+    <div class="templates">
+      <a class="tpl" href="https://app.verova.co"><span class="tpl-num">01</span><div class="tpl-name">College essay</div></a>
+      <a class="tpl" href="https://app.verova.co"><span class="tpl-num">02</span><div class="tpl-name">Cover letter</div></a>
+      <a class="tpl" href="https://app.verova.co"><span class="tpl-num">03</span><div class="tpl-name">Resume</div></a>
+      <a class="tpl" href="https://app.verova.co"><span class="tpl-num">04</span><div class="tpl-name">Bio</div></a>
+      <a class="tpl" href="https://app.verova.co"><span class="tpl-num">05</span><div class="tpl-name">Email reply</div></a>
+      <a class="tpl" href="https://app.verova.co"><span class="tpl-num">06</span><div class="tpl-name">Study notes</div></a>
+    </div>
+  </div>
+</section>
 
-    // ── Profile bar animation ──
-    const profileCard = document.getElementById('profileCard');
-    if (profileCard) {
-      const profileObs = new IntersectionObserver((entries) => {
-        entries.forEach(e => {
-          if (e.isIntersecting) {
-            e.target.querySelectorAll('.trait-fill').forEach(bar => {
-              bar.style.width = bar.dataset.w;
-            });
-            profileObs.unobserve(e.target);
-          }
-        });
-      }, { threshold: 0.3 });
-      profileObs.observe(profileCard);
-    }
+<!-- ============ COMPARE ============ -->
+<section id="compare">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">the difference</p>
+      <h2>ChatGPT writes for anyone.<br>Verova writes <em>as you.</em></h2>
+    </div>
+    <div class="compare">
+      <div>
+        <h4>chatgpt</h4>
+        <ul>
+          <li>You explain yourself every single time</li>
+          <li>Forgets you after every chat</li>
+          <li>Writes generically for anyone</li>
+          <li>Requires prompt engineering</li>
+          <li>Sounds like AI. Everyone can tell.</li>
+        </ul>
+      </div>
+      <div>
+        <h4><strong>verova</strong></h4>
+        <ul>
+          <li>Learns who you are once, remembers forever</li>
+          <li>Your profile grows with every conversation</li>
+          <li>Writes in your specific voice, not a template</li>
+          <li>Just talk naturally. No prompts needed.</li>
+          <li>Sounds like you. Because it is you.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
 
-    // ── Animated chat demo ──
-    const conversation = [
-      { r: 'ai',   t: 'hey! tell me about yourself — who are you, and what are you working on?' },
-      { r: 'user', t: "i'm a junior applying to med school. personal statement is due in two weeks" },
-      { r: 'ai',   t: 'what made you actually decide medicine — not the answer for the app, the real one' },
-      { r: 'user', t: 'my grandma had a stroke when i was home alone. i had no idea what to do. it scared me' },
-      { r: 'ai',   t: "that's the essay. what did you actually do in that moment?" },
-      { r: 'user', t: 'called 911, stayed on the line, kept talking to her. later i just kept thinking — someone has to know how. it should be me' },
-    ];
+<!-- ============ PRICING ============ -->
+<section id="pricing">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">pricing</p>
+      <h2>Simple,<br><em>honest</em> pricing.</h2>
+    </div>
+    <div class="pricing">
+      <div class="plan">
+        <div class="plan-name">free</div>
+        <div class="plan-price">$0<span class="per">forever</span></div>
+        <ul class="plan-feat">
+          <li>3 complete projects</li>
+          <li>Full voice experience</li>
+          <li>Download as .docx, .pdf, .txt</li>
+          <li>Profile learning included</li>
+        </ul>
+        <a class="btn btn-outline btn-block" href="https://app.verova.co">get started free</a>
+      </div>
+      <div class="plan">
+        <div class="plan-name">pro <span class="chip purple" style="margin-left: 8px;">recommended</span></div>
+        <div class="plan-price">$10<span class="per">/ month</span></div>
+        <ul class="plan-feat">
+          <li>Unlimited projects</li>
+          <li>Full voice on everything</li>
+          <li>Verova remembers you across projects</li>
+          <li>Priority responses</li>
+          <li>All future Pro features</li>
+        </ul>
+        <a class="btn btn-cta btn-block" href="https://app.verova.co">upgrade to pro &rarr;</a>
+      </div>
+    </div>
+  </div>
+</section>
 
-    const docParas = [
-      "The call came at 7:14 on a Tuesday. My grandmother was on the kitchen floor, her face slack on the left side, words coming out wrong. I was nineteen, alone in the house, and absolutely terrified.",
-      "I called 911. I stayed on the line. I held her hand and said the things you say when you don't know what else to do. She made it. And I spent the next three weeks thinking about the eleven minutes before the ambulance arrived — and what they would have looked like if I had known more.",
-      "That's the reason I'm here. Not an inspiration I read about, not a professor who changed my life. A kitchen floor, a Tuesday, and the very specific kind of helplessness that only medicine can fix."
-    ];
+<!-- ============ CLOSER ============ -->
+<section class="closer">
+  <div class="container">
+    <h2>Ready to write<br>like <em>yourself?</em></h2>
+    <p class="sub">One conversation. Your authentic voice. Yours to keep.</p>
+    <div class="actions">
+      <a class="btn btn-cta btn-lg" href="https://app.verova.co">start for free &rarr;</a>
+      <a class="btn btn-ghost btn-lg" href="#how">see how it works</a>
+    </div>
+  </div>
+</section>
 
-    let chatStarted = false;
-    const demoEl = document.getElementById('demo');
+<!-- ============ FOOTER ============ -->
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <span class="logo">verova</span>
+        <p style="max-width: 32ch; color: var(--ink-3); font-size: 13px; line-height: 1.55;">
+          AI writing that sounds like you, not a bot. Personal essays, cover letters, bios, emails &mdash; written in your voice.
+        </p>
+      </div>
+      <div>
+        <h5>product</h5>
+        <ul>
+          <li><a href="#how">how it works</a></li>
+          <li><a href="#compare">vs chatgpt</a></li>
+          <li><a href="#pricing">pricing</a></li>
+          <li><a href="https://app.verova.co">sign in</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>company</h5>
+        <ul>
+          <li><a href="/privacy">privacy</a></li>
+          <li><a href="/terms">terms</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>account</h5>
+        <ul>
+          <li><a href="https://app.verova.co">sign in</a></li>
+          <li><a href="https://app.verova.co">try free</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; 2026 verova &middot; write like yourself</span>
+      <span>built with claude</span>
+    </div>
+  </div>
+</footer>
 
-    if (demoEl) {
-      const demoObs = new IntersectionObserver((entries) => {
-        entries.forEach(e => {
-          if (e.isIntersecting && !chatStarted) {
-            chatStarted = true;
-            runChat();
-          }
-        });
-      }, { threshold: 0.25 });
-      demoObs.observe(demoEl);
-    }
+<div id="tweaks-root"></div>
 
-    function resetDemo() {
-      const msgContainer = document.getElementById('chatMessages');
-      const dots = document.getElementById('typingDots');
-      const genLabel = document.getElementById('genLabel');
-      // Remove all messages except the typing dots
-      Array.from(msgContainer.children).forEach(el => {
-        if (el !== dots) el.remove();
-      });
-      dots.classList.remove('show');
-      genLabel.classList.remove('show');
-      genLabel.innerHTML = '<svg width="7" height="7" viewBox="0 0 8 8" fill="currentColor"><circle cx="4" cy="4" r="4"/></svg> generating';
-      document.getElementById('dp1').innerHTML = '';
-      document.getElementById('dp2').innerHTML = '';
-      document.getElementById('dp3').innerHTML = '';
-    }
+<script>
+  const TWEAKS = { "theme": "light" };
 
-    function runChat() {
-      const msgContainer = document.getElementById('chatMessages');
-      const dots = document.getElementById('typingDots');
-      const genLabel = document.getElementById('genLabel');
-      if (!msgContainer || !dots) return;
+  function applyTweaks(t) {
+    document.documentElement.setAttribute('data-theme', t.theme);
+  }
+  applyTweaks(TWEAKS);
 
-      let i = 0;
-
-      function next() {
-        if (i >= conversation.length) {
-          dots.classList.remove('show');
-          setTimeout(() => {
-            genLabel.classList.add('show');
-            typeP('dp1', docParas[0], 22, () =>
-              setTimeout(() => typeP('dp2', docParas[1], 18, () =>
-                setTimeout(() => typeP('dp3', docParas[2], 16, () => {
-                  genLabel.innerHTML = '<svg width="7" height="7" viewBox="0 0 8 8" fill="var(--amber)"><circle cx="4" cy="4" r="4"/></svg> complete';
-                  // Pause at the end then loop
-                  setTimeout(() => {
-                    resetDemo();
-                    setTimeout(runChat, 600);
-                  }, 4000);
-                }), 300)
-              ), 300)
-            );
-          }, 700);
-          return;
-        }
-
-        const { r, t } = conversation[i];
-        if (r === 'ai') dots.classList.add('show');
-        msgContainer.appendChild(dots); // keep at bottom
-
-        setTimeout(() => {
-          dots.classList.remove('show');
-
-          const msgEl = document.createElement('div');
-          msgEl.className = `msg msg-${r}`;
-          const bubble = document.createElement('div');
-          bubble.className = 'msg-bubble';
-          bubble.textContent = t;
-          msgEl.appendChild(bubble);
-          msgContainer.insertBefore(msgEl, dots);
-          msgContainer.appendChild(dots);
-
-          requestAnimationFrame(() => requestAnimationFrame(() => bubble.classList.add('show')));
-          msgContainer.scrollTop = msgContainer.scrollHeight;
-
-          i++;
-          const pause = i < conversation.length
-            ? (conversation[i].r === 'user' ? 1600 : 1100)
-            : 900;
-          setTimeout(next, pause);
-        }, r === 'ai' ? 1100 : 550);
-      }
-
-      setTimeout(next, 500);
-    }
-
-    // ── Use case demo tabs ──
-    const ucDescs = {
-      'essay':        'Applying to college? Verova digs into your real story — the stuff essays are actually supposed to capture — then writes it in your voice.',
-      'cover-letter': 'Applying for a specific role? Verova writes a cover letter that sounds like you actually care about this company — not a template with names swapped in.',
-      'resume':       'Just graduated or switching careers? Verova builds a resume from your real experience, written to catch attention without sounding like everyone else.',
-      'bio':          'Need a LinkedIn bio or artist statement? Verova learns who you actually are through conversation, then writes a bio that feels like you — not a press release.',
-      'email':        'Got an email you need to nail the reply to? Paste it in, tell Verova the vibe, and get a response that sounds like you wrote it on your best day.',
-      'other':        'Got notes, a PDF, or anything you need turned into something useful? Drop it in and tell Verova what you need — summary, breakdown, rewrite — done.',
-    };
-
-    const ucOpts = document.querySelectorAll('.use-case-opt');
-    const ucPanels = document.querySelectorAll('.uc-panel');
-    const ucDescEl = document.getElementById('ucDesc');
-
-    ucOpts.forEach(opt => {
-      opt.addEventListener('click', () => {
-        const key = opt.dataset.uc;
-
-        ucOpts.forEach(o => o.classList.remove('active'));
-        ucPanels.forEach(p => {
-          p.classList.remove('active');
-          const v = p.querySelector('video');
-          if (v) { v.pause(); v.currentTime = 0; }
-        });
-
-        opt.classList.add('active');
-        const panel = document.getElementById(`uc-${key}`);
-        if (panel) {
-          panel.classList.add('active');
-          const v = panel.querySelector('video');
-          if (v) v.play().catch(() => {});
-        }
-        if (ucDescEl) ucDescEl.textContent = ucDescs[key] || '';
-      });
+  (function addThemeToggleToNav() {
+    const nav = document.querySelector('.nav-island .nav-actions');
+    const btn = document.createElement('button');
+    btn.className = 'btn btn-ghost';
+    btn.style.padding = '10px';
+    btn.setAttribute('aria-label', 'Toggle theme');
+    btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>';
+    btn.addEventListener('click', () => {
+      TWEAKS.theme = TWEAKS.theme === 'dark' ? 'light' : 'dark';
+      applyTweaks(TWEAKS);
     });
-
-    function typeP(id, text, speed, cb) {
-      const el = document.getElementById(id);
-      if (!el) { cb && cb(); return; }
-      el.innerHTML = '';
-      const cursor = document.createElement('span');
-      cursor.className = 'doc-cursor';
-      el.appendChild(cursor);
-      let j = 0;
-      function tick() {
-        if (j < text.length) {
-          el.insertBefore(document.createTextNode(text[j++]), cursor);
-          setTimeout(tick, speed);
-        } else {
-          cursor.remove();
-          cb && cb();
-        }
-      }
-      tick();
-    }
-  </script>
-
+    nav.insertBefore(btn, nav.firstChild);
+  })();
+</script>
 </body>
 </html>

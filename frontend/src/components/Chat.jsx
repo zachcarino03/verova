@@ -563,6 +563,26 @@ export default function Chat({
               </button>
             </Tooltip>
           </div>
+
+          {/* Divider */}
+          {supported.stt && <span className="text-white/20 text-xs font-body select-none">|</span>}
+
+          {/* Voice mode toggle button */}
+          {supported.stt && (
+            <Tooltip text={voiceMode ? 'exit voice mode' : 'start voice conversation'} position="bottom">
+              <button
+                onClick={voiceMode ? onExitVoiceMode : onEnterVoiceMode}
+                className={`ds-voice-btn${voiceMode ? ' active' : ''}`}
+                aria-label={voiceMode ? 'Exit voice mode' : 'Enter voice mode'}
+              >
+                <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
+                  <rect x="4.5" y="1" width="5" height="8" rx="2.5" stroke="currentColor" strokeWidth="1.3"/>
+                  <path d="M2 7.5A5 5 0 0 0 7 12.5a5 5 0 0 0 5-5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+                  <path d="M7 12.5V14" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+                </svg>
+              </button>
+            </Tooltip>
+          )}
         </div>
       </div>
 
