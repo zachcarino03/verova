@@ -29,6 +29,8 @@ function AnimatedRoutes() {
 // Apply saved theme before first render
 if (localStorage.getItem('verova_theme') === 'light') {
   document.documentElement.classList.add('light');
+} else if (localStorage.getItem('verova_is_pro') === '1') {
+  document.documentElement.classList.add('gold');
 }
 
 export default function App() {

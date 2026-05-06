@@ -51,6 +51,7 @@ export default function Chat({
   const [isChatStreaming, setIsChatStreaming] = useState(false);
   const [attachment, setAttachment] = useState(null); // { type, name, size, preview?, base64?, content?, mediaType? }
   const [fileError, setFileError] = useState('');
+  const [isDragOver, setIsDragOver] = useState(false);
   const [pendingDocType, setPendingDocType] = useState(null); // approval-gate before auto-generate
   const [suggestion, setSuggestion] = useState(''); // inline chat completion
   const suggestionTimerRef = useRef(null);
@@ -74,14 +75,10 @@ export default function Chat({
   const FILE_LIMITS = { image: 5 * 1024 * 1024, text: 2 * 1024 * 1024, pdf: 10 * 1024 * 1024 };
   const FILE_LIMIT_LABELS = { image: '5 MB', text: '2 MB', pdf: '10 MB' };
 
-  const handleFileSelect = (e) => {
-    const file = e.target.files?.[0];
+  const processFile = (file) => {
     if (!file) return;
-    e.target.value = ''; // reset so same file can be re-selected
-
     const category = FILE_CATEGORIES[file.type]
       ?? (file.name.endsWith('.md') ? 'text' : null);
-
     if (!category) {
       setFileError('Unsupported type. Try images (jpg/png/webp), PDFs, or text files.');
       return;
@@ -91,7 +88,6 @@ export default function Chat({
       return;
     }
     setFileError('');
-
     const reader = new FileReader();
     if (category === 'image') {
       reader.onload = (ev) => {
@@ -110,6 +106,34 @@ export default function Chat({
       };
       reader.readAsDataURL(file);
     }
+  };
+
+  const handleFileSelect = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = '';
+    processFile(file);
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isDragOver) setIsDragOver(true);
+  };
+
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    // Only clear if leaving the whole chat area (not a child element)
+    if (!e.currentTarget.contains(e.relatedTarget)) setIsDragOver(false);
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) processFile(file);
   };
 
   const { isListening, transcript, micError, startListening, stopListening, pauseSTT, resumeSTT, startButtInMonitor, stopButtInMonitor, supported } = useVoice();
@@ -311,7 +335,7 @@ export default function Chat({
     stopSpeaking?.();
     const pendingAttachment = attachment;
     setAttachment(null);
-    onMessagesChange(prev => [...prev, { id: Date.now(), role: 'user', content: text }]);
+    onMessagesChange(prev => [...prev, { id: Date.now(), role: 'user', content: text, attachment: pendingAttachment || undefined }]);
     setIsTyping(true);
     onAITyping?.(true);
 
@@ -472,7 +496,22 @@ export default function Chat({
   const disabled = isTyping || isChatStreaming || isStreaming;
 
   return (
-    <div className="flex flex-col flex-1 min-h-0">
+    <div
+      className="flex flex-col flex-1 min-h-0 relative"
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
+      {/* Drag-over overlay */}
+      {isDragOver && (
+        <div className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-[#0a0a0f]/90 border-2 border-dashed border-amber-400/50 rounded-2xl pointer-events-none animate-fade-in">
+          <svg width="32" height="32" viewBox="0 0 32 32" fill="none" className="text-amber-400/70">
+            <path d="M16 4v16M8 12l8-8 8 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M4 24v2a2 2 0 0 0 2 2h20a2 2 0 0 0 2-2v-2" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+          </svg>
+          <p className="font-body text-sm text-amber-400/80">drop to attach</p>
+        </div>
+      )}
       {/* Header */}
       <div className="px-6 py-3.5 border-b border-white/[0.05] shrink-0 flex items-center justify-between">
         <div>
@@ -605,6 +644,7 @@ export default function Chat({
             key={msg.id ?? i}
             role={msg.role}
             content={msg.content}
+            attachment={msg.attachment}
             animate={i >= messages.length - 2}
           />
         ))}

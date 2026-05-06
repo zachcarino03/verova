@@ -435,6 +435,7 @@ export default function ProjectView() {
         style={isMobile ? {
           display: 'flex',
           width: `${mobileW * 2}px`,
+          height: '100%',
           transform: mobileTab === 'document' ? `translateX(-${mobileW}px)` : 'translateX(0)',
           transition: 'transform 0.3s cubic-bezier(0.33, 1, 0.68, 1)',
           touchAction: 'pan-y',
@@ -448,7 +449,7 @@ export default function ProjectView() {
         {/* Chat side */}
         <div
           style={isMobile
-            ? { width: `${mobileW}px`, flexShrink: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }
+            ? { width: `${mobileW}px`, height: '100%', flexShrink: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }
             : { width: `${splitPx}px`, flexShrink: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }
           }
         >
@@ -536,7 +537,7 @@ export default function ProjectView() {
         {/* Document side */}
         <div
           style={isMobile
-            ? { width: `${mobileW}px`, flexShrink: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }
+            ? { width: `${mobileW}px`, height: '100%', flexShrink: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }
             : { flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, overflow: 'hidden' }
           }
         >

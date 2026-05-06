@@ -129,8 +129,17 @@ export default function HomePage() {
     Promise.all([fetchProjects(), fetchSubscription(), fetchMe()])
       .then(([p, sub, me]) => {
         setProjects(p);
-        setIsPro(sub.plan === 'pro');
+        const pro = sub.plan === 'pro';
+        setIsPro(pro);
         setSubscription(sub);
+        // Persist pro status so App.jsx can apply the gold theme before next render
+        if (pro) {
+          localStorage.setItem('verova_is_pro', '1');
+          if (!localStorage.getItem('verova_theme')) document.documentElement.classList.add('gold');
+        } else {
+          localStorage.removeItem('verova_is_pro');
+          document.documentElement.classList.remove('gold');
+        }
         setProfileData(me);
         if (me.show_archive_notice) setShowArchiveBanner(true);
       })

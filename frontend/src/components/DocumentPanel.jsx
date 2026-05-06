@@ -109,7 +109,7 @@ export default function DocumentPanel({
       if (loadingEditorRef.current) return; // don't echo back programmatic loads
       userEditedRef.current = true;
       editorHtmlRef.current = editor.getHTML();
-      setDocument(editor.getText());
+      setDocument(editor.isEmpty ? '' : editor.getText());
     },
   });
 
