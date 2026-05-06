@@ -47,7 +47,6 @@ export default function HomePage() {
   const [profileData, setProfileData] = useState(null);
 
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const navigate = useNavigate();
   const { isLight, toggle: toggleTheme } = useTheme();
@@ -255,19 +254,9 @@ export default function HomePage() {
           </div>
         )}
 
-        <div className={`ds-app-shell${sidebarCollapsed ? ' sidebar-collapsed' : ''}`}>
+        <div className="ds-app-shell">
           {/* Left sidebar */}
           <aside className="ds-sidebar">
-            {/* Collapse toggle */}
-            <button
-              onClick={() => setSidebarCollapsed(v => !v)}
-              title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              style={{ position: 'absolute', top: 14, right: -12, width: 24, height: 24, borderRadius: 12, background: 'var(--ds-bg-elev)', border: '1px solid var(--ds-line)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--ds-ink-3)', zIndex: 10, flexShrink: 0 }}
-            >
-              <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                <path d={sidebarCollapsed ? 'M3 2l4 3-4 3' : 'M7 2L3 5l4 3'} stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            </button>
             <div className="ds-side-section">
               <h6>workspace</h6>
               <div
