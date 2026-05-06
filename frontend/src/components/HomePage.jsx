@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UserButton, useUser } from '@clerk/clerk-react';
 import { fetchProjects, createProject, deleteProject, fetchSubscription, updateProjectFields, shareProject, fetchMe, dismissArchiveNotice } from '../api';
@@ -45,6 +45,17 @@ export default function HomePage() {
   const [activeFilter, setActiveFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [profileData, setProfileData] = useState(null);
+
+  const [isMobile, setIsMobile] = useState(() => window.innerWidth < 640);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [mobileTab, setMobileTab] = useState('home'); // 'home' | 'pinned'
+  const mobileSearchRef = useRef(null);
+
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 640);
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, []);
 
   const navigate = useNavigate();
   const { isLight, toggle: toggleTheme } = useTheme();
@@ -179,6 +190,279 @@ export default function HomePage() {
       }
     }
   };
+
+  // ── Mobile homepage ───────────────────────────────────────────
+  const formatTimeAgo = (dateStr) => {
+    if (!dateStr) return '';
+    const diff = (Date.now() - new Date(dateStr)) / 1000;
+    if (diff < 60) return 'just now';
+    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+    if (diff < 604800) return `${Math.floor(diff / 86400)}d ago`;
+    return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  };
+
+  const TYPE_COLORS = {
+    'essay': '#5b8af5', 'cover letter': '#ef5350', 'bio': '#26a69a',
+    'resume': '#f5a623', 'email response': '#ab47bc', 'rewrite': '#ff7043', 'other': '#78909c',
+  };
+  const TYPE_ABBR = {
+    'essay': 'ES', 'cover letter': 'CL', 'bio': 'BIO',
+    'resume': 'RÉS', 'email response': 'EM', 'rewrite': 'RW', 'other': '…',
+  };
+
+  const mobileProjects = mobileTab === 'pinned'
+    ? projects.filter(p => p.pinned)
+    : projects;
+
+  const mobileFiltered = useMemo(() => {
+    if (!searchQuery.trim()) return mobileProjects;
+    const q = searchQuery.toLowerCase();
+    return projects.filter(p =>
+      p.title.toLowerCase().includes(q) || (p.preview || '').toLowerCase().includes(q)
+    );
+  }, [searchQuery, mobileProjects, projects]);
+
+  if (isMobile) {
+    return (
+      <div style={{ height: '100dvh', display: 'flex', flexDirection: 'column', background: 'var(--ds-bg)', overflow: 'hidden' }}>
+        {/* Modals (shared with desktop) */}
+        {showModal && <NewProjectModal initialTab={modalInitialTab} onClose={() => setShowModal(false)} onCreate={handleCreate} />}
+        {showTour && <OnboardingTour onDone={() => { localStorage.setItem('verova_tour_done', '1'); setShowTour(false); }} />}
+
+        {/* Search overlay */}
+        {mobileSearchOpen && (
+          <div style={{ position: 'absolute', inset: 0, zIndex: 100, background: 'var(--ds-bg)', display: 'flex', flexDirection: 'column' }}>
+            {/* Search header */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', borderBottom: '1px solid var(--ds-line)' }}>
+              <button
+                onClick={() => { setMobileSearchOpen(false); setSearchQuery(''); }}
+                style={{ background: 'none', border: 'none', color: 'var(--ds-ink-2)', cursor: 'pointer', padding: 4, display: 'grid', placeItems: 'center', flexShrink: 0 }}
+              >
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                  <path d="M13 16L7 10l6-6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </button>
+              <input
+                ref={mobileSearchRef}
+                autoFocus
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                placeholder="Search projects..."
+                style={{ flex: 1, background: 'none', border: 'none', outline: 'none', fontSize: 17, color: 'var(--ds-ink)', fontFamily: 'inherit' }}
+              />
+              {searchQuery && (
+                <button onClick={() => setSearchQuery('')} style={{ background: 'none', border: 'none', color: 'var(--ds-ink-3)', cursor: 'pointer', padding: 4 }}>
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 2l12 12M14 2L2 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
+                </button>
+              )}
+            </div>
+
+            {/* Filter chips */}
+            <div style={{ display: 'flex', gap: 8, padding: '12px 16px', overflowX: 'auto', scrollbarWidth: 'none', borderBottom: '1px solid var(--ds-line)', flexShrink: 0 }}>
+              {['all', ...DOC_TYPES].map(f => (
+                <button
+                  key={f}
+                  onClick={() => setActiveFilter(f)}
+                  style={{
+                    flexShrink: 0, padding: '6px 14px', borderRadius: 20,
+                    border: `1px solid ${activeFilter === f ? 'var(--ds-amber)' : 'var(--ds-line)'}`,
+                    background: activeFilter === f ? 'rgba(245,166,35,0.12)' : 'var(--ds-surface)',
+                    color: activeFilter === f ? 'var(--ds-amber)' : 'var(--ds-ink-2)',
+                    fontSize: 13, fontFamily: 'inherit', cursor: 'pointer', textTransform: 'capitalize',
+                    display: 'flex', alignItems: 'center', gap: 4,
+                  }}
+                >
+                  {f} {activeFilter === f && f !== 'all' && <span>▾</span>}
+                </button>
+              ))}
+            </div>
+
+            {/* Results */}
+            <div style={{ flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch' }}>
+              {mobileFiltered.length === 0 ? (
+                <div style={{ padding: '48px 16px', textAlign: 'center', color: 'var(--ds-ink-3)', fontSize: 14 }}>
+                  no projects found
+                </div>
+              ) : mobileFiltered.map(p => (
+                <div
+                  key={p.id}
+                  onClick={() => navigate(`/project/${p.id}`)}
+                  style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 16px', borderBottom: '1px solid var(--ds-line)', cursor: 'pointer' }}
+                >
+                  <div style={{ width: 36, height: 36, borderRadius: 8, background: TYPE_COLORS[p.document_type] || '#78909c', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+                    <span style={{ fontSize: 9, fontWeight: 700, color: '#fff', letterSpacing: '0.05em' }}>{TYPE_ABBR[p.document_type] || '…'}</span>
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <p style={{ margin: 0, fontSize: 15, color: 'var(--ds-ink)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.title || 'untitled'}</p>
+                    <p style={{ margin: 0, fontSize: 12, color: 'var(--ds-ink-3)', marginTop: 2 }}>{p.document_type} · {formatTimeAgo(p.updated_at)}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ── Top search bar ── */}
+        <div style={{ padding: '12px 16px', flexShrink: 0 }}>
+          <div
+            onClick={() => setMobileSearchOpen(true)}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 12,
+              background: 'var(--ds-surface)', borderRadius: 28, padding: '10px 16px',
+              border: '1px solid var(--ds-line)', cursor: 'pointer',
+            }}
+          >
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" style={{ color: 'var(--ds-ink-3)', flexShrink: 0 }}>
+              <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.4"/>
+              <path d="M12.5 12.5L16 16" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+            </svg>
+            <span style={{ flex: 1, fontSize: 15, color: 'var(--ds-ink-3)', userSelect: 'none' }}>Search projects</span>
+            <UserButton appearance={{ elements: { avatarBox: 'w-7 h-7' } }} />
+          </div>
+        </div>
+
+        {/* ── Sort row ── */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '2px 16px 10px', flexShrink: 0 }}>
+          <span style={{ fontSize: 13, color: 'var(--ds-ink-3)', display: 'flex', alignItems: 'center', gap: 4 }}>
+            {mobileTab === 'pinned' ? 'Pinned' : 'All projects'}
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/></svg>
+          </span>
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" style={{ color: 'var(--ds-ink-3)' }}>
+            <rect x="2" y="2" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.3"/>
+            <rect x="11" y="2" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.3"/>
+            <rect x="2" y="11" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.3"/>
+            <rect x="11" y="11" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.3"/>
+          </svg>
+        </div>
+
+        {/* ── Project grid ── */}
+        <div style={{ flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain' }}>
+          {loading ? (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1, background: 'var(--ds-line)' }}>
+              {[...Array(6)].map((_, i) => (
+                <div key={i} style={{ background: 'var(--ds-bg)', height: 160 }} className="skeleton-shimmer" />
+              ))}
+            </div>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1, background: 'var(--ds-line)' }}>
+              {/* New project card */}
+              <div
+                onClick={() => { setModalInitialTab('new'); setShowModal(true); }}
+                style={{ background: 'var(--ds-bg)', padding: '14px', cursor: 'pointer', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', minHeight: 140, gap: 8 }}
+              >
+                <div style={{ width: 44, height: 44, borderRadius: 22, border: '1.5px dashed var(--ds-line)', display: 'grid', placeItems: 'center', color: 'var(--ds-ink-3)' }}>
+                  <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
+                </div>
+                <span style={{ fontSize: 12, color: 'var(--ds-ink-3)', fontFamily: 'inherit' }}>New project</span>
+              </div>
+
+              {/* Project cards */}
+              {mobileFiltered.map(p => {
+                const color = TYPE_COLORS[p.document_type] || '#78909c';
+                const abbr = TYPE_ABBR[p.document_type] || '…';
+                return (
+                  <div
+                    key={p.id}
+                    onClick={() => navigate(`/project/${p.id}`)}
+                    style={{ background: 'var(--ds-bg)', cursor: 'pointer', display: 'flex', flexDirection: 'column', minHeight: 140 }}
+                  >
+                    {/* Card header */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px 6px' }}>
+                      <div style={{ width: 28, height: 28, borderRadius: 6, background: color, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+                        <span style={{ fontSize: 7, fontWeight: 700, color: '#fff', letterSpacing: '0.05em' }}>{abbr}</span>
+                      </div>
+                      <span style={{ flex: 1, fontSize: 12, color: 'var(--ds-ink)', fontWeight: 500, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', lineHeight: 1.3 }}>{p.title || 'untitled'}</span>
+                      <button
+                        onClick={e => { e.stopPropagation(); }}
+                        style={{ background: 'none', border: 'none', color: 'var(--ds-ink-4)', cursor: 'pointer', padding: '2px 4px', flexShrink: 0, fontSize: 16, lineHeight: 1 }}
+                      >···</button>
+                    </div>
+                    {/* Thumbnail */}
+                    <div style={{ flex: 1, margin: '0 6px 6px', borderRadius: 6, background: 'var(--ds-surface)', border: '1px solid var(--ds-line)', overflow: 'hidden', position: 'relative', minHeight: 90 }}>
+                      {p.preview ? (
+                        <div style={{ padding: '8px 10px', fontSize: 8, lineHeight: 1.6, color: 'var(--ds-ink-3)', overflow: 'hidden', height: '100%', display: '-webkit-box', WebkitLineClamp: 8, WebkitBoxOrient: 'vertical' }}>
+                          {p.preview}
+                        </div>
+                      ) : (
+                        <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <div style={{ width: 32, height: 32, borderRadius: 8, background: color + '22', display: 'grid', placeItems: 'center' }}>
+                            <span style={{ fontSize: 10, fontWeight: 700, color: color }}>{abbr}</span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* ── Bottom tab bar ── */}
+        <div style={{ display: 'flex', borderTop: '1px solid var(--ds-line)', background: 'var(--ds-bg)', flexShrink: 0, paddingBottom: 'env(safe-area-inset-bottom)' }}>
+          {[
+            { id: 'home', label: 'Home', icon: (
+              <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M3 9.5L11 3l8 6.5V19a1 1 0 01-1 1H14v-5h-4v5H4a1 1 0 01-1-1V9.5z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/></svg>
+            )},
+            { id: 'pinned', label: 'Pinned', icon: (
+              <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M11 2l2.5 5.5L19 8.5l-4 3.9 1 5.6L11 15l-5 3 1-5.6L3 8.5l5.5-1L11 2z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/></svg>
+            )},
+          ].map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => setMobileTab(tab.id)}
+              style={{
+                flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
+                padding: '10px 0', background: 'none', border: 'none', cursor: 'pointer',
+                color: mobileTab === tab.id ? 'var(--ds-amber)' : 'var(--ds-ink-3)',
+                transition: 'color 0.15s',
+              }}
+            >
+              {tab.icon}
+              <span style={{ fontSize: 10, fontFamily: 'inherit' }}>{tab.label}</span>
+            </button>
+          ))}
+          {/* New project FAB-style center button */}
+          <button
+            onClick={() => { setModalInitialTab('new'); setShowModal(true); }}
+            style={{
+              flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
+              padding: '10px 0', background: 'none', border: 'none', cursor: 'pointer',
+              color: 'var(--ds-ink-3)',
+            }}
+          >
+            <div style={{ width: 40, height: 40, borderRadius: 20, background: 'var(--ds-amber)', display: 'grid', placeItems: 'center', color: '#0a0a0f', marginTop: -18, boxShadow: '0 4px 16px rgba(245,166,35,0.35)' }}>
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>
+            </div>
+            <span style={{ fontSize: 10, fontFamily: 'inherit', marginTop: 2 }}>New</span>
+          </button>
+          {[
+            { id: 'upgrade', label: isPro ? 'Pro ✦' : 'Upgrade', icon: (
+              <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><circle cx="11" cy="11" r="8.5" stroke="currentColor" strokeWidth="1.4"/><path d="M11 7v4.5l3 1.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            ), action: () => setShowUpgradeModal(true) },
+            { id: 'account', label: 'Account', icon: (
+              <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><circle cx="11" cy="8" r="3.5" stroke="currentColor" strokeWidth="1.4"/><path d="M3 19c0-4 3.6-7 8-7s8 3 8 7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>
+            ), action: null },
+          ].map(tab => (
+            <button
+              key={tab.id}
+              onClick={tab.action}
+              style={{
+                flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
+                padding: '10px 0', background: 'none', border: 'none', cursor: 'pointer',
+                color: 'var(--ds-ink-3)', transition: 'color 0.15s',
+              }}
+            >
+              {tab.id === 'account' ? <UserButton appearance={{ elements: { avatarBox: 'w-6 h-6' } }} /> : tab.icon}
+              <span style={{ fontSize: 10, fontFamily: 'inherit' }}>{tab.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  // ── End mobile homepage ────────────────────────────────────────
 
   return (
     <div style={{ minHeight: '100dvh', background: 'var(--ds-bg)', overflowX: 'hidden' }}>
