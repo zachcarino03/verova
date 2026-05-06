@@ -14,7 +14,6 @@
 @layer base {
   *, *::before, *::after {
     box-sizing: border-box;
-    transition: background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease, box-shadow 0.35s ease;
   }
 
   html, body, #root {
@@ -93,6 +92,11 @@
   .scrollbar-show::-webkit-scrollbar-thumb:hover {
     background: rgba(245, 166, 35, 0.35);
   }
+}
+
+/* ── Theme transition (excludes root overflow containers to prevent scrollbar flicker) ── */
+*:not(html):not(body):not(#root) {
+  transition: background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease;
 }
 
 /* ── Skeleton shimmer ────────────────────────────────────── */
