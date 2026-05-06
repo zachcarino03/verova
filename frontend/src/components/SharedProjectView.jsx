@@ -20,7 +20,14 @@ export default function SharedProjectView() {
 
   useEffect(() => {
     document.documentElement.style.overflow = 'auto';
-    return () => { document.documentElement.style.overflow = ''; };
+    document.body.style.overflow = 'auto';
+    const root = document.getElementById('root');
+    if (root) root.style.overflow = 'auto';
+    return () => {
+      document.documentElement.style.overflow = '';
+      document.body.style.overflow = '';
+      if (root) root.style.overflow = '';
+    };
   }, []);
 
   useEffect(() => {

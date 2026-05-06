@@ -10,59 +10,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
   <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    :root {
-      --bg: #0a0a0f; --bg2: #0e0e18;
-      --text: #f0ece4; --text-dim: rgba(240,236,228,0.55); --text-muted: rgba(240,236,228,0.22);
-      --amber: #f5a623; --amber-dim: rgba(245,166,35,0.10); --amber-border: rgba(245,166,35,0.22);
-      --border: rgba(255,255,255,0.06);
-    }
     html { scroll-behavior: smooth; }
-    body {
-      background: var(--bg); color: var(--text);
-      font-family: 'DM Sans', sans-serif; font-weight: 300;
-      line-height: 1.7; -webkit-font-smoothing: antialiased;
+    .wrap {
+      max-width: 720px; margin: 0 auto;
+      padding: 120px 24px 120px;
     }
-    body::before {
-      content: ''; position: fixed; inset: 0;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
-      pointer-events: none; z-index: 9999; opacity: 0.28;
-    }
-    nav {
-      position: sticky; top: 0; z-index: 100;
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 18px 52px;
-      background: rgba(10,10,15,0.92); backdrop-filter: blur(16px);
-      border-bottom: 1px solid var(--border);
-    }
-    .nav-logo {
-      font-family: 'Instrument Serif', serif; font-size: 1.35rem;
-      color: var(--text); text-decoration: none; letter-spacing: -0.025em;
-    }
-    .nav-back {
-      font-size: 0.8rem; color: var(--text-dim); text-decoration: none;
-      display: flex; align-items: center; gap: 6px; transition: color 0.2s;
-    }
-    .nav-back:hover { color: var(--text); }
-    .page-tabs {
-      display: flex; gap: 2px;
-      margin-bottom: 44px;
-    }
-    .page-tab {
-      padding: 7px 18px; border-radius: 100px;
-      font-size: 0.78rem; text-decoration: none; font-family: 'DM Sans', sans-serif;
-      transition: all 0.2s;
-    }
-    .page-tab-on {
-      background: var(--amber); color: #0a0a0f; font-weight: 500;
-    }
-    .page-tab-off {
-      background: transparent; color: var(--text-dim);
-      border: 1px solid var(--border);
-    }
-    .page-tab-off:hover { color: var(--text); border-color: rgba(255,255,255,0.14); }
-    .wrap { max-width: 720px; margin: 0 auto; padding: 80px 24px 120px; }
     .page-label {
       font-size: 0.65rem; letter-spacing: 0.14em; text-transform: uppercase;
       color: var(--amber); margin-bottom: 14px;
@@ -72,16 +26,16 @@
       font-size: clamp(2.2rem, 5vw, 3.4rem);
       line-height: 1.1; letter-spacing: -0.03em; margin-bottom: 10px;
     }
-    .meta { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 60px; }
+    .meta { font-size: 0.78rem; color: var(--ink-4); margin-bottom: 60px; }
     h2 {
       font-family: 'Instrument Serif', serif;
-      font-size: 1.35rem; color: var(--text);
+      font-size: 1.35rem; color: var(--ink);
       letter-spacing: -0.02em; margin: 48px 0 14px;
     }
     h2:first-of-type { margin-top: 0; }
-    p { color: var(--text-dim); margin-bottom: 16px; font-size: 0.95rem; }
+    p { color: var(--ink-3); margin-bottom: 16px; font-size: 0.95rem; }
     ul {
-      color: var(--text-dim); font-size: 0.95rem;
+      color: var(--ink-3); font-size: 0.95rem;
       padding-left: 0; list-style: none;
       display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px;
     }
@@ -93,40 +47,54 @@
     }
     a { color: var(--amber); text-decoration: none; }
     a:hover { text-decoration: underline; }
-    .divider { border: none; border-top: 1px solid var(--border); margin: 48px 0; }
+    .divider { border: none; border-top: 1px solid var(--line); margin: 48px 0; }
     .callout {
-      background: var(--amber-dim); border: 1px solid var(--amber-border);
+      background: rgba(245,166,35,0.07); border: 1px solid rgba(245,166,35,0.18);
       border-radius: 12px; padding: 20px 24px;
-      font-size: 0.875rem; color: var(--text-dim); margin: 24px 0;
+      font-size: 0.875rem; color: var(--ink-3); margin: 24px 0;
     }
+    .page-tabs { display: flex; gap: 2px; margin-bottom: 44px; }
+    .page-tab {
+      padding: 7px 18px; border-radius: 100px;
+      font-size: 0.78rem; text-decoration: none; font-family: 'DM Sans', sans-serif;
+      transition: all 0.2s;
+    }
+    .page-tab-on { background: var(--amber); color: #0a0a0f; font-weight: 500; }
+    .page-tab-off { background: transparent; color: var(--ink-3); border: 1px solid var(--line); }
+    .page-tab-off:hover { color: var(--ink); border-color: var(--line-2); }
     footer {
-      border-top: 1px solid var(--border); padding: 28px 52px;
+      border-top: 1px solid var(--line);
+      padding: 28px 52px;
       display: flex; align-items: center; justify-content: space-between;
-      background: var(--bg2);
+      background: var(--bg-elev);
     }
-    .footer-logo { font-family: 'Instrument Serif', serif; font-size: 1.1rem; color: var(--text-muted); }
+    .footer-logo { font-family: 'Instrument Serif', serif; font-size: 1.1rem; color: var(--ink-4); }
     .footer-links { display: flex; gap: 24px; }
-    .footer-links a { font-size: 0.75rem; color: var(--text-muted); text-decoration: none; transition: color 0.2s; }
-    .footer-links a:hover { color: var(--text-dim); }
-    .footer-note { font-size: 0.72rem; color: var(--text-muted); }
+    .footer-links a { font-size: 0.75rem; color: var(--ink-4); text-decoration: none; transition: color 0.2s; }
+    .footer-links a:hover { color: var(--ink-3); }
+    .footer-note { font-size: 0.72rem; color: var(--ink-4); }
     @media (max-width: 768px) {
-      nav { padding: 14px 20px; }
+      .wrap { padding-top: 100px; }
       footer { flex-direction: column; gap: 14px; text-align: center; padding: 24px 20px; }
       .footer-links { flex-wrap: wrap; justify-content: center; }
     }
   </style>
 </head>
-<body>
+<body data-theme="dark">
 
-  <nav>
-    <a href="/" class="nav-logo">verova</a>
-    <a href="/" class="nav-back">
-      <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-        <path d="M8 2L4 6l4 4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-      back to home
-    </a>
-  </nav>
+<div class="lava" aria-hidden="true">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+</div>
+
+<div class="site-brand">verova</div>
+<nav class="nav-island" aria-label="Primary">
+  <div class="nav-actions">
+    <a class="btn btn-ghost" href="/">home</a>
+    <a class="btn btn-cta" href="https://app.verova.co">try free &rarr;</a>
+  </div>
+</nav>
 
   <div class="wrap">
     <div class="page-label">legal</div>
@@ -187,34 +155,34 @@
       You own the content you create with Verova. By using the service, you grant Verova a limited license to process, store, and transmit your content for the sole purpose of providing the service to you.
     </p>
     <p>
-      <strong style="color:var(--text)">Content responsibility:</strong> You are solely responsible for the content you generate using Verova. Verova-generated content is produced based on your inputs and profile. You are responsible for reviewing, editing, and verifying any output before using it. Verova makes no warranty that generated content is accurate, original, plagiarism-free, or suitable for any particular purpose.
+      <strong style="color:var(--ink)">Content responsibility:</strong> You are solely responsible for the content you generate using Verova. Verova-generated content is produced based on your inputs and profile. You are responsible for reviewing, editing, and verifying any output before using it. Verova makes no warranty that generated content is accurate, original, plagiarism-free, or suitable for any particular purpose.
     </p>
     <p>
-      <strong style="color:var(--text)">Academic and professional use:</strong> Submitting AI-assisted content to institutions or employers without disclosure may violate their policies. You are responsible for ensuring compliance with any applicable rules.
+      <strong style="color:var(--ink)">Academic and professional use:</strong> Submitting AI-assisted content to institutions or employers without disclosure may violate their policies. You are responsible for ensuring compliance with any applicable rules.
     </p>
 
     <hr class="divider" />
 
     <h2>6. Subscription and Billing</h2>
 
-    <p><strong style="color:var(--text)">Free tier:</strong> Verova offers a free tier that includes one complete project. No credit card is required.</p>
+    <p><strong style="color:var(--ink)">Free tier:</strong> Verova offers a free tier that includes 3 projects. No credit card is required.</p>
 
-    <p><strong style="color:var(--text)">Pro subscription:</strong> The Pro plan is currently priced at $10 USD/month (pricing may vary by region). Pro subscriptions are billed monthly through <strong style="color:var(--text)">LemonSqueezy</strong>, our payment processor.</p>
+    <p><strong style="color:var(--ink)">Pro subscription:</strong> The Pro plan is currently priced at $10 USD/month (pricing may vary by region). Pro subscriptions are billed monthly through <strong style="color:var(--ink)">LemonSqueezy</strong>, our payment processor.</p>
 
-    <p><strong style="color:var(--text)">Refund policy:</strong> Verova operates a <strong style="color:var(--text)">no-refund policy</strong> for subscription payments. If you believe you were charged in error, contact us at <a href="mailto:verova.info@gmail.com">verova.info@gmail.com</a> within 7 days of the charge and we will review it in good faith.</p>
+    <p><strong style="color:var(--ink)">Refund policy:</strong> Verova operates a <strong style="color:var(--ink)">no-refund policy</strong> for subscription payments. If you believe you were charged in error, contact us at <a href="mailto:verova.info@gmail.com">verova.info@gmail.com</a> within 7 days of the charge and we will review it in good faith.</p>
 
-    <p><strong style="color:var(--text)">Cancellation:</strong> You may cancel your Pro subscription at any time through your account settings or via LemonSqueezy's customer portal. Cancellation takes effect at the end of the current billing period. You retain Pro access until that date.</p>
+    <p><strong style="color:var(--ink)">Cancellation:</strong> You may cancel your Pro subscription at any time through your account settings or via LemonSqueezy's customer portal. Cancellation takes effect at the end of the current billing period. You retain Pro access until that date.</p>
 
-    <p><strong style="color:var(--text)">Price changes:</strong> We reserve the right to change pricing with at least 30 days' notice to existing subscribers.</p>
+    <p><strong style="color:var(--ink)">Price changes:</strong> We reserve the right to change pricing with at least 30 days' notice to existing subscribers.</p>
 
     <hr class="divider" />
 
     <h2>7. Termination</h2>
     <p>
-      <strong style="color:var(--text)">By you:</strong> You may delete your account at any time from your account settings. Deletion is permanent and removes all your data within 30 days.
+      <strong style="color:var(--ink)">By you:</strong> You may delete your account at any time from your account settings. Deletion is permanent and removes all your data within 30 days.
     </p>
     <p>
-      <strong style="color:var(--text)">By Verova:</strong> We reserve the right to suspend or terminate your account at any time for violation of these Terms, abuse of the platform, or for any reason with reasonable notice. In the case of termination for cause, no refunds will be issued.
+      <strong style="color:var(--ink)">By Verova:</strong> We reserve the right to suspend or terminate your account at any time for violation of these Terms, abuse of the platform, or for any reason with reasonable notice. In the case of termination for cause, no refunds will be issued.
     </p>
     <p>
       Verova may discontinue the service entirely at any time. In that case, Pro subscribers will receive a prorated refund for unused time.

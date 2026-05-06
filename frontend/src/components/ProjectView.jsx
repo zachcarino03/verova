@@ -39,6 +39,7 @@ export default function ProjectView() {
   const voiceControlsRef = useRef(null);
   const triggerChatMessageRef = useRef(null);
   const [originalEmail, setOriginalEmail] = useState('');
+  const [splitPct, setSplitPct] = useState(50);
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
   const [mobileW, setMobileW] = useState(() => window.innerWidth);
   const [showEntryTour, setShowEntryTour] = useState(() => !localStorage.getItem('verova_project_tour_done'));
@@ -371,7 +372,7 @@ export default function ProjectView() {
         {/* Brand */}
         <a href="/" className="ds-topbar-brand">verova</a>
 
-        {/* Breadcrumbs */}
+        {/* Breadcrumbs — title is editable in place */}
         <div className="ds-crumbs">
           <button
             onClick={() => navigate('/')}
@@ -382,29 +383,27 @@ export default function ProjectView() {
             projects
           </button>
           <span className="ds-crumbs-sep">/</span>
-          <span className="ds-crumbs-now">{project?.title || 'untitled'}</span>
+          {editingTitle ? (
+            <input
+              value={titleInput}
+              onChange={e => setTitleInput(e.target.value)}
+              onBlur={() => saveTitle(titleInput)}
+              onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') setEditingTitle(false); }}
+              autoFocus
+              className="ds-crumbs-now"
+              style={{ border: 'none', outline: 'none', background: 'transparent', color: 'var(--ds-ink)', fontFamily: 'inherit', fontSize: 'inherit', padding: 0, width: `${Math.max(80, (titleInput.length + 2) * 8)}px` }}
+            />
+          ) : (
+            <span
+              className="ds-crumbs-now"
+              onClick={() => { setTitleInput(project?.title || ''); setEditingTitle(true); }}
+              title="click to rename"
+              style={{ cursor: 'text' }}
+            >
+              {project?.title || 'untitled'}
+            </span>
+          )}
         </div>
-
-        {/* Editable title */}
-        {editingTitle ? (
-          <input
-            value={titleInput}
-            onChange={e => setTitleInput(e.target.value)}
-            onBlur={() => saveTitle(titleInput)}
-            onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') setEditingTitle(false); }}
-            autoFocus
-            className="ds-topbar-title"
-            style={{ border: '1px solid var(--ds-amber)', borderRadius: '6px', padding: '2px 8px', background: 'var(--ds-surface)' }}
-          />
-        ) : (
-          <span
-            className="ds-topbar-title"
-            onClick={() => { setTitleInput(project?.title || ''); setEditingTitle(true); }}
-            title="click to rename"
-          >
-            {project?.title || 'untitled'}
-          </span>
-        )}
 
         <div style={{ flex: 1 }} />
 
@@ -433,7 +432,7 @@ export default function ProjectView() {
         </div>
       </header>
 
-      {/* ── Main content: desktop grid | mobile slide ─────────────── */}
+      {/* ── Main content: desktop flex+divider | mobile slide ────── */}
       <div
         ref={containerRef}
         className="flex-1 overflow-hidden"
@@ -445,8 +444,7 @@ export default function ProjectView() {
           touchAction: 'pan-y',
           overscrollBehaviorX: 'none',
         } : {
-          display: 'grid',
-          gridTemplateColumns: '420px 1fr',
+          display: 'flex',
         }}
         onTouchStart={isMobile ? handleTouchStart : undefined}
         onTouchEnd={isMobile ? handleTouchEnd : undefined}
@@ -455,7 +453,7 @@ export default function ProjectView() {
         <div
           style={isMobile
             ? { width: `${mobileW}px`, flexShrink: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }
-            : { borderRight: '1px solid var(--ds-line)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }
+            : { width: `${splitPct}%`, flexShrink: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }
           }
         >
           {documentType === 'rewrite' ? (
@@ -505,11 +503,45 @@ export default function ProjectView() {
           )}
         </div>
 
+        {/* Draggable divider — desktop only */}
+        {!isMobile && (
+          <div
+            onMouseDown={(e) => {
+              const startX = e.clientX;
+              const startPct = splitPct;
+              const onMove = (mv) => {
+                if (!containerRef.current) return;
+                const w = containerRef.current.offsetWidth;
+                const delta = ((mv.clientX - startX) / w) * 100;
+                setSplitPct(Math.min(75, Math.max(25, startPct + delta)));
+              };
+              const onUp = () => {
+                document.removeEventListener('mousemove', onMove);
+                document.removeEventListener('mouseup', onUp);
+              };
+              document.addEventListener('mousemove', onMove);
+              document.addEventListener('mouseup', onUp);
+              e.preventDefault();
+            }}
+            style={{
+              width: '4px',
+              flexShrink: 0,
+              cursor: 'col-resize',
+              background: 'var(--ds-line)',
+              transition: 'background 0.15s',
+              position: 'relative',
+              zIndex: 1,
+            }}
+            onMouseEnter={e => { e.currentTarget.style.background = 'var(--ds-amber)'; e.currentTarget.style.opacity = '0.5'; }}
+            onMouseLeave={e => { e.currentTarget.style.background = 'var(--ds-line)'; e.currentTarget.style.opacity = '1'; }}
+          />
+        )}
+
         {/* Document side */}
         <div
           style={isMobile
             ? { width: `${mobileW}px`, flexShrink: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }
-            : { display: 'flex', flexDirection: 'column', minWidth: 0, overflow: 'hidden' }
+            : { flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, overflow: 'hidden' }
           }
         >
           <DocumentPanel
