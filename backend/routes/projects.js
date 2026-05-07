@@ -4,6 +4,7 @@ const { randomUUID } = require('crypto');
 const router = express.Router();
 const { db, pool, createProject, getAllProjects, getProjectById, updateProject, deleteProject } = require('../db');
 const { validate } = require('../middleware/validate');
+const { FREE_PROJECT_LIMIT } = require('../config/limits');
 
 const createProjectSchema = z.object({
   title: z.string().min(1).max(200).optional(),
@@ -45,7 +46,7 @@ router.post('/', validate(createProjectSchema), async (req, res) => {
     const plan = userRow.rows[0]?.plan || 'free';
     if (plan !== 'pro') {
       const existingProjects = await db.all('SELECT id FROM projects WHERE user_id = ?', [req.userId]);
-      if (existingProjects.length >= 3) {
+      if (existingProjects.length >= FREE_PROJECT_LIMIT) {
         return res.status(403).json({ error: 'free_limit_reached' });
       }
     }

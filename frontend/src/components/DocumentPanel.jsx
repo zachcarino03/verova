@@ -1,3 +1,4 @@
+import { STORAGE } from '../constants/storage';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { streamDocument, updateDocument, rewriteInVoice, updateProjectFields, critiqueDocument, shareProject, deleteProject } from '../api';
 import { useGoogleDrive } from '../hooks/useGoogleDrive';
@@ -46,7 +47,7 @@ export default function DocumentPanel({
   const [status, setStatus] = useState('idle');
   const [originalEmail, setOriginalEmail] = useState(() => {
     if (!projectId) return '';
-    try { return localStorage.getItem(`email_source_${projectId}`) || ''; } catch { return ''; }
+    try { return localStorage.getItem(STORAGE.emailSource(projectId)) || ''; } catch { return ''; }
   });
   const [emailPanelHeight, setEmailPanelHeight] = useState(160); // px, draggable
   const emailDragRef = useRef(false);
@@ -117,7 +118,7 @@ export default function DocumentPanel({
   useEffect(() => {
     if (!projectId) return;
     try {
-      const saved = localStorage.getItem(`critique_${projectId}`);
+      const saved = localStorage.getItem(STORAGE.critique(projectId));
       if (saved) {
         const { critique: c, snapshot } = JSON.parse(saved);
         setCritique(c);
@@ -131,7 +132,7 @@ export default function DocumentPanel({
   useEffect(() => {
     if (!projectId) return;
     try {
-      const saved = localStorage.getItem(`versions_${projectId}`);
+      const saved = localStorage.getItem(STORAGE.versions(projectId));
       if (saved) setVersions(JSON.parse(saved));
     } catch {}
   }, [projectId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -140,7 +141,7 @@ export default function DocumentPanel({
   useEffect(() => {
     if (!projectId || documentType !== 'resume') { setProfilePhoto(null); return; }
     try {
-      const saved = localStorage.getItem(`photo_${projectId}`);
+      const saved = localStorage.getItem(STORAGE.photo(projectId));
       if (saved) {
         const { src, pos, side } = JSON.parse(saved);
         setProfilePhoto(src || null);
@@ -155,7 +156,7 @@ export default function DocumentPanel({
     setOriginalEmail(val);
     onOriginalEmailChange?.(val);
     if (projectId) {
-      try { localStorage.setItem(`email_source_${projectId}`, val); } catch {}
+      try { localStorage.setItem(STORAGE.emailSource(projectId), val); } catch {}
     }
   }, [projectId, onOriginalEmailChange]);
 
@@ -190,7 +191,7 @@ export default function DocumentPanel({
     const snapshot = { id: Date.now(), label: label || 'version', content: text, savedAt: new Date().toISOString() };
     setVersions(prev => {
       const next = [snapshot, ...prev].slice(0, 20); // keep latest 20
-      localStorage.setItem(`versions_${projectId}`, JSON.stringify(next));
+      localStorage.setItem(STORAGE.versions(projectId), JSON.stringify(next));
       return next;
     });
     // Show version-saved toast for 3 seconds
@@ -300,7 +301,7 @@ export default function DocumentPanel({
       setCritique(result);
       setCritiqueDocSnapshot(text);
       if (projectId) {
-        localStorage.setItem(`critique_${projectId}`, JSON.stringify({ critique: result, snapshot: text }));
+        localStorage.setItem(STORAGE.critique(projectId), JSON.stringify({ critique: result, snapshot: text }));
       }
     } catch (err) {
       console.error('[critique error]', err);
@@ -534,7 +535,7 @@ export default function DocumentPanel({
       setPhotoPosition({ x: null, y: 0 });
       setPhotoSide('right');
       if (projectId) {
-        try { localStorage.setItem(`photo_${projectId}`, JSON.stringify({ src, pos: { x: null, y: 0 }, side: 'right' })); } catch {}
+        try { localStorage.setItem(STORAGE.photo(projectId), JSON.stringify({ src, pos: { x: null, y: 0 }, side: 'right' })); } catch {}
       }
     };
     reader.readAsDataURL(file);
@@ -574,7 +575,7 @@ export default function DocumentPanel({
         setPhotoSide(side);
         setPhotoPosition(prev => {
           if (projectId) {
-            try { localStorage.setItem(`photo_${projectId}`, JSON.stringify({ src: profilePhoto, pos: prev, side })); } catch {}
+            try { localStorage.setItem(STORAGE.photo(projectId), JSON.stringify({ src: profilePhoto, pos: prev, side })); } catch {}
           }
           return prev;
         });
@@ -1264,7 +1265,7 @@ export default function DocumentPanel({
                             if (renameLabel.trim()) {
                               setVersions(prev => {
                                 const next = prev.map(ver => ver.id === v.id ? { ...ver, label: renameLabel.trim() } : ver);
-                                localStorage.setItem(`versions_${projectId}`, JSON.stringify(next));
+                                localStorage.setItem(STORAGE.versions(projectId), JSON.stringify(next));
                                 return next;
                               });
                             }
@@ -1337,7 +1338,7 @@ export default function DocumentPanel({
                                   };
                                   setVersions(prev => {
                                     const next = [prev[0], copy, ...prev.slice(1)].slice(0, 20);
-                                    localStorage.setItem(`versions_${projectId}`, JSON.stringify(next));
+                                    localStorage.setItem(STORAGE.versions(projectId), JSON.stringify(next));
                                     return next;
                                   });
                                   setVersionMenuOpen(null);
@@ -1580,7 +1581,7 @@ export default function DocumentPanel({
                         <button
                           onClick={() => {
                             setProfilePhoto(null);
-                            if (projectId) { try { localStorage.removeItem(`photo_${projectId}`); } catch {} }
+                            if (projectId) { try { localStorage.removeItem(STORAGE.photo(projectId)); } catch {} }
                           }}
                           className="text-[8px] font-body text-red-400/50 hover:text-red-400 uppercase tracking-widest transition-colors"
                         >

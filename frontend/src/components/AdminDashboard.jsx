@@ -1,3 +1,4 @@
+import { STORAGE } from '../constants/storage';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUser } from '@clerk/clerk-react';
@@ -29,10 +30,10 @@ export default function AdminDashboard() {
   const [loading, setLoading]     = useState(true);
   const [error, setError]         = useState(null);
   const [creditBalance, setCreditBalance] = useState(
-    () => parseFloat(localStorage.getItem('verova_admin_credit_balance')) || 0
+    () => parseFloat(localStorage.getItem(STORAGE.ADMIN_CREDIT_BALANCE)) || 0
   );
   const [balanceInput, setBalanceInput] = useState(
-    () => localStorage.getItem('verova_admin_credit_balance') || ''
+    () => localStorage.getItem(STORAGE.ADMIN_CREDIT_BALANCE) || ''
   );
 
   // Guard: redirect if not admin
@@ -57,7 +58,7 @@ export default function AdminDashboard() {
     setBalanceInput(raw);
     const val = parseFloat(raw.replace(',', '.')) || 0;
     setCreditBalance(val);
-    localStorage.setItem('verova_admin_credit_balance', raw);
+    localStorage.setItem(STORAGE.ADMIN_CREDIT_BALANCE, raw);
   }
 
   if (!isLoaded || (isLoaded && (!ADMIN_ID || user?.id !== ADMIN_ID))) return null;

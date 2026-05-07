@@ -1,3 +1,4 @@
+import { STORAGE } from '../constants/storage';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import Chat from './Chat';
@@ -42,7 +43,7 @@ export default function ProjectView() {
   const [splitPx, setSplitPx] = useState(560);
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
   const [mobileW, setMobileW] = useState(() => window.innerWidth);
-  const [showEntryTour, setShowEntryTour] = useState(() => !localStorage.getItem('verova_project_tour_done'));
+  const [showEntryTour, setShowEntryTour] = useState(() => !localStorage.getItem(STORAGE.TOUR_PROJECT_DONE));
   const [showDocTour, setShowDocTour] = useState(false);
   const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
   const [showPhotoUpload, setShowPhotoUpload] = useState(false);
@@ -159,7 +160,7 @@ export default function ProjectView() {
   }, [isStreaming, documentType, hasDocument]);
 
   useEffect(() => {
-    if (hasDocument && !isStreaming && !localStorage.getItem('verova_doc_tour_done')) {
+    if (hasDocument && !isStreaming && !localStorage.getItem(STORAGE.TOUR_DOC_DONE)) {
       const t = setTimeout(() => setShowDocTour(true), 800);
       return () => clearTimeout(t);
     }
@@ -452,7 +453,7 @@ export default function ProjectView() {
                   onToggleMute={() => { setIsMuted(v => !v); if (!isMuted) stopSpeaking(); }}
                   voiceSpeed={speed} onSpeedChange={setSpeed} onProfile={() => setSidebarOpen(v => !v)}
                   onReset={handleReset}
-                  onTour={() => { localStorage.removeItem('verova_project_tour_done'); localStorage.removeItem('verova_doc_tour_done'); setShowEntryTour(true); }}
+                  onTour={() => { localStorage.removeItem(STORAGE.TOUR_PROJECT_DONE); localStorage.removeItem(STORAGE.TOUR_DOC_DONE); setShowEntryTour(true); }}
                   voiceMode={voiceMode} onRegisterAutoListen={(fn) => { autoListenRef.current = fn; }}
                   onRegisterVoiceControls={(controls) => { voiceControlsRef.current = controls; }}
                   onRegisterTriggerMessage={(fn) => { triggerChatMessageRef.current = fn; }}
@@ -517,8 +518,8 @@ export default function ProjectView() {
               onProfile={() => setSidebarOpen(v => !v)}
               onReset={handleReset}
               onTour={() => {
-                localStorage.removeItem('verova_project_tour_done');
-                localStorage.removeItem('verova_doc_tour_done');
+                localStorage.removeItem(STORAGE.TOUR_PROJECT_DONE);
+                localStorage.removeItem(STORAGE.TOUR_DOC_DONE);
                 setShowEntryTour(true);
               }}
               voiceMode={voiceMode}

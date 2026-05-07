@@ -1,3 +1,5 @@
+import { STORAGE } from '../constants/storage';
+import { LIMITS } from '../constants/limits';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UserButton, useUser } from '@clerk/clerk-react';
@@ -12,7 +14,7 @@ function useTheme() {
   const toggle = () => {
     const next = !document.documentElement.classList.contains('light');
     document.documentElement.classList.toggle('light', next);
-    localStorage.setItem('verova_theme', next ? 'light' : 'dark');
+    localStorage.setItem(STORAGE.THEME, next ? 'light' : 'dark');
     setIsLight(next);
   };
   return { isLight, toggle };
@@ -33,7 +35,7 @@ export default function HomePage() {
   const [showModal, setShowModal] = useState(false);
   const [modalInitialTab, setModalInitialTab] = useState('new');
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
-  const [showTour, setShowTour] = useState(() => !localStorage.getItem('verova_tour_done'));
+  const [showTour, setShowTour] = useState(() => !localStorage.getItem(STORAGE.TOUR_HOME_DONE));
   const [isPro, setIsPro] = useState(false);
   const [subscription, setSubscription] = useState({ plan: 'free', current_period_ends_at: null });
   const [pinLimitReached, setPinLimitReached] = useState(false);
@@ -73,7 +75,7 @@ export default function HomePage() {
 
   // Show voice-complete modal once when depth first hits 100
   useEffect(() => {
-    if (profileDepth >= 100 && !localStorage.getItem('verova_voice_complete_seen')) {
+    if (profileDepth >= 100 && !localStorage.getItem(STORAGE.VOICE_COMPLETE_SEEN)) {
       setShowVoiceCompleteModal(true);
     }
   }, [profileDepth]);
@@ -115,7 +117,7 @@ export default function HomePage() {
   const handlePin = async (id, pinned) => {
     if (pinned) {
       const pinnedCount = projects.filter(p => p.pinned && p.id !== id).length;
-      if (pinnedCount >= 3) {
+      if (pinnedCount >= LIMITS.PIN_LIMIT) {
         setPinLimitReached(true);
         setTimeout(() => setPinLimitReached(false), 2500);
         return;
@@ -152,10 +154,10 @@ export default function HomePage() {
         setSubscription(sub);
         // Persist pro status so App.jsx can apply the gold theme before next render
         if (pro) {
-          localStorage.setItem('verova_is_pro', '1');
-          if (!localStorage.getItem('verova_theme')) document.documentElement.classList.add('gold');
+          localStorage.setItem(STORAGE.IS_PRO, '1');
+          if (!localStorage.getItem(STORAGE.THEME)) document.documentElement.classList.add('gold');
         } else {
-          localStorage.removeItem('verova_is_pro');
+          localStorage.removeItem(STORAGE.IS_PRO);
           document.documentElement.classList.remove('gold');
         }
         setProfileData(me);
@@ -214,7 +216,7 @@ export default function HomePage() {
       {showModal && <NewProjectModal initialTab={modalInitialTab} onClose={() => setShowModal(false)} onCreate={handleCreate} />}
       {showTour && <OnboardingTour onComplete={() => setShowTour(false)} />}
       {showVoiceCompleteModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => { setShowVoiceCompleteModal(false); localStorage.setItem('verova_voice_complete_seen', '1'); }}>
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => { setShowVoiceCompleteModal(false); localStorage.setItem(STORAGE.VOICE_COMPLETE_SEEN, '1'); }}>
           <div className="bg-[#0e0e1a] border border-amber-400/25 rounded-2xl max-w-md w-full overflow-hidden animate-slide-up shadow-[0_32px_80px_rgba(0,0,0,0.7)]" onClick={e => e.stopPropagation()}>
             <div style={{ height: 3, background: 'linear-gradient(90deg, transparent, rgba(245,166,35,0.8), transparent)' }} />
             <div className="p-8 text-center">
@@ -229,7 +231,7 @@ export default function HomePage() {
                 <div style={{ width: 1, background: 'rgba(255,255,255,0.08)' }} />
                 <div><div className="font-heading text-[1.8rem] text-amber-400">{profileData?.conversation_count || 0}</div><div className="font-body text-white/30 text-[11px] mt-1">conversations</div></div>
               </div>
-              <button onClick={() => { setShowVoiceCompleteModal(false); localStorage.setItem('verova_voice_complete_seen', '1'); }} className="px-8 py-3 rounded-full bg-amber-400 text-[#0a0a0f] font-body font-medium text-sm hover:bg-amber-300 transition-all shadow-[0_0_24px_rgba(245,166,35,0.3)]">
+              <button onClick={() => { setShowVoiceCompleteModal(false); localStorage.setItem(STORAGE.VOICE_COMPLETE_SEEN, '1'); }} className="px-8 py-3 rounded-full bg-amber-400 text-[#0a0a0f] font-body font-medium text-sm hover:bg-amber-300 transition-all shadow-[0_0_24px_rgba(245,166,35,0.3)]">
                 let's write something ✦
               </button>
             </div>
@@ -412,7 +414,7 @@ export default function HomePage() {
             demos
           </button>
           <button
-            onClick={() => { localStorage.removeItem('verova_tour_done'); setShowTour(true); }}
+            onClick={() => { localStorage.removeItem(STORAGE.TOUR_HOME_DONE); setShowTour(true); }}
             style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px 0', color: 'var(--ds-ink-2)', fontSize: '14px', fontFamily: 'inherit', transition: 'color 0.2s' }}
             onMouseEnter={e => e.currentTarget.style.color = 'var(--ds-ink)'}
             onMouseLeave={e => e.currentTarget.style.color = 'var(--ds-ink-2)'}
@@ -731,7 +733,7 @@ export default function HomePage() {
 
       {/* Voice complete modal */}
       {showVoiceCompleteModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => { setShowVoiceCompleteModal(false); localStorage.setItem('verova_voice_complete_seen', '1'); }}>
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => { setShowVoiceCompleteModal(false); localStorage.setItem(STORAGE.VOICE_COMPLETE_SEEN, '1'); }}>
           <div className="bg-[#0e0e1a] border border-amber-400/25 rounded-2xl max-w-md w-full overflow-hidden animate-slide-up shadow-[0_32px_80px_rgba(0,0,0,0.7)]" onClick={e => e.stopPropagation()}>
             {/* Amber glow top bar */}
             <div style={{ height: 3, background: 'linear-gradient(90deg, transparent, rgba(245,166,35,0.8), transparent)' }} />
@@ -762,7 +764,7 @@ export default function HomePage() {
                 </div>
               </div>
               <button
-                onClick={() => { setShowVoiceCompleteModal(false); localStorage.setItem('verova_voice_complete_seen', '1'); }}
+                onClick={() => { setShowVoiceCompleteModal(false); localStorage.setItem(STORAGE.VOICE_COMPLETE_SEEN, '1'); }}
                 className="px-8 py-3 rounded-full bg-amber-400 text-[#0a0a0f] font-body font-medium text-sm hover:bg-amber-300 transition-all shadow-[0_0_24px_rgba(245,166,35,0.3)]"
               >
                 let's write something ✦

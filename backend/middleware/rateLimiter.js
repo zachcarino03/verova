@@ -16,6 +16,7 @@
  */
 
 const { default: rateLimit, ipKeyGenerator } = require('express-rate-limit');
+const { RATE } = require('../config/limits');
 
 const isTest = process.env.NODE_ENV === 'test';
 
@@ -40,8 +41,7 @@ const skip = () => isTest;
 // Catches unauthenticated probing before userSync runs.
 // ---------------------------------------------------------------------------
 const generalLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 200,
+  ...RATE.GENERAL,
   standardHeaders: true,
   legacyHeaders: false,
   validate: { xForwardedForHeader: false },
@@ -56,8 +56,7 @@ const generalLimiter = rateLimit({
 // Daily cap of 200 prevents a single user from burning budget overnight.
 // ---------------------------------------------------------------------------
 const chatLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 20,
+  ...RATE.CHAT_PER_MIN,
   standardHeaders: true,
   legacyHeaders: false,
   validate: { xForwardedForHeader: false },
@@ -67,8 +66,7 @@ const chatLimiter = rateLimit({
 });
 
 const chatDailyLimiter = rateLimit({
-  windowMs: 24 * 60 * 60 * 1000, // 24 hours
-  max: 200,
+  ...RATE.CHAT_DAILY,
   standardHeaders: true,
   legacyHeaders: false,
   validate: { xForwardedForHeader: false },
@@ -82,8 +80,7 @@ const chatDailyLimiter = rateLimit({
 // Daily cap of 50 prevents bulk generation abuse.
 // ---------------------------------------------------------------------------
 const docLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 10,
+  ...RATE.DOC_PER_MIN,
   standardHeaders: true,
   legacyHeaders: false,
   validate: { xForwardedForHeader: false },
@@ -93,8 +90,7 @@ const docLimiter = rateLimit({
 });
 
 const docDailyLimiter = rateLimit({
-  windowMs: 24 * 60 * 60 * 1000, // 24 hours
-  max: 50,
+  ...RATE.DOC_DAILY,
   standardHeaders: true,
   legacyHeaders: false,
   validate: { xForwardedForHeader: false },
@@ -104,8 +100,7 @@ const docDailyLimiter = rateLimit({
 });
 
 const voiceLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 60, // sentence streaming sends ~5-8 requests per AI response
+  ...RATE.VOICE_PER_MIN, // sentence streaming sends ~5-8 requests per AI response
   standardHeaders: true,
   legacyHeaders: false,
   validate: { xForwardedForHeader: false },
@@ -115,8 +110,7 @@ const voiceLimiter = rateLimit({
 });
 
 const healthLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 60,
+  ...RATE.HEALTH,
   standardHeaders: true,
   legacyHeaders: false,
   validate: { xForwardedForHeader: false },
@@ -126,8 +120,7 @@ const healthLimiter = rateLimit({
 
 // Public shared-project view — IP-based, tighter than general to prevent scraping
 const sharedLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 30,
+  ...RATE.SHARED,
   standardHeaders: true,
   legacyHeaders: false,
   validate: { xForwardedForHeader: false },

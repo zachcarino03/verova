@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { STORAGE } from '../constants/storage';
 
 // ── Icons ──────────────────────────────────────────────────────
 const Icon = {
@@ -120,8 +121,8 @@ const documentSteps = [
 ];
 
 const STORAGE_KEYS = {
-  entry: 'verova_project_tour_done',
-  document: 'verova_doc_tour_done',
+  entry: STORAGE.TOUR_PROJECT_DONE,
+  document: STORAGE.TOUR_DOC_DONE,
 };
 
 const PAD = 12;

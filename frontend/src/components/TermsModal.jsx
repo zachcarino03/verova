@@ -1,3 +1,4 @@
+import { STORAGE } from '../constants/storage';
 import { useState } from 'react';
 import { acceptTerms } from '../api';
 
@@ -14,13 +15,13 @@ export default function TermsModal({ onAccepted }) {
     setLoading(true);
     try {
       await acceptTerms();
-      localStorage.setItem('verova_terms_accepted', '1');
+      localStorage.setItem(STORAGE.TERMS_ACCEPTED, '1');
       onAccepted();
     } catch (err) {
       console.error('[TermsModal] acceptTerms error:', err);
       // Still let them in — don't block on a network failure.
       // The backend will record it on their next request once connectivity returns.
-      localStorage.setItem('verova_terms_accepted', '1');
+      localStorage.setItem(STORAGE.TERMS_ACCEPTED, '1');
       onAccepted();
     } finally {
       setLoading(false);

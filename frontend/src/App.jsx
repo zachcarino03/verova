@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { STORAGE } from './constants/storage';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { useAuth } from '@clerk/clerk-react';
 import HomePage from './components/HomePage';
@@ -27,9 +28,9 @@ function AnimatedRoutes() {
 }
 
 // Apply saved theme before first render
-if (localStorage.getItem('verova_theme') === 'light') {
+if (localStorage.getItem(STORAGE.THEME) === 'light') {
   document.documentElement.classList.add('light');
-} else if (localStorage.getItem('verova_is_pro') === '1') {
+} else if (localStorage.getItem(STORAGE.IS_PRO) === '1') {
   document.documentElement.classList.add('gold');
 }
 

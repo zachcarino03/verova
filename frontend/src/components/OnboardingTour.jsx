@@ -1,3 +1,4 @@
+import { STORAGE } from '../constants/storage';
 import { useState, useEffect, useCallback } from 'react';
 
 const steps = [
@@ -81,7 +82,7 @@ export default function OnboardingTour({ onComplete }) {
   }, [step, current.target]);
 
   const dismiss = useCallback(() => {
-    localStorage.setItem('verova_tour_done', 'true');
+    localStorage.setItem(STORAGE.TOUR_HOME_DONE, 'true');
     onComplete?.();
   }, [onComplete]);
 
