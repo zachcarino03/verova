@@ -313,7 +313,7 @@ export default function ProjectView() {
       }}
     >
       {/* ── Mobile header — floating pill ─────────────────────────── */}
-      <div className="md:hidden shrink-0 px-3 pt-3 pb-1">
+      {isMobile && <div className="shrink-0 px-3 pt-3 pb-1">
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--ds-surface)', borderRadius: 100, padding: '8px 8px 8px 14px', border: '1px solid var(--ds-line)' }}>
           {/* Back */}
           <button onClick={() => navigate('/')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ds-ink-3)', display: 'grid', placeItems: 'center', padding: 2, flexShrink: 0 }}>
@@ -350,10 +350,10 @@ export default function ProjectView() {
             <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><path d="M2 7A5 5 0 1 1 7 12" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/><path d="M2 4v3h3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
           </button>
         </div>
-      </div>
+      </div>}
 
       {/* ── Desktop topbar ────────────────────────────────────────── */}
-      <header className="ds-topbar hidden md:flex">
+      {!isMobile && <header className="ds-topbar">
         {/* Breadcrumbs — title is editable in place */}
         <div className="ds-crumbs">
           <button
@@ -412,7 +412,7 @@ export default function ProjectView() {
             reset chat
           </button>
         </div>
-      </header>
+      </header>}
 
       {/* ── Main content: desktop flex+divider | mobile slide ────── */}
       {/* Outer wrapper: grows to fill remaining height, clips overflow */}
@@ -461,6 +461,7 @@ export default function ProjectView() {
                   onPhotoAccept={() => { setShowPhotoOffer(false); setShowPhotoUpload(true); }}
                   onPhotoDecline={() => setShowPhotoOffer(false)}
                   onPhotoIntentDetected={() => setShowPhotoUpload(true)}
+                  isMobile={isMobile}
                 />
               )}
             </div>

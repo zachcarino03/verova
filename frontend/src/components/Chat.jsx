@@ -146,6 +146,7 @@ export default function Chat({
   onPhotoAccept,
   onPhotoDecline,
   onPhotoIntentDetected,
+  isMobile,
 }) {
   const [input, setInput] = useState('');
   const [suggestions, setSuggestions] = useState([]);
@@ -646,11 +647,14 @@ export default function Chat({
           onSkip={() => setQuestionPicker(null)}
         />
       )}
-      {/* Header */}
-      <div className="px-6 py-3.5 border-b border-white/[0.05] shrink-0 flex items-center justify-between">
+      {/* Header — compact on mobile, full on desktop */}
+      <div className={isMobile
+        ? 'px-4 py-3 mx-3 mt-2 mb-1 shrink-0 flex items-center justify-between gap-3 bg-[#0e0e18] border border-white/[0.07] rounded-2xl'
+        : 'px-6 py-3.5 border-b border-white/[0.05] shrink-0 flex items-center justify-between'
+      }>
         <div>
-          <h1 className="font-heading text-[1.25rem] text-[#f0ece4] tracking-[-0.03em] leading-none">verova</h1>
-          <p className="text-[10px] text-white/25 mt-1.5 font-body tracking-wide">your writing partner</p>
+          <h1 className="font-heading text-[1.15rem] text-[#f0ece4] tracking-[-0.03em] leading-none">verova</h1>
+          <p className="text-[10px] text-white/25 mt-1 font-body tracking-wide">your writing partner</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -698,63 +702,42 @@ export default function Chat({
             </Tooltip>
           </div>
 
-          {/* Divider */}
-          <span className="text-white/20 text-xs font-body select-none">|</span>
+          {/* Group 2: actions — hidden on mobile (handled by ProjectView pill header) */}
+          {!isMobile && <>
+            <span className="text-white/20 text-xs font-body select-none">|</span>
+            <div className="flex items-center gap-1">
+              <Tooltip text="see what verova knows about you" position="bottom">
+                <button id="tour-profile" onClick={onProfile} className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-body text-white/25 hover:text-white/50 hover:bg-white/[0.05] transition-all duration-200">
+                  <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="4.5" r="2.5" stroke="currentColor" strokeWidth="1.3"/><path d="M1.5 12c0-2.485 2.462-4.5 5.5-4.5s5.5 2.015 5.5 4.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
+                  profile
+                </button>
+              </Tooltip>
+              <Tooltip text="clear chat and start over" position="bottom">
+                <button onClick={onReset} className="px-3 py-1 rounded-full text-xs font-body text-white/15 hover:text-white/40 hover:bg-white/[0.04] transition-all duration-200">reset</button>
+              </Tooltip>
+              <Tooltip text="replay tutorial" position="bottom">
+                <button onClick={onTour} className="flex items-center justify-center w-7 h-7 rounded-full text-white/15 hover:text-white/40 hover:bg-white/[0.04] transition-all duration-200">
+                  <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="currentColor" strokeWidth="1.3"/><path d="M7 4v3.5l2 1.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                </button>
+              </Tooltip>
+            </div>
+            {supported.stt && <span className="text-white/20 text-xs font-body select-none">|</span>}
+            {supported.stt && (
+              <Tooltip text={voiceMode ? 'exit voice mode' : 'start voice conversation'} position="bottom">
+                <button onClick={voiceMode ? onExitVoiceMode : onEnterVoiceMode} className={`ds-voice-btn${voiceMode ? ' active' : ''}`} aria-label={voiceMode ? 'Exit voice mode' : 'Enter voice mode'}>
+                  <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><rect x="4.5" y="1" width="5" height="8" rx="2.5" stroke="currentColor" strokeWidth="1.3"/><path d="M2 7.5A5 5 0 0 0 7 12.5a5 5 0 0 0 5-5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/><path d="M7 12.5V14" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
+                </button>
+              </Tooltip>
+            )}
+          </>}
 
-          {/* Group 2: actions */}
-          <div className="flex items-center gap-1">
-            <Tooltip text="see what verova knows about you" position="bottom">
-              <button
-                id="tour-profile"
-                onClick={onProfile}
-                className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-body text-white/25 hover:text-white/50 hover:bg-white/[0.05] transition-all duration-200"
-              >
-                <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
-                  <circle cx="7" cy="4.5" r="2.5" stroke="currentColor" strokeWidth="1.3" />
-                  <path d="M1.5 12c0-2.485 2.462-4.5 5.5-4.5s5.5 2.015 5.5 4.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-                </svg>
-                profile
-              </button>
-            </Tooltip>
-            <Tooltip text="clear chat and start over" position="bottom">
-              <button
-                onClick={onReset}
-                className="px-3 py-1 rounded-full text-xs font-body text-white/15 hover:text-white/40 hover:bg-white/[0.04] transition-all duration-200"
-              >
-                reset
-              </button>
-            </Tooltip>
-            <Tooltip text="replay tutorial" position="bottom">
-              <button
-                onClick={onTour}
-                className="flex items-center justify-center w-7 h-7 rounded-full text-white/15 hover:text-white/40 hover:bg-white/[0.04] transition-all duration-200"
-              >
-                <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
-                  <circle cx="7" cy="7" r="5.5" stroke="currentColor" strokeWidth="1.3"/>
-                  <path d="M7 4v3.5l2 1.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
-              </button>
-            </Tooltip>
-          </div>
-
-          {/* Divider */}
-          {supported.stt && <span className="text-white/20 text-xs font-body select-none">|</span>}
-
-          {/* Voice mode toggle button */}
-          {supported.stt && (
-            <Tooltip text={voiceMode ? 'exit voice mode' : 'start voice conversation'} position="bottom">
-              <button
-                onClick={voiceMode ? onExitVoiceMode : onEnterVoiceMode}
-                className={`ds-voice-btn${voiceMode ? ' active' : ''}`}
-                aria-label={voiceMode ? 'Exit voice mode' : 'Enter voice mode'}
-              >
-                <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
-                  <rect x="4.5" y="1" width="5" height="8" rx="2.5" stroke="currentColor" strokeWidth="1.3"/>
-                  <path d="M2 7.5A5 5 0 0 0 7 12.5a5 5 0 0 0 5-5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
-                  <path d="M7 12.5V14" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
-                </svg>
-              </button>
-            </Tooltip>
+          {/* Mobile: sliders icon to open settings sheet */}
+          {isMobile && (
+            <button onClick={onTour} className="flex items-center justify-center w-8 h-8 rounded-full text-white/25 hover:text-white/50 hover:bg-white/[0.05] transition-all duration-200" aria-label="More options">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                <path d="M2 4h12M4 8h8M6 12h4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+              </svg>
+            </button>
           )}
         </div>
       </div>

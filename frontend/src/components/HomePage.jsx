@@ -422,7 +422,7 @@ export default function HomePage() {
 
         <div className="ds-app-shell">
           {/* Left sidebar */}
-          <aside className="ds-sidebar">
+          <aside id="tour-home-sidebar" className="ds-sidebar">
             <div className="ds-side-section">
               <h6>workspace</h6>
               <div
@@ -543,7 +543,7 @@ export default function HomePage() {
 
             {/* Profile strip */}
             {user && (
-              <div className="ds-profile-strip">
+              <div id="tour-home-profile" className="ds-profile-strip">
                 <div className="ds-avatar">
                   {user.firstName?.[0]?.toUpperCase() ||
                     user.emailAddresses?.[0]?.emailAddress?.[0]?.toUpperCase() || 'V'}
@@ -571,7 +571,7 @@ export default function HomePage() {
             )}
 
             {/* Search + filter toolbar */}
-            <div className="ds-toolbar">
+            <div id="tour-home-search" className="ds-toolbar">
               <div className="ds-search">
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style={{ flexShrink: 0, opacity: 0.5 }}>
                   <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.3"/>
@@ -610,6 +610,7 @@ export default function HomePage() {
               <div className="ds-grid">
                 {/* New project card */}
                 <div
+                  id="tour-home-create"
                   className="ds-new-card"
                   onClick={() => { setModalInitialTab('new'); setShowModal(true); }}
                 >

@@ -171,9 +171,11 @@ export default function ProjectTour({ phase, onComplete }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [next, dismiss]);
 
+  const isMobileScreen = window.innerWidth < 768;
+
   // Card position
   let cardStyle;
-  if (targetRect) {
+  if (targetRect && !isMobileScreen) {
     const vh = window.innerHeight;
     const vw = window.innerWidth;
     const gap = 16;
@@ -183,6 +185,9 @@ export default function ProjectTour({ phase, onComplete }) {
     const cardW = Math.min(CARD_W, vw - 32);
     const left = Math.max(16, Math.min(targetRect.left + targetRect.width / 2 - cardW / 2, vw - cardW - 16));
     cardStyle = { position: 'fixed', top, left, width: cardW };
+  } else if (isMobileScreen) {
+    // Mobile: always anchor to bottom
+    cardStyle = { position: 'fixed', bottom: 16, left: 12, right: 12, width: 'auto' };
   } else {
     cardStyle = {
       position: 'fixed', top: '50%', left: '50%',
@@ -225,7 +230,7 @@ export default function ProjectTour({ phase, onComplete }) {
 
           {/* Intro/phase title card */}
           {current.isIntro && (
-            <div style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(245,166,35,0.15) 0%, transparent 65%)', padding: '32px 32px 0', borderBottom: '1px solid rgba(255,255,255,0.06)', textAlign: 'center', paddingBottom: 24 }}>
+            <div style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(245,166,35,0.15) 0%, transparent 65%)', padding: isMobileScreen ? '20px 22px 16px' : '32px 32px 24px', borderBottom: '1px solid rgba(255,255,255,0.06)', textAlign: 'center' }}>
               <div style={{ display: 'inline-block', padding: '4px 12px', borderRadius: 20, background: 'rgba(245,166,35,0.12)', border: '1px solid rgba(245,166,35,0.25)', color: 'rgba(245,166,35,0.9)', fontSize: 11, fontFamily: 'inherit', marginBottom: 16, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
                 {phase === 'document' ? 'document tools' : 'getting started'}
               </div>
@@ -236,7 +241,7 @@ export default function ProjectTour({ phase, onComplete }) {
 
           {/* Regular step */}
           {!current.isIntro && (
-            <div style={{ padding: '28px 32px 0' }}>
+            <div style={{ padding: isMobileScreen ? '16px 20px 0' : '28px 32px 0' }}>
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14, marginBottom: 14 }}>
                 <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(245,166,35,0.1)', border: '1px solid rgba(245,166,35,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(245,166,35,0.8)', flexShrink: 0, marginTop: 2 }}>
                   {current.icon}
@@ -257,7 +262,7 @@ export default function ProjectTour({ phase, onComplete }) {
           )}
 
           {/* Footer */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 32px 24px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: isMobileScreen ? '14px 20px 18px' : '20px 32px 24px' }}>
             {/* Step counter + dots */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.2)', fontFamily: 'inherit', letterSpacing: '0.06em' }}>
