@@ -1,79 +1,121 @@
 import { useState, useEffect, useCallback } from 'react';
 
-// ---------------------------------------------------------------------------
-// Phase 1 — shown on first project entry
-// ---------------------------------------------------------------------------
+// ── Icons ──────────────────────────────────────────────────────
+const Icon = {
+  chat: <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 3h12a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H6l-3 3V4a1 1 0 0 1 1-1z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/></svg>,
+  picker: <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect x="2" y="4" width="14" height="3" rx="1.5" stroke="currentColor" strokeWidth="1.3"/><rect x="2" y="9" width="14" height="3" rx="1.5" stroke="currentColor" strokeWidth="1.3"/><rect x="2" y="14" width="8" height="3" rx="1.5" stroke="currentColor" strokeWidth="1.3"/></svg>,
+  attach: <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M15.5 9L9 15.5a4.5 4.5 0 0 1-6.36-6.36L9 2.64a2.5 2.5 0 0 1 3.54 3.54L6.18 12.5a.5.5 0 0 1-.71-.71L11 6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>,
+  voice: <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect x="6" y="1" width="6" height="9" rx="3" stroke="currentColor" strokeWidth="1.3"/><path d="M2.5 9A6.5 6.5 0 0 0 9 15.5 6.5 6.5 0 0 0 15.5 9" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/><path d="M9 15.5V17.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>,
+  speed: <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="7" stroke="currentColor" strokeWidth="1.3"/><path d="M9 5v4l2.5 2.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>,
+  profile: <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="6" r="3.5" stroke="currentColor" strokeWidth="1.3"/><path d="M2 15.5c0-3.5 3.1-6 7-6s7 2.5 7 6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>,
+  doctype: <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M4 2h7l4 4v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/><path d="M11 2v4h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>,
+  document: <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M4 2h7l4 4v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/><path d="M6 9h6M6 12h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>,
+  refine: <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 15l4-1.5L14.5 6l-2.5-2.5L4.5 11 3 15z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/><path d="M12 3.5l2.5 2.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>,
+  export: <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 2v9M5.5 7.5L9 11l3.5-3.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/><path d="M3 13v1a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-1" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>,
+  history: <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M1.5 9A7.5 7.5 0 0 1 9 1.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/><path d="M1.5 5v4h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/><circle cx="9" cy="9" r="7.5" stroke="currentColor" strokeWidth="1.3" strokeDasharray="2 3"/><path d="M9 5.5v4l2.5 2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>,
+  regen: <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M15.5 9A6.5 6.5 0 0 1 9 15.5 6.5 6.5 0 0 1 2.5 9 6.5 6.5 0 0 1 9 2.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/><path d="M13 2.5v4h-4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>,
+  share: <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="14" cy="4" r="2" stroke="currentColor" strokeWidth="1.3"/><circle cx="4" cy="9" r="2" stroke="currentColor" strokeWidth="1.3"/><circle cx="14" cy="14" r="2" stroke="currentColor" strokeWidth="1.3"/><path d="M6 8l6-3M6 10l6 3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>,
+};
+
+// ── Phase 1: entry — shown on first project open ───────────────
 const entrySteps = [
   {
-    title: "your workspace",
-    description: "chat with verova on the left — your document builds live on the right. this tour covers every button.",
+    icon: null,
+    title: 'your writing workspace',
+    description: 'chat with verova on the left — your document builds live on the right. on mobile, swipe left to see the document. this tour covers everything.',
     target: null,
+    isIntro: true,
   },
   {
-    title: "your conversation",
-    description: "type here and just talk. no prompts needed — verova asks the right questions to understand your voice and story.",
-    target: "tour-chat",
+    icon: Icon.chat,
+    title: 'just talk — no prompts needed',
+    description: 'chat like you\'re talking to a person. verova asks smart follow-up questions to understand your story, voice, and what you want to say.',
+    target: 'tour-chat',
   },
   {
-    title: "speak instead of type",
-    description: "hit the mic and talk naturally. verova transcribes everything and picks up your style from how you speak.",
-    target: "tour-mic",
+    icon: Icon.picker,
+    title: 'answer verova\'s questions',
+    description: 'when verova gives you numbered options, a card picker pops up. tap an option or press 1–9 to reply instantly — or type your own answer.',
+    target: 'tour-chat',
+    badge: 'new',
   },
   {
-    title: "voice speed & mute",
-    description: "control how fast verova reads back your document. use 0.75× to slow down or 1.25× to speed up. mute shuts it off.",
-    target: "tour-voice-speed",
+    icon: Icon.attach,
+    title: 'attach files & drag-and-drop',
+    description: 'drag an image, PDF, or text file anywhere into the chat, or click 📎. verova reads it and works it into your document — great for drafts or resumes.',
+    target: 'tour-attach',
+    badge: 'new',
   },
   {
-    title: "your profile",
-    description: "as you chat, verova builds a profile — your tone, values, experiences. tap here any time to see what it knows.",
-    target: "tour-profile",
+    icon: Icon.voice,
+    title: 'go fully hands-free',
+    description: '"voice conversation" opens a live back-and-forth — verova speaks, you respond out loud. your document writes itself while you talk.',
+    target: 'tour-mic',
   },
   {
-    title: "document type",
-    description: "pick what you're writing — essay, cover letter, resume, bio, and more. you can switch before generating.",
-    target: "tour-doc-types",
+    icon: Icon.speed,
+    title: 'playback speed & mute',
+    description: 'control how fast verova reads back your document. 0.75× slows it down, 1.25× speeds it up. mute turns off voice entirely while keeping text.',
+    target: 'tour-voice-speed',
   },
   {
-    title: "your document",
-    description: "once you've talked enough, verova writes it right here — streaming live, in your voice, not AI voice.",
-    target: "tour-document",
+    icon: Icon.doctype,
+    title: 'what are you writing?',
+    description: 'pick your document type — essay, cover letter, bio, resume, email response, rewrite, or custom. you can switch any time before generating.',
+    target: 'tour-doc-types',
+  },
+  {
+    icon: Icon.profile,
+    title: 'your voice profile',
+    description: 'every conversation teaches verova more about you — tone, word choices, experiences. the more you chat, the more it sounds authentically like you.',
+    target: 'tour-profile',
+  },
+  {
+    icon: Icon.document,
+    title: 'your document builds here',
+    description: 'once verova has enough context, it\'ll ask if you\'re ready to write — or you can trigger it yourself. your document streams live, right here.',
+    target: 'tour-document',
   },
 ];
 
-// ---------------------------------------------------------------------------
-// Phase 2 — shown once the first document generates
-// ---------------------------------------------------------------------------
+// ── Phase 2: document — shown once the first document generates ─
 const documentSteps = [
   {
-    title: "your document is ready ✨",
-    description: "verova wrote this from your conversation. it should sound like you. here's how to work with it.",
+    icon: null,
+    title: 'your document is ready ✨',
+    description: 'written from your conversation — not a template. it should sound like you. here\'s everything you can do with it.',
     target: null,
+    isIntro: true,
   },
   {
-    title: "refine it",
-    description: "type an instruction — 'make it shorter', 'add more energy', 'less formal' — verova rewrites to match, instantly.",
-    target: "tour-refine",
+    icon: Icon.refine,
+    title: 'refine in plain english',
+    description: 'type an instruction like "make it less formal", "cut it by half", or "stronger opening" — verova rewrites the relevant part instantly.',
+    target: 'tour-refine',
   },
   {
-    title: "export your work",
-    description: "download as .docx for Word, .pdf to send anywhere, or .txt for plain text. copy pastes it to your clipboard.",
-    target: "tour-export",
+    icon: Icon.export,
+    title: 'export anywhere',
+    description: 'download as .docx (Word-ready), .pdf, or plain .txt. copy to clipboard in one click. share a public link others can view without an account.',
+    target: 'tour-export',
   },
   {
-    title: "version history",
-    description: "every time verova generates or refines your document, it saves a version. browse, preview, and restore any of them here.",
-    target: "tour-history",
+    icon: Icon.history,
+    title: 'version history',
+    description: 'every generation and refinement is auto-saved as a version. browse, preview, and restore any previous version without losing your current one.',
+    target: 'tour-history',
   },
   {
-    title: "attach files",
-    description: "attach an image, PDF, or text file and verova will read it — great for uploading a draft, resume, or reference material.",
-    target: "tour-attach",
+    icon: Icon.regen,
+    title: 'regenerate from scratch',
+    description: 'not happy with the direction? regenerate rewrites the whole document fresh from your conversation — keeping your voice, ditching the old draft.',
+    target: 'tour-regenerate',
   },
   {
-    title: "regenerate",
-    description: "want a completely fresh take? regenerate rewrites the whole document from scratch using your conversation.",
-    target: "tour-regenerate",
+    icon: Icon.attach,
+    title: 'attach context to the chat',
+    description: 'while editing you can still attach files to the chat — drop in a reference, an old draft, or a job description and ask verova to incorporate it.',
+    target: 'tour-attach',
   },
 ];
 
@@ -82,8 +124,8 @@ const STORAGE_KEYS = {
   document: 'verova_doc_tour_done',
 };
 
-const PAD = 10;
-const CARD_W = 420;
+const PAD = 12;
+const CARD_W = 440;
 
 export default function ProjectTour({ phase, onComplete }) {
   const steps = phase === 'document' ? documentSteps : entrySteps;
@@ -92,6 +134,7 @@ export default function ProjectTour({ phase, onComplete }) {
   const [targetRect, setTargetRect] = useState(null);
 
   const current = steps[step];
+  const isLast = step === steps.length - 1;
 
   useEffect(() => {
     if (!current.target) { setTargetRect(null); return; }
@@ -118,28 +161,45 @@ export default function ProjectTour({ phase, onComplete }) {
     }
   }, [step, steps.length, dismiss]);
 
-  const isLast = step === steps.length - 1;
+  // Keyboard nav
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') dismiss();
+      if (e.key === 'ArrowRight') next();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [next, dismiss]);
 
+  // Card position
   let cardStyle;
   if (targetRect) {
     const vh = window.innerHeight;
     const vw = window.innerWidth;
     const gap = 16;
+    const cardH = 240;
     let top = targetRect.bottom + PAD + gap;
-    if (top + 290 > vh) top = Math.max(16, targetRect.top - PAD - gap - 290);
-    const left = Math.max(16, Math.min(targetRect.left + targetRect.width / 2 - CARD_W / 2, vw - CARD_W - 16));
-    cardStyle = { position: 'fixed', top, left, width: CARD_W };
+    if (top + cardH > vh) top = Math.max(16, targetRect.top - PAD - gap - cardH);
+    const cardW = Math.min(CARD_W, vw - 32);
+    const left = Math.max(16, Math.min(targetRect.left + targetRect.width / 2 - cardW / 2, vw - cardW - 16));
+    cardStyle = { position: 'fixed', top, left, width: cardW };
   } else {
-    cardStyle = { position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: CARD_W };
+    cardStyle = {
+      position: 'fixed', top: '50%', left: '50%',
+      transform: 'translate(-50%, -50%)',
+      width: `min(${CARD_W}px, calc(100vw - 32px))`,
+    };
   }
 
   return (
     <div className="fixed inset-0 z-[9998]">
+      {/* Overlay */}
       <div
-        className={`absolute inset-0 ${!targetRect ? 'bg-black/60 backdrop-blur-sm' : ''}`}
+        className={`absolute inset-0 ${!targetRect ? 'bg-black/65 backdrop-blur-sm' : ''}`}
         onClick={dismiss}
       />
 
+      {/* Spotlight */}
       {targetRect && (
         <div
           className="pointer-events-none absolute"
@@ -148,51 +208,85 @@ export default function ProjectTour({ phase, onComplete }) {
             top: targetRect.top - PAD,
             width: targetRect.width + PAD * 2,
             height: targetRect.height + PAD * 2,
-            borderRadius: 12,
-            transition: 'left 0.25s cubic-bezier(0.16,1,0.3,1), top 0.25s cubic-bezier(0.16,1,0.3,1), width 0.25s cubic-bezier(0.16,1,0.3,1), height 0.25s cubic-bezier(0.16,1,0.3,1)',
-            boxShadow: '0 0 0 9999px rgba(0,0,0,0.65), 0 0 0 2px rgba(245,166,35,0.7), 0 0 32px rgba(245,166,35,0.45)',
+            borderRadius: 14,
+            transition: 'all 0.28s cubic-bezier(0.16,1,0.3,1)',
+            boxShadow: '0 0 0 9999px rgba(0,0,0,0.7), 0 0 0 2px rgba(245,166,35,0.75), 0 0 40px rgba(245,166,35,0.4)',
           }}
         />
       )}
 
+      {/* Card */}
       <div
         className={`z-[9999] transition-opacity duration-150 ${fadeIn ? 'opacity-100' : 'opacity-0'}`}
         style={cardStyle}
         onClick={e => e.stopPropagation()}
       >
-        <div className="bg-[#141420] border border-amber-400/30 rounded-2xl p-7 shadow-[0_20px_60px_rgba(0,0,0,0.8)] animate-tour-card">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="text-[11px] font-body text-amber-400/50 uppercase tracking-widest">
-              {phase === 'document' ? 'document tools' : 'getting started'} · {step + 1}/{steps.length}
-            </span>
-          </div>
-          <h2 className="font-heading text-2xl text-[#f0ece4]">{current.title}</h2>
-          <p className="text-white/60 text-[15px] font-body mt-3 leading-relaxed">{current.description}</p>
+        <div className="bg-[#0e0e1a] border border-white/[0.09] rounded-[20px] shadow-[0_24px_70px_rgba(0,0,0,0.85)] overflow-hidden animate-tour-card">
 
-          <div className="flex items-center gap-2 mt-6">
-            {steps.map((_, i) => (
-              <div
-                key={i}
-                className={`rounded-full transition-all duration-200 ${
-                  i === step ? 'w-5 h-1.5 bg-amber-400' : i < step ? 'w-1.5 h-1.5 bg-amber-400/30' : 'w-1.5 h-1.5 bg-white/15'
-                }`}
-              />
-            ))}
-          </div>
+          {/* Intro/phase title card */}
+          {current.isIntro && (
+            <div style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(245,166,35,0.15) 0%, transparent 65%)', padding: '32px 32px 0', borderBottom: '1px solid rgba(255,255,255,0.06)', textAlign: 'center', paddingBottom: 24 }}>
+              <div style={{ display: 'inline-block', padding: '4px 12px', borderRadius: 20, background: 'rgba(245,166,35,0.12)', border: '1px solid rgba(245,166,35,0.25)', color: 'rgba(245,166,35,0.9)', fontSize: 11, fontFamily: 'inherit', marginBottom: 16, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+                {phase === 'document' ? 'document tools' : 'getting started'}
+              </div>
+              <h2 className="font-heading text-[1.7rem] text-[#f0ece4] tracking-[-0.025em] leading-snug mb-3">{current.title}</h2>
+              <p className="font-body text-white/50 text-[14px] leading-relaxed">{current.description}</p>
+            </div>
+          )}
 
-          <div className="flex items-center justify-between mt-6">
-            <button
-              onClick={dismiss}
-              className="text-white/30 text-sm font-body hover:text-white/55 transition-colors"
-            >
-              skip all
-            </button>
-            <button
-              onClick={next}
-              className="px-6 py-2.5 rounded-full bg-amber-400 text-[#0a0a0f] text-sm font-body font-medium hover:bg-amber-300 transition-all"
-            >
-              {isLast ? "got it ✓" : 'next →'}
-            </button>
+          {/* Regular step */}
+          {!current.isIntro && (
+            <div style={{ padding: '28px 32px 0' }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14, marginBottom: 14 }}>
+                <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(245,166,35,0.1)', border: '1px solid rgba(245,166,35,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(245,166,35,0.8)', flexShrink: 0, marginTop: 2 }}>
+                  {current.icon}
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                    <h2 className="font-heading text-[1.3rem] text-[#f0ece4] tracking-[-0.02em] leading-snug">{current.title}</h2>
+                    {current.badge && (
+                      <span style={{ fontSize: 9, fontFamily: 'inherit', fontWeight: 600, color: '#0a0a0f', background: 'rgba(245,166,35,0.9)', borderRadius: 4, padding: '2px 6px', letterSpacing: '0.05em', textTransform: 'uppercase', flexShrink: 0 }}>
+                        {current.badge}
+                      </span>
+                    )}
+                  </div>
+                  <p className="font-body text-white/55 text-[14px] leading-[1.7]">{current.description}</p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Footer */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 32px 24px' }}>
+            {/* Step counter + dots */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.2)', fontFamily: 'inherit', letterSpacing: '0.06em' }}>
+                {step + 1} / {steps.length}
+              </span>
+              <div style={{ display: 'flex', gap: 4 }}>
+                {steps.map((_, i) => (
+                  <div key={i} style={{ borderRadius: 3, transition: 'all 0.2s', width: i === step ? 16 : 5, height: 5, background: i === step ? 'rgba(245,166,35,1)' : i < step ? 'rgba(245,166,35,0.3)' : 'rgba(255,255,255,0.12)' }} />
+                ))}
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+              <button
+                onClick={dismiss}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.25)', fontSize: 13, fontFamily: 'inherit', padding: '0 4px' }}
+                onMouseEnter={e => e.currentTarget.style.color = 'rgba(255,255,255,0.5)'}
+                onMouseLeave={e => e.currentTarget.style.color = 'rgba(255,255,255,0.25)'}
+              >
+                skip all
+              </button>
+              <button
+                onClick={next}
+                style={{ padding: '9px 22px', borderRadius: 100, background: 'rgba(245,166,35,1)', color: '#0a0a0f', fontSize: 13, fontFamily: 'inherit', fontWeight: 600, border: 'none', cursor: 'pointer' }}
+                onMouseEnter={e => e.currentTarget.style.background = 'rgba(253,186,58,1)'}
+                onMouseLeave={e => e.currentTarget.style.background = 'rgba(245,166,35,1)'}
+              >
+                {isLast ? 'got it ✓' : 'next →'}
+              </button>
+            </div>
           </div>
         </div>
       </div>
