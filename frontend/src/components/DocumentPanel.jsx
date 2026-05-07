@@ -707,6 +707,7 @@ export default function DocumentPanel({
     });
     const blob = await Packer.toBlob(doc);
     saveAs(blob, `verova-${documentType.replace(' ', '-')}.docx`);
+    if (projectId && project?.status !== 'completed') updateProjectFields(projectId, { status: 'completed' }).catch(() => {});
   };
 
   const handleDownloadPdf = () => {
@@ -736,6 +737,7 @@ export default function DocumentPanel({
     win.document.close();
     win.focus();
     win.print();
+    if (projectId && project?.status !== 'completed') updateProjectFields(projectId, { status: 'completed' }).catch(() => {});
   };
 
   const handleDownload = () => {
@@ -747,6 +749,7 @@ export default function DocumentPanel({
     a.download = `verova-${documentType.replace(' ', '-')}.txt`;
     a.click();
     URL.revokeObjectURL(url);
+    if (projectId && project?.status !== 'completed') updateProjectFields(projectId, { status: 'completed' }).catch(() => {});
   };
 
   const isEmpty = !document && !isStreaming;
