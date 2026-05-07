@@ -10,6 +10,10 @@ import StarterKit from '@tiptap/starter-kit';
 import TextAlign from '@tiptap/extension-text-align';
 import { marked } from 'marked';
 import fastDiff from 'fast-diff';
+import RefineInputSection from './document/RefineInputSection';
+import EmailPanelSection from './document/EmailPanelSection';
+import FormattingToolbar from './document/FormattingToolbar';
+import ShareExportPanel from './document/ShareExportPanel';
 
 const DOC_TYPES = ['essay', 'cover letter', 'resume', 'bio', 'email response', 'rewrite', 'other'];
 
@@ -972,254 +976,43 @@ export default function DocumentPanel({
       </div>
 
       {/* Formatting toolbar — below unified toolbar, only when document exists and not streaming */}
-      {document && !isStreaming && (
-        <div className="border-b border-white/[0.06] shrink-0 flex items-center gap-0.5 px-5 py-2 bg-[#0a0a0f]/60 overflow-x-auto scrollbar-hide animate-fade-in">
-          <Tooltip text="bold" position="bottom">
-            <button onClick={() => editor?.chain().focus().toggleBold().run()}
-              className={['w-7 h-7 rounded flex items-center justify-center text-xs font-bold transition-all',
-                editor?.isActive('bold') ? 'bg-amber-400/15 text-amber-400' : 'text-white/40 hover:text-white/80 hover:bg-white/[0.06]'
-              ].join(' ')}>B</button>
-          </Tooltip>
-          <Tooltip text="italic" position="bottom">
-            <button onClick={() => editor?.chain().focus().toggleItalic().run()}
-              className={['w-7 h-7 rounded flex items-center justify-center text-xs italic transition-all',
-                editor?.isActive('italic') ? 'bg-amber-400/15 text-amber-400' : 'text-white/40 hover:text-white/80 hover:bg-white/[0.06]'
-              ].join(' ')}>I</button>
-          </Tooltip>
-          <Tooltip text="strikethrough" position="bottom">
-            <button onClick={() => editor?.chain().focus().toggleStrike().run()}
-              className={['w-7 h-7 rounded flex items-center justify-center text-xs line-through transition-all',
-                editor?.isActive('strike') ? 'bg-amber-400/15 text-amber-400' : 'text-white/40 hover:text-white/80 hover:bg-white/[0.06]'
-              ].join(' ')}>S</button>
-          </Tooltip>
-
-          <span className="w-px h-4 bg-white/[0.08] mx-1.5 shrink-0" />
-
-          {[1, 2, 3].map((level) => (
-            <Tooltip key={level} text={`heading ${level}`} position="bottom">
-              <button onClick={() => editor?.chain().focus().toggleHeading({ level }).run()}
-                className={['w-7 h-7 rounded flex items-center justify-center text-[10px] font-semibold transition-all',
-                  editor?.isActive('heading', { level }) ? 'bg-amber-400/15 text-amber-400' : 'text-white/40 hover:text-white/80 hover:bg-white/[0.06]'
-                ].join(' ')}>H{level}</button>
-            </Tooltip>
-          ))}
-
-          <span className="w-px h-4 bg-white/[0.08] mx-1.5 shrink-0" />
-
-          <Tooltip text="bullet list" position="bottom">
-            <button onClick={() => editor?.chain().focus().toggleBulletList().run()}
-              className={['w-7 h-7 rounded flex items-center justify-center transition-all',
-                editor?.isActive('bulletList') ? 'bg-amber-400/15 text-amber-400' : 'text-white/40 hover:text-white/80 hover:bg-white/[0.06]'
-              ].join(' ')}>
-              <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><circle cx="2" cy="4" r="1.2" fill="currentColor"/><circle cx="2" cy="8" r="1.2" fill="currentColor"/><circle cx="2" cy="12" r="1.2" fill="currentColor"/><path d="M5 4h7M5 8h7M5 12h7" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
-            </button>
-          </Tooltip>
-          <Tooltip text="numbered list" position="bottom">
-            <button onClick={() => editor?.chain().focus().toggleOrderedList().run()}
-              className={['w-7 h-7 rounded flex items-center justify-center transition-all',
-                editor?.isActive('orderedList') ? 'bg-amber-400/15 text-amber-400' : 'text-white/40 hover:text-white/80 hover:bg-white/[0.06]'
-              ].join(' ')}>
-              <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><text x="0.5" y="5.5" fontSize="4.5" fill="currentColor" fontFamily="sans-serif">1.</text><text x="0.5" y="9.5" fontSize="4.5" fill="currentColor" fontFamily="sans-serif">2.</text><text x="0" y="13.5" fontSize="4.5" fill="currentColor" fontFamily="sans-serif">3.</text><path d="M6 4h6M6 8h6M6 12h6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
-            </button>
-          </Tooltip>
-
-          <span className="w-px h-4 bg-white/[0.08] mx-1.5 shrink-0" />
-
-          {[
-            { align: 'left',    icon: 'M2 4h10M2 7h7M2 10h10M2 13h7' },
-            { align: 'center',  icon: 'M2 4h10M3.5 7h7M2 10h10M3.5 13h7' },
-            { align: 'right',   icon: 'M2 4h10M5 7h7M2 10h10M5 13h7' },
-            { align: 'justify', icon: 'M2 4h10M2 7h10M2 10h10M2 13h8' },
-          ].map(({ align, icon }) => (
-            <Tooltip key={align} text={`align ${align}`} position="bottom">
-              <button onClick={() => editor?.chain().focus().setTextAlign(align).run()}
-                className={['w-7 h-7 rounded flex items-center justify-center transition-all',
-                  editor?.isActive({ textAlign: align }) ? 'bg-amber-400/15 text-amber-400' : 'text-white/40 hover:text-white/80 hover:bg-white/[0.06]'
-                ].join(' ')}>
-                <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
-                  <path d={icon} stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
-                </svg>
-              </button>
-            </Tooltip>
-          ))}
-
-          <span className="w-px h-4 bg-white/[0.08] mx-1.5 shrink-0" />
-
-          <Tooltip text="font size" position="bottom">
-            <select value={fontSize} onChange={e => setFontSize(Number(e.target.value))}
-              className="h-7 px-1.5 rounded bg-white/[0.04] text-white/50 text-[11px] font-body border border-white/[0.06] hover:bg-white/[0.07] focus:outline-none cursor-pointer transition-all">
-              {[12, 13, 14, 15, 16, 17, 18, 20, 22, 24].map(s => (
-                <option key={s} value={s}>{s}px</option>
-              ))}
-            </select>
-          </Tooltip>
-
-          {/* Resume photo button — persistent fallback after offer dismissed */}
-          {documentType === 'resume' && !showPhotoUpload && (
-            <button
-              onClick={onRequestPhotoUpload}
-              className="ml-auto flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-body text-white/25 hover:text-white/50 hover:bg-white/[0.04] transition-all uppercase tracking-widest shrink-0"
-            >
-              <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
-                <circle cx="6" cy="4.5" r="2.2" stroke="currentColor" strokeWidth="1.2"/>
-                <path d="M1.5 11.5c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
-              </svg>
-              photo
-            </button>
-          )}
-        </div>
-      )}
+      <FormattingToolbar
+        document={document}
+        isStreaming={isStreaming}
+        editor={editor}
+        fontSize={fontSize}
+        setFontSize={setFontSize}
+        documentType={documentType}
+        onRequestPhotoUpload={onRequestPhotoUpload}
+        showPhotoUpload={showPhotoUpload}
+      />
 
       {/* Share & Export panel */}
-      {showSharePanel && (
-        <>
-          {/* Backdrop */}
-          <div className="fixed inset-0 z-40" onClick={() => { setShowSharePanel(false); setDeleteConfirm(false); }} />
-          {/* Panel */}
-          <div className="absolute top-[52px] right-4 z-50 w-72 bg-[#111118] border border-white/[0.08] rounded-2xl shadow-2xl overflow-hidden animate-fade-in">
-
-            {/* Header */}
-            <div className="px-5 py-3.5 border-b border-white/[0.06] flex items-center justify-between">
-              <span className="font-heading text-[#f0ece4] text-sm">share & export</span>
-              <button onClick={() => { setShowSharePanel(false); setDeleteConfirm(false); }} className="text-white/25 hover:text-white/60 transition-colors">
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
-              </button>
-            </div>
-
-            {/* Share link */}
-            <div className="px-5 py-4 border-b border-white/[0.06]">
-              <p className="text-white/30 text-[9px] font-body uppercase tracking-widest mb-2.5">share</p>
-              <button
-                onClick={handleCopyShareLink}
-                disabled={shareLinkLoading}
-                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-amber-400/10 border border-amber-400/20 text-amber-400/90 text-xs font-body hover:bg-amber-400/18 hover:border-amber-400/35 transition-all duration-200 disabled:opacity-50"
-              >
-                <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
-                  <path d="M5.5 7.5a3.5 3.5 0 0 0 5.3.4l1.5-1.5a3.5 3.5 0 0 0-5-5L6.5 2.8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
-                  <path d="M8.5 6.5a3.5 3.5 0 0 0-5.3-.4L1.7 7.6a3.5 3.5 0 0 0 5 5l.8-.8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
-                </svg>
-                {shareLinkLoading ? 'generating...' : shareLinkCopied ? 'link copied ✓' : 'copy shareable link'}
-              </button>
-            </div>
-
-            {/* Export */}
-            <div className="px-5 py-4 border-b border-white/[0.06]">
-              <p className="text-white/30 text-[9px] font-body uppercase tracking-widest mb-3">export</p>
-
-              {/* Local file formats — 4 equal columns */}
-              <div className="grid grid-cols-4 gap-2 mb-2">
-                {[
-                  {
-                    label: copied ? 'copied ✓' : 'copy',
-                    icon: <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="5" y="5" width="9" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.3"/><path d="M3 10V3a1 1 0 011-1h7" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>,
-                    onClick: () => { handleCopy(); },
-                  },
-                  {
-                    label: '.docx',
-                    icon: <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 2h7l3 3v9a1 1 0 01-1 1H4a1 1 0 01-1-1V3a1 1 0 011-1z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/><path d="M10 2v3h3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/><path d="M5.5 9.5l1 3 1-2.5 1 2.5 1-3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/></svg>,
-                    onClick: handleDownloadDocx,
-                  },
-                  {
-                    label: '.pdf',
-                    icon: <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 2h7l3 3v9a1 1 0 01-1 1H4a1 1 0 01-1-1V3a1 1 0 011-1z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/><path d="M10 2v3h3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/><path d="M5.5 8.5h2a1 1 0 010 2H5.5v-3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/></svg>,
-                    onClick: handleDownloadPdf,
-                  },
-                  {
-                    label: '.txt',
-                    icon: <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 2h7l3 3v9a1 1 0 01-1 1H4a1 1 0 01-1-1V3a1 1 0 011-1z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/><path d="M10 2v3h3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/><path d="M5 8.5h4M7 8.5v3.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>,
-                    onClick: handleDownload,
-                  },
-                ].map(({ label, icon, onClick }) => (
-                  <button
-                    key={label}
-                    onClick={onClick}
-                    className="flex flex-col items-center gap-2 py-3 px-1 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-white/50 hover:text-white/80 transition-all duration-150 group"
-                  >
-                    <span className="text-white/40 group-hover:text-white/70 transition-colors">{icon}</span>
-                    <span className="text-[10px] font-body leading-none">{label}</span>
-                  </button>
-                ))}
-              </div>
-
-              {/* Google Drive — full width */}
-              <button
-                onClick={handleSaveToDrive}
-                disabled={driveSaving}
-                className="w-full flex items-center justify-center gap-2.5 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-white/50 hover:text-white/80 transition-all duration-150 disabled:opacity-40"
-              >
-                {driveSaved ? (
-                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8l4 4 6-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                ) : (
-                  <svg width="14" height="12" viewBox="0 0 87 78" fill="none">
-                    <path d="M28.5 0L0 48.5L14.25 73.5L42.75 24.5L28.5 0Z" fill="currentColor" fillOpacity="0.7"/>
-                    <path d="M58.5 0L87 48.5L72.75 73.5L44.25 24.5L58.5 0Z" fill="currentColor" fillOpacity="0.5"/>
-                    <path d="M0 48.5H87L72.75 73.5H14.25L0 48.5Z" fill="currentColor" fillOpacity="0.9"/>
-                  </svg>
-                )}
-                <span className="text-[11px] font-body">
-                  {driveSaving ? 'opening...' : driveSaved ? 'opened in Drive ✓' : 'open in Google Drive'}
-                </span>
-              </button>
-              {driveError && (
-                <p className="text-[10px] font-body text-red-400/60 mt-2 text-center">{driveError}</p>
-              )}
-            </div>
-
-            {/* Project actions */}
-            <div className="px-5 py-4">
-              <p className="text-white/30 text-[9px] font-body uppercase tracking-widest mb-2.5">project</p>
-              <div className="flex flex-col gap-0.5">
-
-                {/* Pin / Unpin */}
-                {onPinToggle && (
-                  <button
-                    onClick={() => { onPinToggle(!project?.pinned); setShowSharePanel(false); }}
-                    className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-body text-white/50 hover:bg-white/[0.04] hover:text-white/80 transition-all text-left"
-                  >
-                    <svg width="12" height="13" viewBox="0 0 10 12" fill="none" className="shrink-0">
-                      <path d="M7 0 L10 3 L7.5 5.5 L7.5 8 L5 11 L5 5.5 L2.5 3 Z" stroke="currentColor" strokeWidth="1.1" strokeLinejoin="round"/>
-                      <path d="M0 12 L3.5 8.5" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round"/>
-                    </svg>
-                    {project?.pinned ? 'unpin project' : 'pin project'}
-                    {project?.pinned && <span className="ml-auto text-amber-400/50 text-[9px]">pinned</span>}
-                  </button>
-                )}
-
-                {/* Delete */}
-                {onDelete && (
-                  deleteConfirm ? (
-                    <div className="flex items-center gap-2 px-3 py-2">
-                      <span className="text-[11px] font-body text-white/40 flex-1">delete project?</span>
-                      <button
-                        onClick={async () => { setShowSharePanel(false); setDeleteConfirm(false); await onDelete(); }}
-                        className="px-2.5 py-1 rounded-lg text-[10px] font-body bg-red-500/15 text-red-400 hover:bg-red-500/25 transition-all"
-                      >
-                        delete
-                      </button>
-                      <button
-                        onClick={() => setDeleteConfirm(false)}
-                        className="px-2.5 py-1 rounded-lg text-[10px] font-body bg-white/[0.05] text-white/40 hover:bg-white/[0.08] transition-all"
-                      >
-                        cancel
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      onClick={() => setDeleteConfirm(true)}
-                      className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-body text-red-400/50 hover:bg-red-400/[0.06] hover:text-red-400/80 transition-all text-left"
-                    >
-                      <svg width="11" height="12" viewBox="0 0 11 12" fill="none" className="shrink-0">
-                        <path d="M1 3h9M4 3V2h3v1M2 3l.5 7.5a.5.5 0 0 0 .5.5h5a.5.5 0 0 0 .5-.5L9 3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
-                      </svg>
-                      delete project
-                    </button>
-                  )
-                )}
-              </div>
-            </div>
-          </div>
-        </>
-      )}
+      <ShareExportPanel
+        showSharePanel={showSharePanel}
+        setShowSharePanel={setShowSharePanel}
+        deleteConfirm={deleteConfirm}
+        setDeleteConfirm={setDeleteConfirm}
+        document={document}
+        editor={editor}
+        project={project}
+        documentType={documentType}
+        handleCopyShareLink={handleCopyShareLink}
+        shareLinkLoading={shareLinkLoading}
+        shareLinkCopied={shareLinkCopied}
+        handleCopy={handleCopy}
+        copied={copied}
+        handleDownloadDocx={handleDownloadDocx}
+        handleDownloadPdf={handleDownloadPdf}
+        handleDownload={handleDownload}
+        handleSaveToDrive={handleSaveToDrive}
+        saving={driveSaving}
+        saved={driveSaved}
+        driveError={driveError}
+        onPinToggle={onPinToggle}
+        onDelete={onDelete}
+        projectId={projectId}
+      />
 
       {/* Version history panel */}
       {/* Version history overlay */}
@@ -1435,64 +1228,25 @@ export default function DocumentPanel({
       )}
 
       {/* Refine input */}
-      {showUpdateBox && (
-        <div className="px-6 py-3 border-b border-white/[0.06] shrink-0 flex gap-2">
-          <input
-            type="text"
-            value={updateInput}
-            onChange={e => setUpdateInput(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && handleUpdate()}
-            placeholder='e.g. "make it less formal" or "add more about my design work"'
-            autoFocus
-            className="flex-1 bg-transparent text-[#f0ece4] text-sm placeholder-white/20 outline-none font-body"
-          />
-          <button
-            onClick={handleUpdate}
-            disabled={!updateInput.trim()}
-            className="px-3 py-1 rounded-full text-xs font-body bg-amber-400 text-[#0a0a0f] disabled:opacity-30 hover:bg-amber-300 transition-all duration-200"
-          >
-            apply
-          </button>
-        </div>
-      )}
+      <RefineInputSection
+        showUpdateBox={showUpdateBox}
+        updateInput={updateInput}
+        setUpdateInput={setUpdateInput}
+        handleUpdate={handleUpdate}
+        isStreaming={isStreaming}
+      />
 
       {/* Original email panel — shown only for email response projects */}
-      {documentType === 'email response' && (
-        <div className="border-b border-white/[0.06] shrink-0 flex flex-col" style={{ height: emailPanelHeight }}>
-          <div className="px-6 pt-2.5 pb-1 flex items-center justify-between shrink-0">
-            <span className="text-[10px] font-body text-white/30 uppercase tracking-widest">original email</span>
-            {!originalEmail && (
-              <span className="text-[10px] font-body text-amber-400/40">paste the email you're replying to</span>
-            )}
-          </div>
-          <textarea
-            value={originalEmail}
-            onChange={e => handleOriginalEmailChange(e.target.value)}
-            placeholder="paste the email you're replying to here..."
-            className="flex-1 px-6 pb-2 bg-transparent text-sm text-[#f0ece4]/70 placeholder-white/15 outline-none font-body resize-none leading-relaxed overflow-y-auto scrollbar-hide"
-            spellCheck={false}
-          />
-          {/* Drag handle */}
-          <div
-            className="h-3 flex items-center justify-center cursor-row-resize shrink-0 group"
-            onMouseDown={(e) => {
-              e.preventDefault();
-              emailDragRef.current = true;
-              emailDragStartYRef.current = e.clientY;
-              emailDragStartHRef.current = emailPanelHeight;
-              window.document.body.style.cursor = 'row-resize';
-              window.document.body.style.userSelect = 'none';
-            }}
-            onTouchStart={(e) => {
-              emailDragRef.current = true;
-              emailDragStartYRef.current = e.touches[0].clientY;
-              emailDragStartHRef.current = emailPanelHeight;
-            }}
-          >
-            <div className="w-8 h-[3px] rounded-full bg-white/[0.08] group-hover:bg-amber-400/30 transition-colors duration-200" />
-          </div>
-        </div>
-      )}
+      <EmailPanelSection
+        documentType={documentType}
+        originalEmail={originalEmail}
+        handleOriginalEmailChange={handleOriginalEmailChange}
+        emailPanelHeight={emailPanelHeight}
+        emailDragRef={emailDragRef}
+        emailDragStartYRef={emailDragStartYRef}
+        emailDragStartHRef={emailDragStartHRef}
+        setEmailPanelHeight={setEmailPanelHeight}
+      />
 
       {/* Document body */}
       <div id="tour-document" ref={docScrollRef} className="flex-1 overflow-y-auto scrollbar-show" style={{ padding: '36px 28px 80px', background: 'var(--ds-bg)', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain' }}>
