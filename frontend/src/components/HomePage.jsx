@@ -47,6 +47,14 @@ export default function HomePage() {
   const [profileData, setProfileData] = useState(null);
 
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
+
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, []);
 
   const navigate = useNavigate();
   const { isLight, toggle: toggleTheme } = useTheme();
@@ -190,6 +198,164 @@ export default function HomePage() {
     'essay': 'ES', 'cover letter': 'CL', 'bio': 'BIO',
     'resume': 'RÉS', 'email response': 'EM', 'rewrite': 'RW', 'other': '…',
   };
+
+  // ── Mobile view ───────────────────────────────────────────────
+  if (isMobile) return (
+    <div style={{ height: '100dvh', display: 'flex', flexDirection: 'column', background: 'var(--ds-bg)', overflow: 'hidden' }}>
+      {/* Modals */}
+      {showModal && <NewProjectModal initialTab={modalInitialTab} onClose={() => setShowModal(false)} onCreate={handleCreate} />}
+      {showTour && <OnboardingTour onComplete={() => setShowTour(false)} />}
+
+      {/* Search overlay */}
+      {mobileSearchOpen && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'var(--ds-bg)', display: 'flex', flexDirection: 'column' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', borderBottom: '1px solid var(--ds-line)' }}>
+            <button onClick={() => { setMobileSearchOpen(false); setSearchQuery(''); }} style={{ background: 'none', border: 'none', color: 'var(--ds-ink-2)', cursor: 'pointer', padding: 4, display: 'grid', placeItems: 'center' }}>
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 16L7 10l6-6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            </button>
+            <input autoFocus value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Search projects..." style={{ flex: 1, background: 'none', border: 'none', outline: 'none', fontSize: 17, color: 'var(--ds-ink)', fontFamily: 'inherit' }} />
+            {searchQuery && <button onClick={() => setSearchQuery('')} style={{ background: 'none', border: 'none', color: 'var(--ds-ink-3)', cursor: 'pointer', padding: 4 }}><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 2l12 12M14 2L2 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg></button>}
+          </div>
+          <div style={{ display: 'flex', gap: 8, padding: '10px 16px', overflowX: 'auto', scrollbarWidth: 'none', borderBottom: '1px solid var(--ds-line)', flexShrink: 0 }}>
+            {['all', ...DOC_TYPES].map(f => (
+              <button key={f} onClick={() => setActiveFilter(f)} style={{ flexShrink: 0, padding: '6px 16px', borderRadius: 100, border: `1px solid ${activeFilter === f ? 'var(--ds-ink)' : 'var(--ds-line)'}`, background: activeFilter === f ? 'var(--ds-ink)' : 'var(--ds-surface)', color: activeFilter === f ? 'var(--ds-bg)' : 'var(--ds-ink-2)', fontSize: 13, fontFamily: 'inherit', cursor: 'pointer', textTransform: 'capitalize', whiteSpace: 'nowrap' }}>{f}</button>
+            ))}
+          </div>
+          <div style={{ flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch' }}>
+            {filteredProjects.length === 0 ? (
+              <div style={{ padding: '48px 16px', textAlign: 'center', color: 'var(--ds-ink-3)', fontSize: 14 }}>no projects found</div>
+            ) : filteredProjects.map(p => (
+              <div key={p.id} onClick={() => { setMobileSearchOpen(false); navigate(`/project/${p.id}`); }} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 16px', borderBottom: '1px solid var(--ds-line)', cursor: 'pointer' }}>
+                <div style={{ width: 36, height: 36, borderRadius: 8, background: TYPE_COLORS[p.document_type] || '#78909c', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+                  <span style={{ fontSize: 9, fontWeight: 700, color: '#fff', letterSpacing: '0.05em' }}>{TYPE_ABBR[p.document_type] || '…'}</span>
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <p style={{ margin: 0, fontSize: 15, color: 'var(--ds-ink)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.title || 'untitled'}</p>
+                  <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--ds-ink-3)', textTransform: 'capitalize' }}>{p.document_type}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Top pill nav bar */}
+      <div style={{ padding: '12px 14px 6px', flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--ds-surface)', borderRadius: 100, padding: '8px 8px 8px 16px', border: '1px solid var(--ds-line)' }}>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style={{ color: 'var(--ds-ink-3)', flexShrink: 0 }}><circle cx="7" cy="7" r="4.5" stroke="currentColor" strokeWidth="1.3"/><path d="M10.5 10.5L13.5 13.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
+          <span style={{ flex: 1, fontFamily: 'Instrument Serif', fontSize: 18, color: 'var(--ds-ink)', letterSpacing: '-0.015em' }}>verova</span>
+          <button onClick={toggleTheme} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ds-ink-3)', padding: 6, display: 'grid', placeItems: 'center' }}>
+            {isLight ? <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="3" stroke="currentColor" strokeWidth="1.4"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>
+            : <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M13 8.5A6 6 0 1 1 5.5 1a4.5 4.5 0 0 0 7.5 7.5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/></svg>}
+          </button>
+          {isPro && <span style={{ fontSize: 11, color: 'var(--ds-amber)', background: 'rgba(245,166,35,0.1)', borderRadius: 100, padding: '4px 10px', border: '1px solid rgba(245,166,35,0.2)', whiteSpace: 'nowrap', flexShrink: 0 }}>Pro ✦</span>}
+          <UserButton appearance={{ elements: { avatarBox: 'w-8 h-8' } }} />
+        </div>
+      </div>
+
+      {/* Scrollable content */}
+      <div style={{ flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain' }}>
+        {/* Heading + new project */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', padding: '16px 16px 8px' }}>
+          <div>
+            <h1 style={{ fontFamily: 'Instrument Serif', fontSize: 38, margin: 0, lineHeight: 1, color: 'var(--ds-ink)', letterSpacing: '-0.02em' }}>
+              Your <em style={{ fontStyle: 'italic', color: 'var(--ds-ink-3)' }}>projects.</em>
+            </h1>
+            <p style={{ margin: '6px 0 0', fontSize: 12, color: 'var(--ds-ink-3)', fontFamily: 'inherit' }}>{projects.length} project{projects.length !== 1 ? 's' : ''}</p>
+          </div>
+          <button onClick={() => { setModalInitialTab('new'); setShowModal(true); }} style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6, background: 'var(--ds-ink)', color: 'var(--ds-bg)', borderRadius: 100, padding: '10px 18px', border: 'none', fontFamily: 'inherit', fontSize: 13, fontWeight: 500, cursor: 'pointer', whiteSpace: 'nowrap', marginLeft: 12 }}>
+            + new project
+          </button>
+        </div>
+
+        {/* Voice profile card */}
+        {user && (
+          <div style={{ margin: '8px 14px 12px', borderRadius: 20, background: 'var(--ds-surface)', border: '1px solid var(--ds-line)', padding: '18px' }}>
+            <div style={{ display: 'flex', gap: 14, alignItems: 'center', marginBottom: 14 }}>
+              <div style={{ width: 54, height: 54, borderRadius: 27, background: 'linear-gradient(135deg, #f5a623 0%, #9b5bf5 100%)', display: 'grid', placeItems: 'center', color: '#fff', fontSize: 22, fontFamily: 'Instrument Serif', flexShrink: 0 }}>
+                {(user?.firstName?.[0] || user?.emailAddresses?.[0]?.emailAddress?.[0] || 'V').toUpperCase()}
+              </div>
+              <div>
+                <p style={{ margin: 0, fontSize: 22, fontFamily: 'Instrument Serif', color: 'var(--ds-ink)', letterSpacing: '-0.02em', lineHeight: 1.1 }}>
+                  {[user?.firstName, user?.lastName].filter(Boolean).join(' ') || 'you'}
+                </p>
+                <p style={{ margin: '3px 0 0', fontSize: 13, color: 'var(--ds-ink-3)', fontFamily: 'inherit' }}>voice profile</p>
+              </div>
+            </div>
+            <div style={{ textAlign: 'right', fontSize: 12, color: 'var(--ds-ink-3)', fontFamily: 'var(--ds-font-mono)', marginBottom: 4 }}>{profileDepth}%</div>
+            <div style={{ height: 2, background: 'var(--ds-line)', borderRadius: 1 }}>
+              <div style={{ height: '100%', width: `${profileDepth}%`, background: 'var(--ds-amber)', borderRadius: 1, transition: 'width 0.6s ease' }} />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 14 }}>
+              <button onClick={() => projects[0] && navigate(`/project/${projects[0].id}`)} style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--ds-bg-elev)', border: '1px solid var(--ds-line)', borderRadius: 100, padding: '8px 18px', color: 'var(--ds-ink)', fontFamily: 'inherit', fontSize: 13, cursor: 'pointer' }}>
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 2l7 4-7 4V2z" fill="currentColor"/></svg>
+                Continue
+              </button>
+              <button style={{ background: 'none', border: 'none', color: 'var(--ds-ink-3)', cursor: 'pointer', fontSize: 20, padding: 8, lineHeight: 1 }}>···</button>
+            </div>
+          </div>
+        )}
+
+        {/* Search bar */}
+        <div style={{ padding: '0 14px 10px' }}>
+          <div onClick={() => setMobileSearchOpen(true)} style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--ds-surface)', borderRadius: 100, padding: '11px 18px', border: '1px solid var(--ds-line)', cursor: 'pointer' }}>
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" style={{ color: 'var(--ds-ink-3)', flexShrink: 0 }}><circle cx="7" cy="7" r="4.5" stroke="currentColor" strokeWidth="1.3"/><path d="M10.5 10.5L13.5 13.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
+            <span style={{ flex: 1, color: 'var(--ds-ink-3)', fontSize: 15, fontFamily: 'inherit' }}>search projects...</span>
+          </div>
+        </div>
+
+        {/* Filter chips */}
+        <div style={{ display: 'flex', gap: 8, padding: '0 14px 14px', overflowX: 'auto', scrollbarWidth: 'none' }}>
+          {['all', ...DOC_TYPES].map(f => (
+            <button key={f} onClick={() => setActiveFilter(f)} style={{ flexShrink: 0, padding: '8px 18px', borderRadius: 100, background: activeFilter === f ? 'var(--ds-ink)' : 'var(--ds-surface)', color: activeFilter === f ? 'var(--ds-bg)' : 'var(--ds-ink-2)', border: `1px solid ${activeFilter === f ? 'transparent' : 'var(--ds-line)'}`, fontSize: 13, fontFamily: 'inherit', cursor: 'pointer', textTransform: 'capitalize', whiteSpace: 'nowrap', fontWeight: activeFilter === f ? 500 : 400 }}>
+              {f === 'all' ? 'All' : f.charAt(0).toUpperCase() + f.slice(1)}
+            </button>
+          ))}
+        </div>
+
+        {/* Project grid — new project card first, then projects */}
+        {loading ? (
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, padding: '0 14px 32px' }}>
+            {[...Array(4)].map((_, i) => <div key={i} style={{ height: 160, borderRadius: 16, background: 'var(--ds-surface)' }} className="skeleton-shimmer" />)}
+          </div>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, padding: '0 14px 40px' }}>
+            {/* New project — keep existing dashed style */}
+            <div className="ds-new-card" onClick={() => { setModalInitialTab('new'); setShowModal(true); }} style={{ minHeight: 160, borderRadius: 16 }}>
+              <div className="ds-new-card-plus"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg></div>
+              <div className="ds-new-card-title">Start a <em>new</em> project</div>
+              <div className="ds-new-card-desc">one conversation. one document.</div>
+            </div>
+            {/* Project cards */}
+            {filteredProjects.map(p => {
+              const color = TYPE_COLORS[p.document_type] || '#78909c';
+              const abbr = TYPE_ABBR[p.document_type] || '…';
+              return (
+                <div key={p.id} onClick={() => navigate(`/project/${p.id}`)} style={{ background: 'var(--ds-surface)', border: '1px solid var(--ds-line)', borderRadius: 16, cursor: 'pointer', display: 'flex', flexDirection: 'column', minHeight: 160, overflow: 'hidden' }}>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '12px 12px 6px' }}>
+                    <div style={{ width: 28, height: 28, borderRadius: 6, background: color, display: 'grid', placeItems: 'center', flexShrink: 0, marginTop: 1 }}>
+                      <span style={{ fontSize: 7, fontWeight: 700, color: '#fff', letterSpacing: '0.04em' }}>{abbr}</span>
+                    </div>
+                    <span style={{ flex: 1, fontSize: 13, fontWeight: 500, color: 'var(--ds-ink)', lineHeight: 1.35, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{p.title || 'untitled'}</span>
+                  </div>
+                  <div style={{ flex: 1, margin: '0 8px 8px', borderRadius: 8, background: 'var(--ds-bg-elev)', overflow: 'hidden', minHeight: 80 }}>
+                    {p.preview ? (
+                      <div style={{ padding: '8px 10px', fontSize: 8, lineHeight: 1.6, color: 'var(--ds-ink-3)', display: '-webkit-box', WebkitLineClamp: 7, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{p.preview}</div>
+                    ) : (
+                      <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.4 }}>
+                        <span style={{ fontSize: 9, color: 'var(--ds-ink-3)', fontFamily: 'var(--ds-font-mono)' }}>no content yet</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+  // ── Desktop view ───────────────────────────────────────────────
 
   return (
     <div style={{ height: '100dvh', display: 'flex', flexDirection: 'column', background: 'var(--ds-bg)', overflow: 'hidden' }}>

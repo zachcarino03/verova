@@ -454,7 +454,7 @@ export default function Chat({
     stopSpeaking?.();
     const pendingAttachment = attachment;
     setAttachment(null);
-    onMessagesChange(prev => [...prev, { id: Date.now(), role: 'user', content: text, attachment: pendingAttachment || undefined }]);
+    onMessagesChange(prev => [...prev, { id: Date.now(), role: 'user', content: text, attachment: pendingAttachment || undefined, createdAt: Date.now() }]);
     setIsTyping(true);
     onAITyping?.(true);
 
@@ -486,7 +486,7 @@ export default function Chat({
             // In voice mode: skip streaming chat updates — add the full message at the end.
             // In text mode: stream each token into the chat bubble as normal.
             if (!voiceMode) {
-              onMessagesChange(prev => [...prev, { id: aiMsgId, role: 'assistant', content: token }]);
+              onMessagesChange(prev => [...prev, { id: aiMsgId, role: 'assistant', content: token, createdAt: Date.now() }]);
             }
           } else if (!voiceMode) {
             onMessagesChange(prev => prev.map(m =>
@@ -779,6 +779,7 @@ export default function Chat({
             role={msg.role}
             content={msg.content}
             attachment={msg.attachment}
+            createdAt={msg.createdAt}
             animate={i >= messages.length - 2}
           />
         ))}

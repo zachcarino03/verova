@@ -312,58 +312,44 @@ export default function ProjectView() {
         }
       }}
     >
-      {/* ── Mobile header ─────────────────────────────────────────── */}
-      <div className="md:hidden flex items-center justify-between px-4 py-3 shrink-0" style={{ borderBottom: '1px solid var(--ds-line)' }}>
-        <button
-          onClick={() => navigate('/')}
-          className="text-white/25 hover:text-white/60 transition-colors p-1"
-          aria-label="Back to projects"
-        >
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-            <path d="M10 12L6 8l4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
-
-        <div className="flex items-center gap-2">
+      {/* ── Mobile header — floating pill ─────────────────────────── */}
+      <div className="md:hidden shrink-0 px-3 pt-3 pb-1">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--ds-surface)', borderRadius: 100, padding: '8px 8px 8px 14px', border: '1px solid var(--ds-line)' }}>
+          {/* Back */}
+          <button onClick={() => navigate('/')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ds-ink-3)', display: 'grid', placeItems: 'center', padding: 2, flexShrink: 0 }}>
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M11 14L7 9l4-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+          </button>
+          {/* Title */}
           {editingTitle ? (
-            <input
-              ref={titleInputRef}
-              value={titleInput}
-              onChange={e => setTitleInput(e.target.value)}
-              onBlur={() => saveTitle(titleInput)}
-              onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') setEditingTitle(false); }}
-              className="font-heading text-base text-[#f0ece4] bg-transparent border-b border-amber-400/40 outline-none w-40"
-              autoFocus
-            />
+            <input ref={titleInputRef} value={titleInput} onChange={e => setTitleInput(e.target.value)} onBlur={() => saveTitle(titleInput)} onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') setEditingTitle(false); }} style={{ flex: 1, background: 'none', border: 'none', outline: 'none', fontFamily: 'Instrument Serif', fontSize: 17, color: 'var(--ds-ink)', minWidth: 0 }} autoFocus />
           ) : (
-            <span
-              className="font-heading text-base text-[#f0ece4] cursor-pointer hover:text-amber-400/80 transition-colors"
-              onClick={() => { setTitleInput(project?.title || ''); setEditingTitle(true); }}
-              title="click to rename"
-            >
-              {project?.title || 'verova'}
+            <span onClick={() => { setTitleInput(project?.title || ''); setEditingTitle(true); }} style={{ flex: 1, fontFamily: 'Instrument Serif', fontSize: 17, color: 'var(--ds-ink)', cursor: 'text', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
+              {project?.title || 'untitled'}
             </span>
           )}
-          {isSpeaking && (
-            <span className="flex gap-0.5 items-end h-3">
-              <span className="w-0.5 bg-amber-400/70 rounded-full animate-soundbar" style={{ animationDelay: '0ms', height: '40%' }} />
-              <span className="w-0.5 bg-amber-400/70 rounded-full animate-soundbar" style={{ animationDelay: '150ms', height: '100%' }} />
-              <span className="w-0.5 bg-amber-400/70 rounded-full animate-soundbar" style={{ animationDelay: '75ms', height: '65%' }} />
-              <span className="w-0.5 bg-amber-400/70 rounded-full animate-soundbar" style={{ animationDelay: '225ms', height: '80%' }} />
-            </span>
-          )}
+          {/* Autosaved */}
+          <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: 'var(--ds-ink-3)', flexShrink: 0 }}>
+            <span style={{ width: 6, height: 6, borderRadius: 3, background: 'var(--ds-amber)', display: 'block' }} />
+            autosaved
+          </span>
+          {/* Profile */}
+          <button onClick={() => setSidebarOpen(v => !v)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ds-ink-3)', display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, fontFamily: 'inherit', flexShrink: 0, padding: '4px 8px', borderRadius: 100, background: 'var(--ds-bg-elev)', border: '1px solid var(--ds-line)' }}>
+            <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="4.5" r="2.5" stroke="currentColor" strokeWidth="1.3"/><path d="M1.5 12c0-2.485 2.462-4.5 5.5-4.5s5.5 2.015 5.5 4.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
+            profile
+          </button>
+          {/* Settings */}
+          <button onClick={() => setMobileSettingsOpen(true)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ds-ink-3)', display: 'grid', placeItems: 'center', padding: 6, borderRadius: 50, background: 'var(--ds-bg-elev)', border: '1px solid var(--ds-line)', flexShrink: 0 }}>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="2.5" stroke="currentColor" strokeWidth="1.3"/><path d="M8 1.5v1M8 13.5v1M1.5 8h1M13.5 8h1M3.4 3.4l.7.7M11.9 11.9l.7.7M3.4 12.6l.7-.7M11.9 4.1l.7-.7" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
+          </button>
         </div>
-
-        <button
-          onClick={() => setMobileSettingsOpen(true)}
-          className="text-white/25 hover:text-white/60 transition-colors p-1"
-          aria-label="Settings"
-        >
-          <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-            <circle cx="9" cy="9" r="2.5" stroke="currentColor" strokeWidth="1.3" />
-            <path d="M9 2v1.5M9 14.5V16M2 9h1.5M14.5 9H16M3.5 3.5l1.1 1.1M13.4 13.4l1.1 1.1M3.5 14.5l1.1-1.1M13.4 4.6l1.1-1.1" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-          </svg>
-        </button>
+        {/* Breadcrumbs + reset */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 4px 0' }}>
+          <span style={{ fontSize: 11, color: 'var(--ds-ink-4)', fontFamily: 'var(--ds-font-mono)' }}>projects / {project?.title || 'untitled'}</span>
+          <button onClick={handleReset} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 11, color: 'var(--ds-ink-3)', fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 4 }}>
+            reset
+            <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><path d="M2 7A5 5 0 1 1 7 12" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/><path d="M2 4v3h3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+          </button>
+        </div>
       </div>
 
       {/* ── Desktop topbar ────────────────────────────────────────── */}

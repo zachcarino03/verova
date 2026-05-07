@@ -8,7 +8,13 @@ import { useEffect, useRef } from 'react';
  *   content - message text
  *   animate - boolean (true = fade+slide in on mount)
  */
-export default function Message({ role, content, attachment, animate = true }) {
+function formatTime(ts) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+}
+
+export default function Message({ role, content, attachment, createdAt, animate = true }) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -88,21 +94,34 @@ export default function Message({ role, content, attachment, animate = true }) {
         </div>
       )}
 
-      {/* Text bubble — only shown when there's text content */}
-      {displayContent ? (
-        <div
-          className={[
-            'max-w-[76%] px-4 py-3 text-[13.5px] leading-[1.65] whitespace-pre-wrap break-words',
-            isUser
-              ? 'rounded-[18px] rounded-br-[5px] bg-[#181824] border border-white/[0.07] text-[#f0ece4]/90 ml-auto'
-              : 'rounded-[18px] rounded-tl-[5px] bg-[#101018] border-l border-amber-400/50 text-[#f0ece4]/85 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.03)]',
-          ].join(' ')}
-        >
-          {displayContent}
-        </div>
-      ) : !isUser ? (
-        <div className="max-w-[76%] px-4 py-3 text-[13.5px] leading-[1.65] whitespace-pre-wrap break-words rounded-[18px] rounded-tl-[5px] bg-[#101018] border-l border-amber-400/50 text-[#f0ece4]/85 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.03)]" />
-      ) : null}
+      {/* Text bubble + timestamp */}
+      <div className={['flex flex-col gap-1', isUser ? 'items-end' : 'items-start'].join(' ')}>
+        {displayContent ? (
+          <div
+            className={[
+              'max-w-[76%] px-4 py-3 text-[13.5px] leading-[1.65] whitespace-pre-wrap break-words',
+              isUser
+                ? 'rounded-[18px] rounded-br-[5px] bg-[#181824] border border-white/[0.07] text-[#f0ece4]/90 ml-auto'
+                : 'rounded-[18px] rounded-tl-[5px] bg-[#101018] border-l border-amber-400/50 text-[#f0ece4]/85 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.03)]',
+            ].join(' ')}
+          >
+            {displayContent}
+          </div>
+        ) : !isUser ? (
+          <div className="max-w-[76%] px-4 py-3 text-[13.5px] leading-[1.65] whitespace-pre-wrap break-words rounded-[18px] rounded-tl-[5px] bg-[#101018] border-l border-amber-400/50 text-[#f0ece4]/85 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.03)]" />
+        ) : null}
+        {/* Timestamp + read receipt (mobile only) */}
+        {createdAt && (
+          <div className={['flex items-center gap-1 px-1', isUser ? 'flex-row-reverse' : ''].join(' ')}>
+            <span className="text-[10px] font-body text-white/20">{formatTime(createdAt)}</span>
+            {isUser && (
+              <svg width="12" height="8" viewBox="0 0 14 9" fill="none" className="text-white/20">
+                <path d="M1 4.5l3.5 3.5L13 1" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
