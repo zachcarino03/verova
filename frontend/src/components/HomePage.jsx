@@ -49,6 +49,7 @@ export default function HomePage() {
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
+  const [showVoiceCompleteModal, setShowVoiceCompleteModal] = useState(false);
 
   useEffect(() => {
     const check = () => setIsMobile(window.innerWidth < 768);
@@ -69,6 +70,13 @@ export default function HomePage() {
     const convoCount = profileData.conversation_count || 0;
     return Math.min(100, Math.round(traitCount * 5 + convoCount * 2));
   }, [profileData]);
+
+  // Show voice-complete modal once when depth first hits 100
+  useEffect(() => {
+    if (profileDepth >= 100 && !localStorage.getItem('verova_voice_complete_seen')) {
+      setShowVoiceCompleteModal(true);
+    }
+  }, [profileDepth]);
 
   const filteredProjects = useMemo(() => {
     let result = projects;
@@ -205,6 +213,29 @@ export default function HomePage() {
       {/* Modals */}
       {showModal && <NewProjectModal initialTab={modalInitialTab} onClose={() => setShowModal(false)} onCreate={handleCreate} />}
       {showTour && <OnboardingTour onComplete={() => setShowTour(false)} />}
+      {showVoiceCompleteModal && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => { setShowVoiceCompleteModal(false); localStorage.setItem('verova_voice_complete_seen', '1'); }}>
+          <div className="bg-[#0e0e1a] border border-amber-400/25 rounded-2xl max-w-md w-full overflow-hidden animate-slide-up shadow-[0_32px_80px_rgba(0,0,0,0.7)]" onClick={e => e.stopPropagation()}>
+            <div style={{ height: 3, background: 'linear-gradient(90deg, transparent, rgba(245,166,35,0.8), transparent)' }} />
+            <div className="p-8 text-center">
+              <div style={{ width: 64, height: 64, borderRadius: 32, background: 'radial-gradient(circle, rgba(245,166,35,0.2) 0%, rgba(245,166,35,0.05) 100%)', border: '1px solid rgba(245,166,35,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 24px', boxShadow: '0 0 40px rgba(245,166,35,0.2)' }}>
+                <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M14 2L17 9.5L25 10.5l-5.5 5.4 1.4 7.6L14 20l-6.9 3.5 1.4-7.6L3 10.5l8-1L14 2z" fill="rgba(245,166,35,0.9)" stroke="rgba(245,166,35,0.9)" strokeWidth="0.5" strokeLinejoin="round"/></svg>
+              </div>
+              <h2 className="font-heading text-[2rem] text-[#f0ece4] tracking-[-0.03em] mb-2">your voice is complete</h2>
+              <p className="font-body text-white/45 text-[14px] leading-relaxed mb-2">verova has fully learned who you are — your tone, your style, your story.</p>
+              <p className="font-body text-amber-400/70 text-[13px] leading-relaxed mb-8">every document you write from here will sound unmistakably like you.</p>
+              <div style={{ display: 'flex', justifyContent: 'center', gap: 32, marginBottom: 32 }}>
+                <div><div className="font-heading text-[1.8rem] text-amber-400">{profileData?.trait_count || 0}</div><div className="font-body text-white/30 text-[11px] mt-1">traits learned</div></div>
+                <div style={{ width: 1, background: 'rgba(255,255,255,0.08)' }} />
+                <div><div className="font-heading text-[1.8rem] text-amber-400">{profileData?.conversation_count || 0}</div><div className="font-body text-white/30 text-[11px] mt-1">conversations</div></div>
+              </div>
+              <button onClick={() => { setShowVoiceCompleteModal(false); localStorage.setItem('verova_voice_complete_seen', '1'); }} className="px-8 py-3 rounded-full bg-amber-400 text-[#0a0a0f] font-body font-medium text-sm hover:bg-amber-300 transition-all shadow-[0_0_24px_rgba(245,166,35,0.3)]">
+                let's write something ✦
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Search overlay */}
       {mobileSearchOpen && (
@@ -282,10 +313,19 @@ export default function HomePage() {
                 <p style={{ margin: '3px 0 0', fontSize: 13, color: 'var(--ds-ink-3)', fontFamily: 'inherit' }}>voice profile</p>
               </div>
             </div>
-            <div style={{ textAlign: 'right', fontSize: 12, color: 'var(--ds-ink-3)', fontFamily: 'var(--ds-font-mono)', marginBottom: 4 }}>{profileDepth}%</div>
-            <div style={{ height: 2, background: 'var(--ds-line)', borderRadius: 1 }}>
-              <div style={{ height: '100%', width: `${profileDepth}%`, background: 'var(--ds-amber)', borderRadius: 1, transition: 'width 0.6s ease' }} />
-            </div>
+            {profileDepth >= 100 ? (
+              <div onClick={() => setShowVoiceCompleteModal(true)} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', marginBottom: 2 }}>
+                <div style={{ flex: 1, height: 3, borderRadius: 2, background: 'linear-gradient(90deg, rgba(245,166,35,0.5), rgba(245,166,35,1))', boxShadow: '0 0 10px rgba(245,166,35,0.35)' }} />
+                <span style={{ fontSize: 11, color: 'rgba(245,166,35,0.9)', fontFamily: 'inherit', fontWeight: 500, whiteSpace: 'nowrap' }}>✦ voice fully learned</span>
+              </div>
+            ) : (
+              <>
+                <div style={{ textAlign: 'right', fontSize: 12, color: 'var(--ds-ink-3)', fontFamily: 'var(--ds-font-mono)', marginBottom: 4 }}>{profileDepth}%</div>
+                <div style={{ height: 2, background: 'var(--ds-line)', borderRadius: 1 }}>
+                  <div style={{ height: '100%', width: `${profileDepth}%`, background: 'var(--ds-amber)', borderRadius: 1, transition: 'width 0.6s ease' }} />
+                </div>
+              </>
+            )}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 14 }}>
               <button onClick={() => projects[0] && navigate(`/project/${projects[0].id}`)} style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--ds-bg-elev)', border: '1px solid var(--ds-line)', borderRadius: 100, padding: '8px 18px', color: 'var(--ds-ink)', fontFamily: 'inherit', fontSize: 13, cursor: 'pointer' }}>
                 <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 2l7 4-7 4V2z" fill="currentColor"/></svg>
@@ -559,13 +599,24 @@ export default function HomePage() {
                   </div>
                 </div>
                 <div className="ds-progress-wrap">
-                  <div className="ds-progress-label">
-                    <span>profile depth</span>
-                    <span>{profileDepth}%</span>
-                  </div>
-                  <div className="ds-progress-bar">
-                    <span style={{ width: `${profileDepth}%` }} />
-                  </div>
+                  {profileDepth >= 100 ? (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }} onClick={() => setShowVoiceCompleteModal(true)}>
+                      <span style={{ fontSize: 11, color: 'rgba(245,166,35,0.9)', fontFamily: 'inherit', fontWeight: 500 }}>✦ voice fully learned</span>
+                      <div style={{ flex: 1, height: 4, borderRadius: 2, background: 'rgba(245,166,35,0.15)', boxShadow: '0 0 8px rgba(245,166,35,0.3)', overflow: 'hidden' }}>
+                        <div style={{ width: '100%', height: '100%', background: 'linear-gradient(90deg, rgba(245,166,35,0.7), rgba(245,166,35,1))', borderRadius: 2 }} />
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="ds-progress-label">
+                        <span>profile depth</span>
+                        <span>{profileDepth}%</span>
+                      </div>
+                      <div className="ds-progress-bar">
+                        <span style={{ width: `${profileDepth}%` }} />
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
             )}
@@ -676,6 +727,49 @@ export default function HomePage() {
           onCreate={handleCreate}
           initialTab={modalInitialTab}
         />
+      )}
+
+      {/* Voice complete modal */}
+      {showVoiceCompleteModal && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => { setShowVoiceCompleteModal(false); localStorage.setItem('verova_voice_complete_seen', '1'); }}>
+          <div className="bg-[#0e0e1a] border border-amber-400/25 rounded-2xl max-w-md w-full overflow-hidden animate-slide-up shadow-[0_32px_80px_rgba(0,0,0,0.7)]" onClick={e => e.stopPropagation()}>
+            {/* Amber glow top bar */}
+            <div style={{ height: 3, background: 'linear-gradient(90deg, transparent, rgba(245,166,35,0.8), transparent)' }} />
+            <div className="p-8 text-center">
+              {/* Icon */}
+              <div style={{ width: 64, height: 64, borderRadius: 32, background: 'radial-gradient(circle, rgba(245,166,35,0.2) 0%, rgba(245,166,35,0.05) 100%)', border: '1px solid rgba(245,166,35,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 24px', boxShadow: '0 0 40px rgba(245,166,35,0.2)' }}>
+                <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                  <path d="M14 2L17 9.5L25 10.5l-5.5 5.4 1.4 7.6L14 20l-6.9 3.5 1.4-7.6L3 10.5l8-1L14 2z" fill="rgba(245,166,35,0.9)" stroke="rgba(245,166,35,0.9)" strokeWidth="0.5" strokeLinejoin="round"/>
+                </svg>
+              </div>
+              <h2 className="font-heading text-[2rem] text-[#f0ece4] tracking-[-0.03em] mb-2">your voice is complete</h2>
+              <p className="font-body text-white/45 text-[14px] leading-relaxed mb-2">
+                verova has fully learned who you are — your tone, your style, your story.
+              </p>
+              <p className="font-body text-amber-400/70 text-[13px] leading-relaxed mb-8">
+                every document you write from here will sound unmistakably like you.
+              </p>
+              {/* Traits summary */}
+              <div style={{ display: 'flex', justifyContent: 'center', gap: 32, marginBottom: 32 }}>
+                <div>
+                  <div className="font-heading text-[1.8rem] text-amber-400 tracking-[-0.02em]">{profileData?.trait_count || 0}</div>
+                  <div className="font-body text-white/30 text-[11px] mt-1">traits learned</div>
+                </div>
+                <div style={{ width: 1, background: 'rgba(255,255,255,0.08)' }} />
+                <div>
+                  <div className="font-heading text-[1.8rem] text-amber-400 tracking-[-0.02em]">{profileData?.conversation_count || 0}</div>
+                  <div className="font-body text-white/30 text-[11px] mt-1">conversations</div>
+                </div>
+              </div>
+              <button
+                onClick={() => { setShowVoiceCompleteModal(false); localStorage.setItem('verova_voice_complete_seen', '1'); }}
+                className="px-8 py-3 rounded-full bg-amber-400 text-[#0a0a0f] font-body font-medium text-sm hover:bg-amber-300 transition-all shadow-[0_0_24px_rgba(245,166,35,0.3)]"
+              >
+                let's write something ✦
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Upgrade / Pro modal */}
