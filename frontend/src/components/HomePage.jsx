@@ -1,5 +1,6 @@
 import { STORAGE } from '../constants/storage';
 import { LIMITS } from '../constants/limits';
+import { useAppStore } from '../store';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UserButton, useUser } from '@clerk/clerk-react';
@@ -36,8 +37,7 @@ export default function HomePage() {
   const [modalInitialTab, setModalInitialTab] = useState('new');
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [showTour, setShowTour] = useState(() => !localStorage.getItem(STORAGE.TOUR_HOME_DONE));
-  const [isPro, setIsPro] = useState(false);
-  const [subscription, setSubscription] = useState({ plan: 'free', current_period_ends_at: null });
+  const { isPro, isLight, subscription, setIsPro, setSubscription, toggleTheme } = useAppStore();
   const [pinLimitReached, setPinLimitReached] = useState(false);
   const [showArchiveBanner, setShowArchiveBanner] = useState(false);
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
@@ -60,7 +60,6 @@ export default function HomePage() {
   }, []);
 
   const navigate = useNavigate();
-  const { isLight, toggle: toggleTheme } = useTheme();
   const { user } = useUser();
 
   const drafts = projects.filter(p => p.status !== 'completed');
@@ -149,17 +148,8 @@ export default function HomePage() {
     Promise.all([fetchProjects(), fetchSubscription(), fetchMe()])
       .then(([p, sub, me]) => {
         setProjects(p);
-        const pro = sub.plan === 'pro';
-        setIsPro(pro);
+        setIsPro(sub.plan === 'pro'); // also handles localStorage + gold theme
         setSubscription(sub);
-        // Persist pro status so App.jsx can apply the gold theme before next render
-        if (pro) {
-          localStorage.setItem(STORAGE.IS_PRO, '1');
-          if (!localStorage.getItem(STORAGE.THEME)) document.documentElement.classList.add('gold');
-        } else {
-          localStorage.removeItem(STORAGE.IS_PRO);
-          document.documentElement.classList.remove('gold');
-        }
         setProfileData(me);
         if (me.show_archive_notice) setShowArchiveBanner(true);
       })
