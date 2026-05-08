@@ -128,7 +128,7 @@ const STORAGE_KEYS = {
 const PAD = 12;
 const CARD_W = 440;
 
-export default function ProjectTour({ phase, onComplete }) {
+export default function ProjectTour({ phase, onComplete, onStep }) {
   const steps = phase === 'document' ? documentSteps : entrySteps;
   const [step, setStep] = useState(0);
   const [fadeIn, setFadeIn] = useState(true);
@@ -138,7 +138,9 @@ export default function ProjectTour({ phase, onComplete }) {
   const isLast = step === steps.length - 1;
 
   useEffect(() => {
-    if (!current.target) { setTargetRect(null); return; }
+    onStep?.(step);
+    // Don't spotlight on mobile — target may be in the hidden panel
+    if (!current.target || isMobileScreen) { setTargetRect(null); return; }
     const update = () => {
       const el = document.getElementById(current.target);
       setTargetRect(el ? el.getBoundingClientRect() : null);
@@ -146,7 +148,7 @@ export default function ProjectTour({ phase, onComplete }) {
     update();
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
-  }, [step, current.target]);
+  }, [step, current.target, isMobileScreen, onStep]);
 
   const dismiss = useCallback(() => {
     localStorage.setItem(STORAGE_KEYS[phase], 'true');

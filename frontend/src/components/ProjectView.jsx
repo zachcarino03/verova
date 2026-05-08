@@ -690,7 +690,11 @@ export default function ProjectView() {
       />
 
       {showEntryTour && (
-        <ProjectTour phase="entry" onComplete={() => setShowEntryTour(false)} />
+        <ProjectTour
+          phase="entry"
+          onComplete={() => { setShowEntryTour(false); if (isMobile) setMobileTab('chat'); }}
+          onStep={s => { if (isMobile) setMobileTab(s === 8 ? 'document' : 'chat'); }}
+        />
       )}
       {showDocTour && !showEntryTour && (
         <ProjectTour phase="document" onComplete={() => setShowDocTour(false)} />
