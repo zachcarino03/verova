@@ -130,6 +130,8 @@ const CARD_W = 440;
 
 export default function ProjectTour({ phase, onComplete, onStep }) {
   const steps = phase === 'document' ? documentSteps : entrySteps;
+  const isMobileScreen = window.innerWidth < 768;
+  const isLight = document.documentElement.classList.contains('light');
   const [step, setStep] = useState(0);
   const [fadeIn, setFadeIn] = useState(true);
   const [targetRect, setTargetRect] = useState(null);
@@ -173,9 +175,6 @@ export default function ProjectTour({ phase, onComplete, onStep }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [next, dismiss]);
-
-  const isMobileScreen = window.innerWidth < 768;
-  const isLight = document.documentElement.classList.contains('light');
 
   // Card position
   let cardStyle;
