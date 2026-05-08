@@ -66,6 +66,7 @@ export default function OnboardingTour({ onComplete }) {
   const [step, setStep] = useState(0);
   const [fadeIn, setFadeIn] = useState(true);
   const [targetRect, setTargetRect] = useState(null);
+  const isLight = document.documentElement.classList.contains('light');
 
   const current = steps[step];
   const isLast = step === steps.length - 1;
@@ -136,7 +137,8 @@ export default function OnboardingTour({ onComplete }) {
   return (
     <div className="fixed inset-0 z-[9998]">
       <div
-        className={`absolute inset-0 ${!targetRect ? 'tour-backdrop backdrop-blur-sm' : ''}`}
+        className={`absolute inset-0 ${!targetRect ? 'backdrop-blur-sm' : ''}`}
+        style={!targetRect ? { background: isLight ? 'rgba(245,241,234,0.75)' : 'rgba(0,0,0,0.65)' } : {}}
         onClick={dismiss}
       />
 
@@ -162,19 +164,25 @@ export default function OnboardingTour({ onComplete }) {
         style={cardStyle}
         onClick={e => e.stopPropagation()}
       >
-        <div className="tour-card bg-[#0e0e1a] border border-white/[0.09] rounded-[20px] shadow-[0_24px_70px_rgba(0,0,0,0.85)] overflow-hidden animate-tour-card">
-
+        <div
+          className="rounded-[20px] overflow-hidden animate-tour-card"
+          style={{
+            background: isLight ? '#ffffff' : '#0e0e1a',
+            border: isLight ? '1px solid rgba(0,0,0,0.08)' : '1px solid rgba(255,255,255,0.09)',
+            boxShadow: isLight ? '0 24px 70px rgba(0,0,0,0.12)' : '0 24px 70px rgba(0,0,0,0.85)',
+          }}
+        >
           {/* Hero welcome */}
           {current.isHero && (
             <>
-              <div style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(245,166,35,0.18) 0%, transparent 65%)', padding: isMobileScreen ? '28px 28px 20px' : '40px 36px 24px', textAlign: 'center', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+              <div style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(245,166,35,0.15) 0%, transparent 65%)', padding: isMobileScreen ? '28px 28px 20px' : '40px 36px 24px', textAlign: 'center', borderBottom: isLight ? '1px solid rgba(0,0,0,0.06)' : '1px solid rgba(255,255,255,0.06)' }}>
                 <div style={{ display: 'inline-flex', width: 48, height: 48, borderRadius: 24, background: 'rgba(245,166,35,0.12)', border: '1px solid rgba(245,166,35,0.3)', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
                   <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
                     <path d="M10 1.5L12.5 7.5L19 8.5l-4.5 4.4 1.1 6.1L10 16l-5.6 3 1.1-6.1L1 8.5l6.5-1L10 1.5z" fill="rgba(245,166,35,0.9)" strokeWidth="0.5" stroke="rgba(245,166,35,0.9)" strokeLinejoin="round"/>
                   </svg>
                 </div>
-                <h1 className="font-heading text-[1.9rem] text-[#f0ece4] tracking-[-0.03em] leading-none">welcome to verova</h1>
-                <p className="font-body text-white/35 text-[13px] mt-2">your AI writing partner that learns your voice</p>
+                <h1 className="font-heading text-[1.9rem] tracking-[-0.03em] leading-none" style={{ color: isLight ? '#1c1714' : '#f0ece4' }}>welcome to verova</h1>
+                <p className="font-body text-[13px] mt-2" style={{ color: isLight ? 'rgba(28,23,20,0.5)' : 'rgba(255,255,255,0.35)' }}>your AI writing partner that learns your voice</p>
               </div>
               <div style={{ padding: isMobileScreen ? '18px 28px 4px' : '22px 36px 4px' }}>
                 {[
@@ -185,7 +193,7 @@ export default function OnboardingTour({ onComplete }) {
                 ].map((f, i) => (
                   <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: i < 3 ? 13 : 0 }}>
                     <span style={{ fontSize: 16 }}>{f.e}</span>
-                    <span className="font-body text-white/55 text-[13.5px]">{f.t}</span>
+                    <span className="font-body text-[13.5px]" style={{ color: isLight ? 'rgba(28,23,20,0.6)' : 'rgba(255,255,255,0.55)' }}>{f.t}</span>
                   </div>
                 ))}
               </div>
@@ -194,10 +202,10 @@ export default function OnboardingTour({ onComplete }) {
 
           {/* Ready slide */}
           {current.isReady && (
-            <div style={{ padding: isMobileScreen ? '28px 28px' : '40px 36px', textAlign: 'center', background: 'radial-gradient(ellipse at 50% 100%, rgba(245,166,35,0.1) 0%, transparent 65%)' }}>
-              <div className="font-heading text-[1.8rem] text-[#f0ece4] tracking-[-0.02em] mb-2">you're all set ✦</div>
-              <p className="font-body text-white/35 text-[13px] leading-relaxed mb-7">create your first project and just start talking. verova will take it from there.</p>
-              <button onClick={dismiss} className="px-8 py-3 rounded-full bg-amber-400 text-[#0a0a0f] font-body font-medium text-sm hover:bg-amber-300 transition-all shadow-[0_0_24px_rgba(245,166,35,0.25)]">
+            <div style={{ padding: isMobileScreen ? '28px 28px' : '40px 36px', textAlign: 'center', background: 'radial-gradient(ellipse at 50% 100%, rgba(245,166,35,0.08) 0%, transparent 65%)' }}>
+              <div className="font-heading text-[1.8rem] tracking-[-0.02em] mb-2" style={{ color: isLight ? '#1c1714' : '#f0ece4' }}>you're all set ✦</div>
+              <p className="font-body text-[13px] leading-relaxed mb-7" style={{ color: isLight ? 'rgba(28,23,20,0.5)' : 'rgba(255,255,255,0.35)' }}>create your first project and just start talking. verova will take it from there.</p>
+              <button onClick={dismiss} className="px-8 py-3 rounded-full bg-amber-400 font-body font-medium text-sm hover:bg-amber-300 transition-all shadow-[0_0_24px_rgba(245,166,35,0.25)]" style={{ color: '#0a0a0f' }}>
                 create my first project →
               </button>
             </div>
@@ -211,8 +219,8 @@ export default function OnboardingTour({ onComplete }) {
                   {current.icon}
                 </div>
                 <div>
-                  <h2 className="font-heading text-[1.25rem] text-[#f0ece4] tracking-[-0.02em] leading-snug mb-2">{current.title}</h2>
-                  <p className="font-body text-white/50 text-[13.5px] leading-[1.65]">{current.description}</p>
+                  <h2 className="font-heading text-[1.25rem] tracking-[-0.02em] leading-snug mb-2" style={{ color: isLight ? '#1c1714' : '#f0ece4' }}>{current.title}</h2>
+                  <p className="font-body text-[13.5px] leading-[1.65]" style={{ color: isLight ? 'rgba(28,23,20,0.55)' : 'rgba(255,255,255,0.50)' }}>{current.description}</p>
                 </div>
               </div>
             </div>
@@ -223,12 +231,12 @@ export default function OnboardingTour({ onComplete }) {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: isMobileScreen ? '16px 24px 20px' : '18px 32px 24px' }}>
               <div style={{ display: 'flex', gap: 5 }}>
                 {steps.map((_, i) => (
-                  <div key={i} style={{ borderRadius: 3, transition: 'all 0.2s', width: i === step ? 16 : 5, height: 5, background: i === step ? 'rgba(245,166,35,1)' : i < step ? 'rgba(245,166,35,0.3)' : 'rgba(255,255,255,0.12)' }} />
+                  <div key={i} style={{ borderRadius: 3, transition: 'all 0.2s', width: i === step ? 16 : 5, height: 5, background: i === step ? 'rgba(245,166,35,1)' : i < step ? 'rgba(245,166,35,0.3)' : isLight ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.12)' }} />
                 ))}
               </div>
               <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                <button onClick={dismiss} className="text-white/25 text-[13px] font-body hover:text-white/50 transition-colors">skip</button>
-                <button onClick={next} className="px-5 py-2 rounded-full bg-amber-400 text-[#0a0a0f] text-[13px] font-body font-medium hover:bg-amber-300 transition-all">
+                <button onClick={dismiss} className="text-[13px] font-body transition-colors" style={{ background: 'none', border: 'none', cursor: 'pointer', color: isLight ? 'rgba(28,23,20,0.3)' : 'rgba(255,255,255,0.25)' }}>skip</button>
+                <button onClick={next} className="px-5 py-2 rounded-full bg-amber-400 text-[13px] font-body font-medium hover:bg-amber-300 transition-all" style={{ color: '#0a0a0f' }}>
                   {isLast ? "let's go →" : 'next →'}
                 </button>
               </div>

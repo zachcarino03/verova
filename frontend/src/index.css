@@ -133,19 +133,6 @@
 .mobile-tab-dot-inactive { background: rgba(255,255,255,0.20); }
 html.light .mobile-tab-dot-inactive { background: rgba(10,10,10,0.20); }
 
-/* Tour card — forced dark regardless of theme */
-.tour-backdrop { background: rgba(0,0,0,0.65); }
-html.light .tour-backdrop { background: rgba(0,0,0,0.55); }
-.tour-card { color-scheme: dark; }
-html.light .tour-card { background-color: #1a1828 !important; }
-html.light .tour-card .text-white\/35,
-html.light .tour-card .text-white\/50,
-html.light .tour-card .text-white\/55,
-html.light .tour-card .text-white\/25 { color: rgba(240,236,228,0.55) !important; }
-html.light .tour-card h1,
-html.light .tour-card h2 { color: #f0ece4 !important; }
-html.light .tour-card .font-body { color: rgba(240,236,228,0.55); }
-html.light .tour-card .border-white\/\[0\.09\] { border-color: rgba(255,255,255,0.09) !important; }
 
 html.light .skeleton-shimmer {
   background: linear-gradient(

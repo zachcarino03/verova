@@ -173,6 +173,7 @@ export default function ProjectTour({ phase, onComplete }) {
   }, [next, dismiss]);
 
   const isMobileScreen = window.innerWidth < 768;
+  const isLight = document.documentElement.classList.contains('light');
 
   // Card position
   let cardStyle;
@@ -187,8 +188,12 @@ export default function ProjectTour({ phase, onComplete }) {
     const left = Math.max(16, Math.min(targetRect.left + targetRect.width / 2 - cardW / 2, vw - cardW - 16));
     cardStyle = { position: 'fixed', top, left, width: cardW };
   } else if (isMobileScreen) {
-    // Mobile: always anchor to bottom
-    cardStyle = { position: 'fixed', bottom: 16, left: 12, right: 12, width: 'auto' };
+    cardStyle = {
+      position: 'fixed',
+      top: '50%', left: '50%',
+      transform: 'translate(-50%, -50%)',
+      width: 'calc(100vw - 32px)',
+    };
   } else {
     cardStyle = {
       position: 'fixed', top: '50%', left: '50%',
@@ -201,7 +206,8 @@ export default function ProjectTour({ phase, onComplete }) {
     <div className="fixed inset-0 z-[9998]">
       {/* Overlay */}
       <div
-        className={`absolute inset-0 ${!targetRect ? 'bg-black/65 backdrop-blur-sm' : ''}`}
+        className={`absolute inset-0 ${!targetRect ? 'backdrop-blur-sm' : ''}`}
+        style={!targetRect ? { background: isLight ? 'rgba(245,241,234,0.75)' : 'rgba(0,0,0,0.65)' } : {}}
         onClick={dismiss}
       />
 
@@ -227,16 +233,22 @@ export default function ProjectTour({ phase, onComplete }) {
         style={cardStyle}
         onClick={e => e.stopPropagation()}
       >
-        <div className="bg-[#0e0e1a] border border-white/[0.09] rounded-[20px] shadow-[0_24px_70px_rgba(0,0,0,0.85)] overflow-hidden animate-tour-card">
-
+        <div
+          className="rounded-[20px] overflow-hidden animate-tour-card"
+          style={{
+            background: isLight ? '#ffffff' : '#0e0e1a',
+            border: isLight ? '1px solid rgba(0,0,0,0.08)' : '1px solid rgba(255,255,255,0.09)',
+            boxShadow: isLight ? '0 24px 70px rgba(0,0,0,0.12)' : '0 24px 70px rgba(0,0,0,0.85)',
+          }}
+        >
           {/* Intro/phase title card */}
           {current.isIntro && (
-            <div style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(245,166,35,0.15) 0%, transparent 65%)', padding: isMobileScreen ? '20px 22px 16px' : '32px 32px 24px', borderBottom: '1px solid rgba(255,255,255,0.06)', textAlign: 'center' }}>
+            <div style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(245,166,35,0.15) 0%, transparent 65%)', padding: isMobileScreen ? '20px 22px 16px' : '32px 32px 24px', borderBottom: isLight ? '1px solid rgba(0,0,0,0.06)' : '1px solid rgba(255,255,255,0.06)', textAlign: 'center' }}>
               <div style={{ display: 'inline-block', padding: '4px 12px', borderRadius: 20, background: 'rgba(245,166,35,0.12)', border: '1px solid rgba(245,166,35,0.25)', color: 'rgba(245,166,35,0.9)', fontSize: 11, fontFamily: 'inherit', marginBottom: 16, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
                 {phase === 'document' ? 'document tools' : 'getting started'}
               </div>
-              <h2 className="font-heading text-[1.7rem] text-[#f0ece4] tracking-[-0.025em] leading-snug mb-3">{current.title}</h2>
-              <p className="font-body text-white/50 text-[14px] leading-relaxed">{current.description}</p>
+              <h2 className="font-heading text-[1.7rem] tracking-[-0.025em] leading-snug mb-3" style={{ color: isLight ? '#1c1714' : '#f0ece4' }}>{current.title}</h2>
+              <p className="font-body text-[14px] leading-relaxed" style={{ color: isLight ? 'rgba(28,23,20,0.5)' : 'rgba(255,255,255,0.50)' }}>{current.description}</p>
             </div>
           )}
 
@@ -249,14 +261,14 @@ export default function ProjectTour({ phase, onComplete }) {
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                    <h2 className="font-heading text-[1.3rem] text-[#f0ece4] tracking-[-0.02em] leading-snug">{current.title}</h2>
+                    <h2 className="font-heading text-[1.3rem] tracking-[-0.02em] leading-snug" style={{ color: isLight ? '#1c1714' : '#f0ece4' }}>{current.title}</h2>
                     {current.badge && (
                       <span style={{ fontSize: 9, fontFamily: 'inherit', fontWeight: 600, color: '#0a0a0f', background: 'rgba(245,166,35,0.9)', borderRadius: 4, padding: '2px 6px', letterSpacing: '0.05em', textTransform: 'uppercase', flexShrink: 0 }}>
                         {current.badge}
                       </span>
                     )}
                   </div>
-                  <p className="font-body text-white/55 text-[14px] leading-[1.7]">{current.description}</p>
+                  <p className="font-body text-[14px] leading-[1.7]" style={{ color: isLight ? 'rgba(28,23,20,0.55)' : 'rgba(255,255,255,0.55)' }}>{current.description}</p>
                 </div>
               </div>
             </div>
@@ -266,29 +278,25 @@ export default function ProjectTour({ phase, onComplete }) {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: isMobileScreen ? '14px 20px 18px' : '20px 32px 24px' }}>
             {/* Step counter + dots */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.2)', fontFamily: 'inherit', letterSpacing: '0.06em' }}>
+              <span style={{ fontSize: 10, color: isLight ? 'rgba(28,23,20,0.25)' : 'rgba(255,255,255,0.2)', fontFamily: 'inherit', letterSpacing: '0.06em' }}>
                 {step + 1} / {steps.length}
               </span>
               <div style={{ display: 'flex', gap: 4 }}>
                 {steps.map((_, i) => (
-                  <div key={i} style={{ borderRadius: 3, transition: 'all 0.2s', width: i === step ? 16 : 5, height: 5, background: i === step ? 'rgba(245,166,35,1)' : i < step ? 'rgba(245,166,35,0.3)' : 'rgba(255,255,255,0.12)' }} />
+                  <div key={i} style={{ borderRadius: 3, transition: 'all 0.2s', width: i === step ? 16 : 5, height: 5, background: i === step ? 'rgba(245,166,35,1)' : i < step ? 'rgba(245,166,35,0.3)' : isLight ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.12)' }} />
                 ))}
               </div>
             </div>
             <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
               <button
                 onClick={dismiss}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.25)', fontSize: 13, fontFamily: 'inherit', padding: '0 4px' }}
-                onMouseEnter={e => e.currentTarget.style.color = 'rgba(255,255,255,0.5)'}
-                onMouseLeave={e => e.currentTarget.style.color = 'rgba(255,255,255,0.25)'}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: isLight ? 'rgba(28,23,20,0.3)' : 'rgba(255,255,255,0.25)', fontSize: 13, fontFamily: 'inherit', padding: '0 4px' }}
               >
                 skip all
               </button>
               <button
                 onClick={next}
                 style={{ padding: '9px 22px', borderRadius: 100, background: 'rgba(245,166,35,1)', color: '#0a0a0f', fontSize: 13, fontFamily: 'inherit', fontWeight: 600, border: 'none', cursor: 'pointer' }}
-                onMouseEnter={e => e.currentTarget.style.background = 'rgba(253,186,58,1)'}
-                onMouseLeave={e => e.currentTarget.style.background = 'rgba(245,166,35,1)'}
               >
                 {isLast ? 'got it ✓' : 'next →'}
               </button>
