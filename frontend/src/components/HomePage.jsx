@@ -254,22 +254,18 @@ export default function HomePage() {
       )}
 
       {/* Top pill nav bar */}
-      <div style={{ padding: '12px 14px 6px', flexShrink: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--ds-surface)', borderRadius: 100, padding: '8px 8px 8px 16px', border: '1px solid var(--ds-line)' }}>
-          <span style={{ flex: 1, fontFamily: 'Instrument Serif', fontSize: 18, color: 'var(--ds-ink)', letterSpacing: '-0.015em' }}>verova</span>
-          <button
-            onClick={() => { localStorage.removeItem(STORAGE.TOUR_HOME_DONE); setShowTour(true); }}
-            style={{ background: 'none', border: '1px solid var(--ds-line)', borderRadius: 100, cursor: 'pointer', color: 'var(--ds-ink-3)', padding: '5px 10px', display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, fontFamily: 'inherit', whiteSpace: 'nowrap' }}
-          >
-            <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="currentColor" strokeWidth="1.3"/><path d="M5.5 5.5a1.5 1.5 0 1 1 2 1.4c-.5.2-.5.6-.5 1" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/><circle cx="7" cy="10" r="0.7" fill="currentColor"/></svg>
-            tour
+      <div style={{ padding: '10px 14px 4px', flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'var(--ds-surface)', borderRadius: 100, padding: '7px 7px 7px 14px', border: '1px solid var(--ds-line)' }}>
+          <span style={{ flex: 1, fontFamily: 'Instrument Serif', fontSize: 17, color: 'var(--ds-ink)', letterSpacing: '-0.015em' }}>verova</span>
+          <button onClick={() => { localStorage.removeItem(STORAGE.TOUR_HOME_DONE); setShowTour(true); }} title="Tour" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ds-ink-3)', padding: 6, display: 'grid', placeItems: 'center' }}>
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="currentColor" strokeWidth="1.3"/><path d="M5.5 5.5a1.5 1.5 0 1 1 2 1.4c-.5.2-.5.6-.5 1" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/><circle cx="7" cy="10" r="0.7" fill="currentColor"/></svg>
           </button>
           <button onClick={toggleTheme} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ds-ink-3)', padding: 6, display: 'grid', placeItems: 'center' }}>
             {isLight ? <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="3" stroke="currentColor" strokeWidth="1.4"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>
             : <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M13 8.5A6 6 0 1 1 5.5 1a4.5 4.5 0 0 0 7.5 7.5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/></svg>}
           </button>
-          {isPro && <span style={{ fontSize: 11, color: 'var(--ds-amber)', background: 'rgba(245,166,35,0.1)', borderRadius: 100, padding: '4px 10px', border: '1px solid rgba(245,166,35,0.2)', whiteSpace: 'nowrap', flexShrink: 0 }}>Pro ✦</span>}
-          <UserButton appearance={{ elements: { avatarBox: 'w-8 h-8' } }} />
+          {isPro && <span style={{ fontSize: 11, color: 'var(--ds-amber)', background: 'rgba(245,166,35,0.1)', borderRadius: 100, padding: '3px 9px', border: '1px solid rgba(245,166,35,0.2)', whiteSpace: 'nowrap', flexShrink: 0 }}>Pro ✦</span>}
+          <UserButton appearance={{ elements: { avatarBox: 'w-7 h-7' } }} />
         </div>
       </div>
 

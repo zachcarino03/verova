@@ -118,13 +118,12 @@ export default function OnboardingTour({ onComplete }) {
     const left = Math.max(16, Math.min(targetRect.left + targetRect.width / 2 - cardW / 2, vw - cardW - 16));
     cardStyle = { position: 'fixed', top, left, width: cardW };
   } else if (isMobileScreen) {
-    // Mobile: anchor to bottom of screen
     cardStyle = {
       position: 'fixed',
-      bottom: 24,
-      left: 16,
-      right: 16,
-      width: 'auto',
+      top: '50%',
+      left: '50%',
+      transform: 'translate(-50%, -50%)',
+      width: 'calc(100vw - 32px)',
     };
   } else {
     cardStyle = {
@@ -137,7 +136,7 @@ export default function OnboardingTour({ onComplete }) {
   return (
     <div className="fixed inset-0 z-[9998]">
       <div
-        className={`absolute inset-0 ${!targetRect ? 'bg-black/65 backdrop-blur-sm' : ''}`}
+        className={`absolute inset-0 ${!targetRect ? 'tour-backdrop backdrop-blur-sm' : ''}`}
         onClick={dismiss}
       />
 
@@ -163,7 +162,7 @@ export default function OnboardingTour({ onComplete }) {
         style={cardStyle}
         onClick={e => e.stopPropagation()}
       >
-        <div className="bg-[#0e0e1a] border border-white/[0.09] rounded-[20px] shadow-[0_24px_70px_rgba(0,0,0,0.85)] overflow-hidden animate-tour-card">
+        <div className="tour-card bg-[#0e0e1a] border border-white/[0.09] rounded-[20px] shadow-[0_24px_70px_rgba(0,0,0,0.85)] overflow-hidden animate-tour-card">
 
           {/* Hero welcome */}
           {current.isHero && (
