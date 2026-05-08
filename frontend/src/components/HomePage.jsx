@@ -257,8 +257,8 @@ export default function HomePage() {
       <div style={{ padding: '10px 14px 4px', flexShrink: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'var(--ds-surface)', borderRadius: 100, padding: '7px 7px 7px 14px', border: '1px solid var(--ds-line)' }}>
           <span style={{ flex: 1, fontFamily: 'Instrument Serif', fontSize: 20, color: 'var(--ds-ink)', letterSpacing: '-0.015em' }}>verova</span>
-          <button onClick={() => { localStorage.removeItem(STORAGE.TOUR_HOME_DONE); setShowTour(true); }} title="Tour" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ds-ink-3)', padding: '4px 7px', display: 'grid', placeItems: 'center', fontSize: 15, fontFamily: 'inherit', lineHeight: 1, borderRadius: 100 }}>
-            ?
+          <button onClick={() => { localStorage.removeItem(STORAGE.TOUR_HOME_DONE); setShowTour(true); }} title="Tour" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ds-ink-3)', padding: 6, display: 'grid', placeItems: 'center' }}>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.3"/><path d="M6.5 6.2a1.7 1.7 0 1 1 2.3 1.6C8.3 8.1 8 8.5 8 9.2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/><circle cx="8" cy="11.2" r="0.75" fill="currentColor"/></svg>
           </button>
           <button onClick={toggleTheme} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ds-ink-3)', padding: 6, display: 'grid', placeItems: 'center' }}>
             {isLight ? <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="3" stroke="currentColor" strokeWidth="1.4"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>

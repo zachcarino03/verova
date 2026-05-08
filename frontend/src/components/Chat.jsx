@@ -736,10 +736,8 @@ export default function Chat({
 
           {/* Mobile: sliders icon to open settings sheet */}
           {isMobile && (
-            <button onClick={onTour} className="flex items-center justify-center w-8 h-8 rounded-full text-white/25 hover:text-white/50 hover:bg-white/[0.05] transition-all duration-200" aria-label="More options">
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-                <path d="M2 4h12M4 8h8M6 12h4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
-              </svg>
+            <button onClick={onTour} className="flex items-center justify-center w-8 h-8 rounded-full text-white/25 hover:text-white/50 hover:bg-white/[0.05] transition-all duration-200" aria-label="Tour">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.3"/><path d="M6.5 6.2a1.7 1.7 0 1 1 2.3 1.6C8.3 8.1 8 8.5 8 9.2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/><circle cx="8" cy="11.2" r="0.75" fill="currentColor"/></svg>
             </button>
           )}
         </div>
