@@ -4,6 +4,7 @@ export default function ChatInput({
   input,
   setInput,
   onKeyDown,
+  inputRef,
   disabled,
   isSpeaking,
   isStreaming,
@@ -38,6 +39,7 @@ export default function ChatInput({
         ].join(' ')}
       >
         <textarea
+          ref={inputRef}
           value={input}
           onChange={e => { setInput(e.target.value); }}
           onKeyDown={onKeyDown}

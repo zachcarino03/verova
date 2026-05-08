@@ -921,6 +921,7 @@ export default function Chat({
             input={input}
             setInput={(val) => { setInput(val); if (val) setSuggestions([]); }}
             onKeyDown={handleKeyDown}
+            inputRef={inputRef}
             disabled={disabled}
             isSpeaking={isSpeaking}
             isStreaming={isStreaming}
