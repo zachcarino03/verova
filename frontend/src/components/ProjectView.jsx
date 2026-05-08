@@ -247,6 +247,35 @@ export default function ProjectView() {
   };
 
   if (loading) {
+    if (isMobile) {
+      return (
+        <div style={{ height: '100dvh', background: 'var(--ds-bg)', display: 'flex', flexDirection: 'column' }}>
+          <div style={{ padding: '12px 14px 6px', flexShrink: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--ds-surface)', borderRadius: 100, padding: '10px 16px', border: '1px solid var(--ds-line)' }}>
+              <Skeleton className="h-3 w-16 rounded-full" />
+              <span style={{ color: 'var(--ds-ink-3)', fontSize: 13 }}>/</span>
+              <Skeleton className="h-3 w-24 rounded-full" />
+            </div>
+          </div>
+          <div className="flex-1 flex flex-col gap-5 px-4 py-6 overflow-hidden animate-fade-in">
+            <div className="flex gap-3 items-end">
+              <div className="w-1.5 h-1.5 rounded-full bg-amber-400/30 shrink-0 mb-1" />
+              <Skeleton className="h-14 w-4/5 rounded-2xl rounded-tl-sm" />
+            </div>
+            <div className="flex justify-end">
+              <Skeleton className="h-10 w-2/3 rounded-2xl rounded-br-sm" />
+            </div>
+            <div className="flex gap-3 items-end">
+              <div className="w-1.5 h-1.5 rounded-full bg-amber-400/30 shrink-0 mb-1" />
+              <Skeleton className="h-20 w-4/5 rounded-2xl rounded-tl-sm" />
+            </div>
+          </div>
+          <div style={{ padding: '12px 14px', borderTop: '1px solid var(--ds-line)' }}>
+            <Skeleton className="h-12 w-full rounded-2xl" />
+          </div>
+        </div>
+      );
+    }
     return (
       <div style={{ height: '100dvh', background: 'var(--ds-bg)', display: 'flex', flexDirection: 'column' }}>
         {/* Skeleton topbar */}
@@ -594,7 +623,7 @@ export default function ProjectView() {
             aria-label={`Switch to ${tab}`}
             className={[
               'rounded-full transition-all duration-300',
-              mobileTab === tab ? 'w-4 h-1.5 bg-amber-400' : 'w-1.5 h-1.5 bg-white/20',
+              mobileTab === tab ? 'w-4 h-1.5 bg-amber-400' : 'w-1.5 h-1.5 mobile-tab-dot-inactive',
             ].join(' ')}
           />
         ))}

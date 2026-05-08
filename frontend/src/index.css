@@ -130,6 +130,9 @@
   animation: shimmer 1.4s ease-in-out infinite;
 }
 
+.mobile-tab-dot-inactive { background: rgba(255,255,255,0.20); }
+html.light .mobile-tab-dot-inactive { background: rgba(10,10,10,0.20); }
+
 html.light .skeleton-shimmer {
   background: linear-gradient(
     90deg,

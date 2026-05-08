@@ -21,6 +21,30 @@ function useTheme() {
   return { isLight, toggle };
 }
 
+const TINT_MAP = {
+  essay: 'ds-tint-purple',
+  'cover letter': 'ds-tint-blue',
+  bio: 'ds-tint-yellow',
+  resume: 'ds-tint-green',
+  'email response': '',
+  rewrite: 'ds-tint-pink',
+  other: '',
+};
+
+function formatTimeAgo(dateStr) {
+  if (!dateStr) return '';
+  const date = new Date(dateStr.endsWith('Z') ? dateStr : dateStr + 'Z');
+  const diff = Date.now() - date.getTime();
+  const mins = Math.floor(diff / 60000);
+  const hours = Math.floor(diff / 3600000);
+  const days = Math.floor(diff / 86400000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  if (hours < 24) return `${hours}h ago`;
+  if (days < 7) return `${days}d ago`;
+  return date.toLocaleDateString();
+}
+
 function getLocalPrice() {
   const locale = navigator.language;
   if (locale.startsWith('vi')) return '299.000 ₫/tháng';
@@ -229,39 +253,6 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* Search overlay */}
-      {mobileSearchOpen && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'var(--ds-bg)', display: 'flex', flexDirection: 'column' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', borderBottom: '1px solid var(--ds-line)' }}>
-            <button onClick={() => { setMobileSearchOpen(false); setSearchQuery(''); }} style={{ background: 'none', border: 'none', color: 'var(--ds-ink-2)', cursor: 'pointer', padding: 4, display: 'grid', placeItems: 'center' }}>
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 16L7 10l6-6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
-            </button>
-            <input autoFocus value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Search projects..." style={{ flex: 1, background: 'none', border: 'none', outline: 'none', fontSize: 17, color: 'var(--ds-ink)', fontFamily: 'inherit' }} />
-            {searchQuery && <button onClick={() => setSearchQuery('')} style={{ background: 'none', border: 'none', color: 'var(--ds-ink-3)', cursor: 'pointer', padding: 4 }}><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 2l12 12M14 2L2 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg></button>}
-          </div>
-          <div style={{ display: 'flex', gap: 8, padding: '10px 16px', overflowX: 'auto', scrollbarWidth: 'none', borderBottom: '1px solid var(--ds-line)', flexShrink: 0 }}>
-            {['all', ...DOC_TYPES].map(f => (
-              <button key={f} onClick={() => setActiveFilter(f)} style={{ flexShrink: 0, padding: '6px 16px', borderRadius: 100, border: `1px solid ${activeFilter === f ? 'var(--ds-ink)' : 'var(--ds-line)'}`, background: activeFilter === f ? 'var(--ds-ink)' : 'var(--ds-surface)', color: activeFilter === f ? 'var(--ds-bg)' : 'var(--ds-ink-2)', fontSize: 13, fontFamily: 'inherit', cursor: 'pointer', textTransform: 'capitalize', whiteSpace: 'nowrap' }}>{f}</button>
-            ))}
-          </div>
-          <div style={{ flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch' }}>
-            {filteredProjects.length === 0 ? (
-              <div style={{ padding: '48px 16px', textAlign: 'center', color: 'var(--ds-ink-3)', fontSize: 14 }}>no projects found</div>
-            ) : filteredProjects.map(p => (
-              <div key={p.id} onClick={() => { setMobileSearchOpen(false); navigate(`/project/${p.id}`); }} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 16px', borderBottom: '1px solid var(--ds-line)', cursor: 'pointer' }}>
-                <div style={{ width: 36, height: 36, borderRadius: 8, background: TYPE_COLORS[p.document_type] || '#78909c', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
-                  <span style={{ fontSize: 9, fontWeight: 700, color: '#fff', letterSpacing: '0.05em' }}>{TYPE_ABBR[p.document_type] || '…'}</span>
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <p style={{ margin: 0, fontSize: 15, color: 'var(--ds-ink)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.title || 'untitled'}</p>
-                  <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--ds-ink-3)', textTransform: 'capitalize' }}>{p.document_type}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
       {/* Top pill nav bar */}
       <div style={{ padding: '12px 14px 6px', flexShrink: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--ds-surface)', borderRadius: 100, padding: '8px 8px 8px 16px', border: '1px solid var(--ds-line)' }}>
@@ -330,9 +321,19 @@ export default function HomePage() {
 
         {/* Search bar */}
         <div style={{ padding: '0 14px 10px' }}>
-          <div onClick={() => setMobileSearchOpen(true)} style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--ds-surface)', borderRadius: 100, padding: '11px 18px', border: '1px solid var(--ds-line)', cursor: 'pointer' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--ds-surface)', borderRadius: 100, padding: '11px 18px', border: '1px solid var(--ds-line)' }}>
             <svg width="15" height="15" viewBox="0 0 16 16" fill="none" style={{ color: 'var(--ds-ink-3)', flexShrink: 0 }}><circle cx="7" cy="7" r="4.5" stroke="currentColor" strokeWidth="1.3"/><path d="M10.5 10.5L13.5 13.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
-            <span style={{ flex: 1, color: 'var(--ds-ink-3)', fontSize: 15, fontFamily: 'inherit' }}>search projects...</span>
+            <input
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              placeholder="search projects..."
+              style={{ flex: 1, background: 'none', border: 'none', outline: 'none', fontSize: 15, color: 'var(--ds-ink)', fontFamily: 'inherit' }}
+            />
+            {searchQuery && (
+              <button onClick={() => setSearchQuery('')} style={{ background: 'none', border: 'none', color: 'var(--ds-ink-3)', cursor: 'pointer', padding: 0, display: 'grid', placeItems: 'center' }}>
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M2 2l12 12M14 2L2 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
+              </button>
+            )}
           </div>
         </div>
 
@@ -359,29 +360,26 @@ export default function HomePage() {
               <div className="ds-new-card-desc">one conversation. one document.</div>
             </div>
             {/* Project cards */}
-            {filteredProjects.map(p => {
-              const color = TYPE_COLORS[p.document_type] || '#78909c';
-              const abbr = TYPE_ABBR[p.document_type] || '…';
-              return (
-                <div key={p.id} onClick={() => navigate(`/project/${p.id}`)} style={{ background: 'var(--ds-surface)', border: '1px solid var(--ds-line)', borderRadius: 16, cursor: 'pointer', display: 'flex', flexDirection: 'column', minHeight: 160, overflow: 'hidden' }}>
-                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '12px 12px 6px' }}>
-                    <div style={{ width: 28, height: 28, borderRadius: 6, background: color, display: 'grid', placeItems: 'center', flexShrink: 0, marginTop: 1 }}>
-                      <span style={{ fontSize: 7, fontWeight: 700, color: '#fff', letterSpacing: '0.04em' }}>{abbr}</span>
-                    </div>
-                    <span style={{ flex: 1, fontSize: 13, fontWeight: 500, color: 'var(--ds-ink)', lineHeight: 1.35, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{p.title || 'untitled'}</span>
-                  </div>
-                  <div style={{ flex: 1, margin: '0 8px 8px', borderRadius: 8, background: 'var(--ds-bg-elev)', overflow: 'hidden', minHeight: 80 }}>
-                    {p.preview ? (
-                      <div style={{ padding: '8px 10px', fontSize: 8, lineHeight: 1.6, color: 'var(--ds-ink-3)', display: '-webkit-box', WebkitLineClamp: 7, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{p.preview}</div>
-                    ) : (
-                      <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.4 }}>
-                        <span style={{ fontSize: 9, color: 'var(--ds-ink-3)', fontFamily: 'var(--ds-font-mono)' }}>no content yet</span>
-                      </div>
-                    )}
-                  </div>
+            {filteredProjects.map(p => (
+              <div key={p.id} onClick={() => navigate(`/project/${p.id}`)} className={`ds-card ${TINT_MAP[p.document_type] || ''}`} style={{ borderRadius: 16, cursor: 'pointer', display: 'flex', flexDirection: 'column', minHeight: 160, padding: '12px' }}>
+                <div style={{ marginBottom: 8 }}>
+                  <span className="ds-card-type">{p.document_type || 'project'}</span>
                 </div>
-              );
-            })}
+                <h3 style={{ fontFamily: 'var(--ds-font-display)', color: 'var(--ds-ink)', fontSize: '0.95rem', lineHeight: 1.25, letterSpacing: '-0.01em', margin: '0 0 6px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                  {p.title || 'untitled'}
+                </h3>
+                <p className="ds-card-preview" style={{ flex: 1, marginBottom: 10, WebkitLineClamp: 3 }}>
+                  {p.preview || <em style={{ opacity: 0.4 }}>no content yet</em>}
+                </p>
+                <div className="ds-card-meta" style={{ paddingTop: 8 }}>
+                  <span className="ds-card-status">
+                    <span className={`ds-status-dot${p.status === 'completed' ? ' live' : ' draft'}`} />
+                    {p.status === 'completed' ? 'done' : 'draft'}
+                  </span>
+                  <span>{formatTimeAgo(p.updated_at)}</span>
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </div>
