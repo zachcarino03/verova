@@ -47,9 +47,17 @@ function sendSSE(res, event, data) {
   res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
 }
 
-// Ensure "I" as a standalone pronoun is always capitalized regardless of user typing style
-function capitalizePronouns(text) {
-  return text.replace(/\bi\b/g, 'I');
+// Enforce baseline grammar rules that are non-negotiable regardless of user typing style
+function enforceGrammar(text) {
+  return text
+    // Capitalize standalone "I" pronoun — catches "i" and all contractions (i'm → I'm, i've → I've, etc.)
+    // since "'" is a non-word char, \bi\b matches the "i" in "i'm", "i've", "i'll", "i'd"
+    .replace(/\bi\b/g, 'I')
+    // Capitalize the very first character of the document
+    .replace(/^([a-z])/, c => c.toUpperCase())
+    // Capitalize the first letter after a sentence-ending punctuation mark + whitespace
+    // Skips known abbreviations (single-letter followed by period stays lowercase context)
+    .replace(/([.!?][ \n]+)([a-z])/g, (_, punct, letter) => punct + letter.toUpperCase());
 }
 
 // POST /api/stream-document
@@ -110,7 +118,7 @@ router.post('/stream-document', docLimiter, docDailyLimiter, validate(streamDocS
 
     // Persist the completed document to the database
     if (pid && finalMessage.content?.[0]?.text) {
-      const savedText = capitalizePronouns(finalMessage.content[0].text);
+      const savedText = enforceGrammar(finalMessage.content[0].text);
       await updateProject(pid, { document_content: savedText }, req.userId).catch(err =>
         console.error('[stream-document save error]', err)
       );

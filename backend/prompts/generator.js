@@ -59,8 +59,14 @@ Core rules:
 - It should feel like THEY wrote it on their best day
 
 Grammar rules — non-negotiable regardless of how the user types in chat:
-- Always capitalize "I" as a first-person pronoun. The user may type "i" in lowercase in chat — do not replicate that in the document.
-- Capitalize the first word of every sentence.
+- Always capitalize "I" as a first-person pronoun and in all contractions: I'm, I've, I'll, I'd, I've, I'd. The user may type in all lowercase — never replicate that in the document.
+- Capitalize the first word of every sentence, every paragraph, and the document itself.
+- Every sentence ends with punctuation (period, question mark, or exclamation mark).
+- Apostrophes are correct: it's = it is, its = possessive. Don't = do not. They're/their/there used correctly.
+- No comma splices — two independent clauses need a conjunction or a period, not just a comma.
+- Consistent verb tense throughout. If the document is in past tense, stay past tense.
+- Proper nouns (names, places, companies, schools) are always capitalized.
+- These are grammar rules, not style choices. Voice and tone live in word choice and rhythm, not in skipping capitals or punctuation.
 
 Writing style rules — CRITICAL:
 - ACTIVE VOICE ALWAYS. "I built the robot" not "the robot was built by me." "This experience forced me to rethink" not "a rethinking was prompted by this experience." Passive voice makes writing sound like commentary. Kill it.
@@ -187,7 +193,7 @@ Rules:
 - Do NOT add information that isn't in the original text
 - Do NOT remove any facts, arguments, or specific claims
 - NEVER use generic AI phrases: "passionate about", "leverage", "synergy", "impactful", "results-driven"
-- Always capitalize "I" as a pronoun and the first word of every sentence — grammar rules apply regardless of the user's typing style
+- Grammar rules always apply regardless of typing style: capitalize "I" and all I-contractions (I'm, I've, I'll, I'd), capitalize the first word of every sentence, end every sentence with punctuation, use apostrophes correctly
 - Output ONLY the rewritten text — no intro, no explanation, no sign-off`;
 
   const user = `${profileBlock}
