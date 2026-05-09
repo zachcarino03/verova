@@ -99,7 +99,7 @@ export default function Message({ role, content, attachment, createdAt, animate 
         {displayContent ? (
           <div
             className={[
-              'max-w-[76%] px-4 py-3 text-[13.5px] leading-[1.65] whitespace-pre-wrap break-words',
+              'w-fit max-w-[76%] px-4 py-3 text-[13.5px] leading-[1.65] whitespace-pre-wrap break-words',
               isUser
                 ? 'rounded-[18px] rounded-br-[5px] bg-[#181824] border border-white/[0.07] text-[#f0ece4]/90 ml-auto'
                 : 'rounded-[18px] rounded-tl-[5px] bg-[#101018] border-l border-amber-400/50 text-[#f0ece4]/85 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.03)]',
@@ -108,7 +108,7 @@ export default function Message({ role, content, attachment, createdAt, animate 
             {displayContent}
           </div>
         ) : !isUser ? (
-          <div className="max-w-[76%] px-4 py-3 text-[13.5px] leading-[1.65] whitespace-pre-wrap break-words rounded-[18px] rounded-tl-[5px] bg-[#101018] border-l border-amber-400/50 text-[#f0ece4]/85 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.03)]" />
+          <div className="w-fit max-w-[76%] px-4 py-3 text-[13.5px] leading-[1.65] whitespace-pre-wrap break-words rounded-[18px] rounded-tl-[5px] bg-[#101018] border-l border-amber-400/50 text-[#f0ece4]/85 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.03)]" />
         ) : null}
         {/* Timestamp + read receipt (mobile only) */}
         {createdAt && (

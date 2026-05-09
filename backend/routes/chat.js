@@ -192,7 +192,7 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
       .replace(/__SUGGESTIONS__[\s\S]*$/, '')
       .trimEnd();
     if (isAccidentalDocument) {
-      cleanedText = "okay i have enough — generating your document now";
+      cleanedText = "got it — generating your document now";
     }
 
     // Detect if user is asking to add a profile photo to their resume
