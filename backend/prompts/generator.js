@@ -17,6 +17,30 @@ const FORMAT_INSTRUCTIONS = {
   other: `Format: Match whatever format best serves the task — summary, analysis, rewrite, outline, etc. Use clear paragraphs or structured sections as appropriate. Follow the user's requested length and tone. No default template — let the task dictate the form. No markdown unless the user asks for it or it clearly helps readability.`,
 };
 
+function formatProfileForGenerator(profile) {
+  const lines = ['=== VOICE FINGERPRINT (highest priority — use this to shape every sentence) ==='];
+
+  if (profile.tone) {
+    lines.push(`Tone: ${profile.tone}`);
+  }
+  if (profile.style_markers?.length) {
+    lines.push('Writing style markers (concrete patterns to replicate):');
+    for (const m of profile.style_markers) lines.push(`  • ${m}`);
+  }
+  if (profile.raw_quotes?.length) {
+    lines.push("Their actual words (pull from these directly when possible):");
+    for (const q of profile.raw_quotes) lines.push(`  "${q}"`);
+  }
+
+  lines.push('\n=== WHO THEY ARE (use for substance and specificity) ===');
+  if (profile.traits?.length)       lines.push(`Traits: ${profile.traits.join(', ')}`);
+  if (profile.experiences?.length)  lines.push(`Experiences: ${profile.experiences.join(' | ')}`);
+  if (profile.values?.length)       lines.push(`Values: ${profile.values.join(', ')}`);
+  if (profile.goals?.length)        lines.push(`Goals: ${profile.goals.join(' | ')}`);
+
+  return lines.join('\n');
+}
+
 function buildGeneratorPrompt({ documentType, profile, conversation, instruction, currentDoc, originalEmail }) {
   const formatBlock = FORMAT_INSTRUCTIONS[documentType?.toLowerCase()];
 
@@ -25,8 +49,10 @@ function buildGeneratorPrompt({ documentType, profile, conversation, instruction
 Your only job is to write documents that sound like the specific person you've been given — not like an AI, not like a template.
 
 Core rules:
-- Use their actual phrases and words — pull directly from their raw quotes when possible
-- Mirror their exact tone: if they're casual, write casual; if reflective, write reflective
+- The VOICE FINGERPRINT section is your most important input — it tells you HOW this person writes. Apply every style marker literally.
+- Use their actual phrases — pull directly from raw_quotes when possible. If they said it, write it.
+- Mirror their tone exactly: if they're casual, write casual; if reflective, write reflective; if they're context-specific, match context.
+- Replicate their sentence rhythm. If they write short punchy sentences, your sentences are short and punchy. If they build long flowing ones, you do too.
 - Use their real, specific stories — not vague summaries or generalizations
 - NEVER use generic AI phrases: "passionate about", "dedicated professional", "results-driven", "leverage", "utilize", "synergy", "impactful"
 - Slightly imperfect and human > polished and generic
@@ -44,8 +70,7 @@ Do not add a preamble, explanation, or sign-off — output ONLY the document its
 ${formatBlock ? `\nDocument format:\n${formatBlock}` : ''}`;
 
   const profileBlock = Object.keys(profile).length > 0
-    ? `User Profile:
-${JSON.stringify(profile, null, 2)}`
+    ? formatProfileForGenerator(profile)
     : `User Profile: (still being built — use conversation context)`;
 
   const conversationBlock = conversation
@@ -97,21 +122,39 @@ function buildProfileExtractionPrompt(conversation, currentProfile) {
     .map(m => `${m.role === 'user' ? 'Person' : 'Verova'}: ${m.content}`)
     .join('\n\n');
 
-  return `You are a profile extractor. Read this conversation and identify ONLY genuinely new, meaningfully distinct information about the person.
+  return `You are a writing voice analyst. Your job is to extract two things from this conversation: (1) facts about the person, and (2) how they actually write.
 
-STRICT DEDUPLICATION RULES — read carefully:
-- Only add items that are clearly different from what already exists — NOT variations or rephrasing of existing items
-- Examples of what NOT to add: if "tests boundaries" already exists, do NOT add "tests boundaries with off-topic questions"; if "goal-oriented" exists, do NOT add "driven and goal-oriented"; if "wants authenticity in writing" exists, do NOT add "values authenticity in writing voice"
-- Fewer, precise items is always better than many overlapping ones
-- raw_quotes: only add verbatim memorable phrases the person actually said — not descriptions of behavior
+STRICT DEDUPLICATION RULES:
+- Only add items clearly different from what already exists — NOT variations or rephrasing
+- Fewer, precise items beats many overlapping ones
+- raw_quotes: verbatim memorable phrases only — not paraphrases or descriptions
 
-Return ONLY a valid JSON object with any of these keys (include a key ONLY if you found genuinely new, distinct info):
-- "traits": array of personality traits or characteristics (max 3 new items)
-- "experiences": array of notable experiences, jobs, or life events mentioned (max 3 new items)
-- "values": array of things they clearly care about (max 3 new items)
-- "goals": array of goals, ambitions, or things they want (max 3 new items)
-- "tone": string describing their natural communication style (only update if significantly new info)
-- "raw_quotes": array of verbatim memorable phrases they said (max 3 new items)
+Return ONLY a valid JSON object with any of these keys (only include a key if you found genuinely new, distinct info):
+
+BIOGRAPHICAL KEYS:
+- "traits": personality traits or characteristics (max 3 new items)
+- "experiences": notable experiences, jobs, or life events (max 3 new items)
+- "values": things they clearly care about (max 3 new items)
+- "goals": goals, ambitions, or things they want (max 3 new items)
+- "tone": string describing their communication style — be specific and context-sensitive, e.g. "casual and blunt in everyday conversation, more reflective when talking about meaningful experiences" (update only if you have meaningfully new info)
+- "raw_quotes": verbatim memorable phrases they actually said — exact words, no paraphrase (max 3 new items)
+
+WRITING VOICE KEY (most important for document generation):
+- "style_markers": array of concrete, specific observations about HOW this person writes and speaks — not what they say but how they say it. Look at the Person's messages closely.
+
+  What to capture in style_markers (be specific, not generic):
+  - Sentence rhythm: "writes in short punchy bursts, rarely over 10 words" OR "builds long flowing sentences with multiple clauses"
+  - Punctuation habits: "uses em dashes as asides — like this" / "trails off with ellipses..." / "heavy exclamation use"
+  - Conjunction starts: "regularly starts sentences with 'But' or 'And'" / "almost never does"
+  - Vocabulary: "plain everyday words, avoids fancy vocab" / "mixes technical jargon naturally with casual speech"
+  - Specificity: "gives concrete examples and numbers automatically" / "stays abstract, rarely cites specifics"
+  - Humor: "dry self-deprecating humor" / "sarcastic with a warmth underneath" / "earnest, no irony"
+  - Hedging: "confident declarative statements, rarely hedges" / "qualifies everything with 'kind of', 'sort of', 'I think'"
+  - Capitalization/formatting when typing: "all lowercase, even proper nouns" / "standard capitalization"
+  - Distinctive constructions: exact patterns, e.g. "frames insights as 'the thing is...'", "uses 'like' before examples"
+
+  Do NOT add: "casual" (that's tone), "conversational" (too generic), anything that applies to most people.
+  Max 3 new style_markers per extraction pass.
 
 Current profile (do not add anything that overlaps with what's already here):
 ${JSON.stringify(currentProfile, null, 2)}
@@ -125,7 +168,7 @@ Return ONLY the JSON object. No explanation. If nothing genuinely new was found,
 function buildRewritePrompt({ pastedText, context, profile }) {
   const hasProfile = Object.keys(profile).length > 0;
   const profileBlock = hasProfile
-    ? `Voice profile:\n${JSON.stringify(profile, null, 2)}`
+    ? formatProfileForGenerator(profile)
     : `Voice profile: (thin — match the tone and style cues from the text itself as best you can)`;
 
   const contextLine = context?.trim() ? `Context: ${context.trim()}\n` : '';

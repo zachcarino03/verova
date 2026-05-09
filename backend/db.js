@@ -175,7 +175,7 @@ async function clearConversation(userId, projectId = null) {
 // Profile helpers
 // ---------------------------------------------------------------------------
 
-const VALID_PROFILE_KEYS = ['traits', 'experiences', 'values', 'goals', 'tone', 'raw_quotes'];
+const VALID_PROFILE_KEYS = ['traits', 'experiences', 'values', 'goals', 'tone', 'raw_quotes', 'style_markers'];
 
 async function upsertProfileKey(key, value, userId) {
   if (!VALID_PROFILE_KEYS.includes(key)) {

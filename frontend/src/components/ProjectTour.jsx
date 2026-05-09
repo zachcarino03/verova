@@ -68,7 +68,7 @@ const entrySteps = [
   {
     icon: Icon.profile,
     title: 'your voice profile',
-    description: 'every conversation teaches verova more about you — tone, word choices, experiences. the more you chat, the more it sounds authentically like you.',
+    description: 'every conversation teaches verova how you write — sentence rhythm, your actual phrases, tone, experiences. tap the profile button any time to see what it\'s learned. it carries over to every new project.',
     target: 'tour-profile',
   },
   {

@@ -48,7 +48,7 @@ const steps = [
       </svg>
     ),
     title: 'your voice profile',
-    description: 'verova builds a voice profile from every conversation — learning your tone, style, and experiences. the more you chat, the better it writes.',
+    description: 'verova learns how you write — sentence rhythm, the words you actually use, your tone, your stories. the profile button shows exactly what it knows. the more you talk, the more it writes like you, not like AI.',
     target: 'tour-home-profile',
   },
   {

@@ -120,6 +120,9 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
     let systemPrompt = INTERVIEWER_SYSTEM_PROMPT;
     if (hasProfile && pid) {
       systemPrompt = buildProjectSystemPrompt(profile, pid, currentDocument, currentDocType, userPlan);
+    } else if (hasProfile) {
+      systemPrompt = INTERVIEWER_SYSTEM_PROMPT + buildProfileAddendum(profile);
+      if (currentDocument) systemPrompt += buildDocumentContext(currentDocument, currentDocType);
     } else if (currentDocument) {
       systemPrompt = INTERVIEWER_SYSTEM_PROMPT + buildDocumentContext(currentDocument, currentDocType);
     }
@@ -254,6 +257,10 @@ router.post('/init', chatLimiter, chatDailyLimiter, validate(projectOnlySchema),
       userPrompt = currentDocument
         ? '(you already know this person and there is already a document in the editor — acknowledge it naturally and ask how they want to approach it)'
         : '(start the project conversation — you already know this person)';
+    } else if (hasProfile) {
+      systemPrompt = INTERVIEWER_SYSTEM_PROMPT + buildProfileAddendum(profile);
+      if (currentDocument) systemPrompt += buildDocumentContext(currentDocument, currentDocType);
+      userPrompt = '(you already know this person from previous conversations — greet them like you remember them, reference something you know about them if relevant, then ask what they\'re working on today)';
     } else if (currentDocument) {
       systemPrompt = INTERVIEWER_SYSTEM_PROMPT + buildDocumentContext(currentDocument, currentDocType);
     }
@@ -352,6 +359,13 @@ router.post('/reset', validate(projectOnlySchema), async (req, res) => {
 // Helpers
 // ---------------------------------------------------------------------------
 
+function buildProfileAddendum(profile) {
+  return `\n\nYou already know this person from previous conversations. Here's what you've learned — treat it as confirmed fact, don't re-ask:
+${JSON.stringify(profile, null, 2)}
+
+Only explore things genuinely NOT covered above. Reference what you know naturally, like a friend who remembers.`;
+}
+
 function buildOriginalEmailContext(emailText) {
   const preview = emailText.length > 5000 ? emailText.slice(0, 5000) + '\n[...truncated]' : emailText;
   return `
@@ -388,6 +402,7 @@ CRITICAL — how to use this profile:
 - Treat everything in the profile as confirmed fact. Do NOT ask them to repeat or confirm things you already know.
 - If you know their major, their job, their school, their goals — use that knowledge directly. Never say "you mentioned you're in software engineering, right?" — you just KNOW it.
 - Apply what you know automatically when writing. The whole point of Verova is that the user never has to repeat themselves across projects.
+- If style_markers exist, match that writing style in your own chat messages too — mirror how they communicate, not just what they say.
 - The only things worth asking about are details SPECIFIC to this piece that you couldn't know from the profile alone — like: who is this email going to, what's the specific situation, what tone do they want for this particular message.
 
 Current document type for this project: ${documentType}
@@ -481,7 +496,7 @@ async function extractAndSaveProfile(userId, projectId = null) {
   }
 
   // Hard caps per section — prevent runaway accumulation of near-duplicate entries
-  const SECTION_CAPS = { traits: 25, experiences: 30, values: 20, goals: 25, raw_quotes: 20 };
+  const SECTION_CAPS = { traits: 25, experiences: 30, values: 20, goals: 25, raw_quotes: 20, style_markers: 20 };
 
   for (const [key, value] of Object.entries(extracted)) {
     if (!value || (Array.isArray(value) && value.length === 0)) continue;
