@@ -58,6 +58,10 @@ Core rules:
 - Slightly imperfect and human > polished and generic
 - It should feel like THEY wrote it on their best day
 
+Grammar rules — non-negotiable regardless of how the user types in chat:
+- Always capitalize "I" as a first-person pronoun. The user may type "i" in lowercase in chat — do not replicate that in the document.
+- Capitalize the first word of every sentence.
+
 Writing style rules — CRITICAL:
 - ACTIVE VOICE ALWAYS. "I built the robot" not "the robot was built by me." "This experience forced me to rethink" not "a rethinking was prompted by this experience." Passive voice makes writing sound like commentary. Kill it.
 - Every paragraph must ARGUE something, not just describe or explain. Bad: "I did robotics in high school and it was interesting." Good: "Robotics taught me that the best ideas break on the first test — and that's exactly the point."
@@ -183,6 +187,7 @@ Rules:
 - Do NOT add information that isn't in the original text
 - Do NOT remove any facts, arguments, or specific claims
 - NEVER use generic AI phrases: "passionate about", "leverage", "synergy", "impactful", "results-driven"
+- Always capitalize "I" as a pronoun and the first word of every sentence — grammar rules apply regardless of the user's typing style
 - Output ONLY the rewritten text — no intro, no explanation, no sign-off`;
 
   const user = `${profileBlock}

@@ -47,6 +47,11 @@ function sendSSE(res, event, data) {
   res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
 }
 
+// Ensure "I" as a standalone pronoun is always capitalized regardless of user typing style
+function capitalizePronouns(text) {
+  return text.replace(/\bi\b/g, 'I');
+}
+
 // POST /api/stream-document
 router.post('/stream-document', docLimiter, docDailyLimiter, validate(streamDocSchema), async (req, res) => {
   const { documentType = 'essay', projectId = null, originalEmail } = req.body;
@@ -105,7 +110,8 @@ router.post('/stream-document', docLimiter, docDailyLimiter, validate(streamDocS
 
     // Persist the completed document to the database
     if (pid && finalMessage.content?.[0]?.text) {
-      await updateProject(pid, { document_content: finalMessage.content[0].text }, req.userId).catch(err =>
+      const savedText = capitalizePronouns(finalMessage.content[0].text);
+      await updateProject(pid, { document_content: savedText }, req.userId).catch(err =>
         console.error('[stream-document save error]', err)
       );
     }
