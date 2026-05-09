@@ -1234,6 +1234,7 @@ export default function DocumentPanel({
         setUpdateInput={setUpdateInput}
         handleUpdate={handleUpdate}
         isStreaming={isStreaming}
+        onClose={() => setShowUpdateBox(false)}
       />
 
       {/* Original email panel — shown only for email response projects */}
