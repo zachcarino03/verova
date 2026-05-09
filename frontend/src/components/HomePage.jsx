@@ -10,22 +10,6 @@ import NewProjectModal from './NewProjectModal';
 import OnboardingTour from './OnboardingTour';
 import Skeleton from './Skeleton';
 
-function useTheme() {
-  const [isLight, setIsLight] = useState(() => document.documentElement.classList.contains('light'));
-  const toggle = () => {
-    const next = !document.documentElement.classList.contains('light');
-    // Scoped transition class — only animate colors during the switch
-    document.documentElement.classList.add('theme-switching');
-    document.documentElement.classList.toggle('light', next);
-    // Force synchronous reflow so iOS Safari repaints immediately
-    void document.documentElement.offsetHeight;
-    localStorage.setItem(STORAGE.THEME, next ? 'light' : 'dark');
-    setIsLight(next);
-    // Remove after transition completes so it doesn't interfere with other animations
-    setTimeout(() => document.documentElement.classList.remove('theme-switching'), 300);
-  };
-  return { isLight, toggle };
-}
 
 const TINT_MAP = {
   essay: 'ds-tint-purple',
@@ -79,7 +63,6 @@ export default function HomePage() {
   const [profileData, setProfileData] = useState(null);
 
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
   const [showVoiceCompleteModal, setShowVoiceCompleteModal] = useState(false);
 
@@ -231,6 +214,31 @@ export default function HomePage() {
   };
 
   // ── Shared modals (rendered in both mobile and desktop) ───────
+  const dismissVoiceComplete = () => { setShowVoiceCompleteModal(false); localStorage.setItem(STORAGE.VOICE_COMPLETE_SEEN, '1'); };
+  const voiceCompleteModal = showVoiceCompleteModal && (
+    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={dismissVoiceComplete}>
+      <div className="bg-[#0e0e1a] border border-amber-400/25 rounded-2xl max-w-md w-full overflow-hidden animate-slide-up shadow-[0_32px_80px_rgba(0,0,0,0.7)]" onClick={e => e.stopPropagation()}>
+        <div style={{ height: 3, background: 'linear-gradient(90deg, transparent, rgba(245,166,35,0.8), transparent)' }} />
+        <div className="p-8 text-center">
+          <div style={{ width: 64, height: 64, borderRadius: 32, background: 'radial-gradient(circle, rgba(245,166,35,0.2) 0%, rgba(245,166,35,0.05) 100%)', border: '1px solid rgba(245,166,35,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 24px', boxShadow: '0 0 40px rgba(245,166,35,0.2)' }}>
+            <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M14 2L17 9.5L25 10.5l-5.5 5.4 1.4 7.6L14 20l-6.9 3.5 1.4-7.6L3 10.5l8-1L14 2z" fill="rgba(245,166,35,0.9)" stroke="rgba(245,166,35,0.9)" strokeWidth="0.5" strokeLinejoin="round"/></svg>
+          </div>
+          <h2 className="font-heading text-[2rem] text-[#f0ece4] tracking-[-0.03em] mb-2">your voice is complete</h2>
+          <p className="font-body text-white/45 text-[14px] leading-relaxed mb-2">verova has fully learned who you are — your tone, your style, your story.</p>
+          <p className="font-body text-amber-400/70 text-[13px] leading-relaxed mb-8">every document you write from here will sound unmistakably like you.</p>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 32, marginBottom: 32 }}>
+            <div><div className="font-heading text-[1.8rem] text-amber-400">{profileData?.trait_count || 0}</div><div className="font-body text-white/30 text-[11px] mt-1">traits learned</div></div>
+            <div style={{ width: 1, background: 'rgba(255,255,255,0.08)' }} />
+            <div><div className="font-heading text-[1.8rem] text-amber-400">{profileData?.conversation_count || 0}</div><div className="font-body text-white/30 text-[11px] mt-1">conversations</div></div>
+          </div>
+          <button onClick={dismissVoiceComplete} className="px-8 py-3 rounded-full bg-amber-400 text-[#0a0a0f] font-body font-medium text-sm hover:bg-amber-300 transition-all shadow-[0_0_24px_rgba(245,166,35,0.3)]">
+            let's write something ✦
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
   const upgradeModal = showUpgradeModal && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowUpgradeModal(false)}>
           <div className="bg-[#0f0f1a] border border-white/[0.07] rounded-2xl max-w-2xl w-full overflow-hidden animate-slide-up shadow-[0_32px_80px_rgba(0,0,0,0.6)]" onClick={e => e.stopPropagation()}>
@@ -388,29 +396,7 @@ export default function HomePage() {
       {/* Modals */}
       {showModal && <NewProjectModal initialTab={modalInitialTab} onClose={() => setShowModal(false)} onCreate={handleCreate} />}
       {showTour && <OnboardingTour onComplete={() => setShowTour(false)} />}
-      {showVoiceCompleteModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => { setShowVoiceCompleteModal(false); localStorage.setItem(STORAGE.VOICE_COMPLETE_SEEN, '1'); }}>
-          <div className="bg-[#0e0e1a] border border-amber-400/25 rounded-2xl max-w-md w-full overflow-hidden animate-slide-up shadow-[0_32px_80px_rgba(0,0,0,0.7)]" onClick={e => e.stopPropagation()}>
-            <div style={{ height: 3, background: 'linear-gradient(90deg, transparent, rgba(245,166,35,0.8), transparent)' }} />
-            <div className="p-8 text-center">
-              <div style={{ width: 64, height: 64, borderRadius: 32, background: 'radial-gradient(circle, rgba(245,166,35,0.2) 0%, rgba(245,166,35,0.05) 100%)', border: '1px solid rgba(245,166,35,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 24px', boxShadow: '0 0 40px rgba(245,166,35,0.2)' }}>
-                <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M14 2L17 9.5L25 10.5l-5.5 5.4 1.4 7.6L14 20l-6.9 3.5 1.4-7.6L3 10.5l8-1L14 2z" fill="rgba(245,166,35,0.9)" stroke="rgba(245,166,35,0.9)" strokeWidth="0.5" strokeLinejoin="round"/></svg>
-              </div>
-              <h2 className="font-heading text-[2rem] text-[#f0ece4] tracking-[-0.03em] mb-2">your voice is complete</h2>
-              <p className="font-body text-white/45 text-[14px] leading-relaxed mb-2">verova has fully learned who you are — your tone, your style, your story.</p>
-              <p className="font-body text-amber-400/70 text-[13px] leading-relaxed mb-8">every document you write from here will sound unmistakably like you.</p>
-              <div style={{ display: 'flex', justifyContent: 'center', gap: 32, marginBottom: 32 }}>
-                <div><div className="font-heading text-[1.8rem] text-amber-400">{profileData?.trait_count || 0}</div><div className="font-body text-white/30 text-[11px] mt-1">traits learned</div></div>
-                <div style={{ width: 1, background: 'rgba(255,255,255,0.08)' }} />
-                <div><div className="font-heading text-[1.8rem] text-amber-400">{profileData?.conversation_count || 0}</div><div className="font-body text-white/30 text-[11px] mt-1">conversations</div></div>
-              </div>
-              <button onClick={() => { setShowVoiceCompleteModal(false); localStorage.setItem(STORAGE.VOICE_COMPLETE_SEEN, '1'); }} className="px-8 py-3 rounded-full bg-amber-400 text-[#0a0a0f] font-body font-medium text-sm hover:bg-amber-300 transition-all shadow-[0_0_24px_rgba(245,166,35,0.3)]">
-                let's write something ✦
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {voiceCompleteModal}
       {upgradeModal}
       {feedbackModal}
 
@@ -893,135 +879,10 @@ export default function HomePage() {
       )}
 
       {/* Voice complete modal */}
-      {showVoiceCompleteModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => { setShowVoiceCompleteModal(false); localStorage.setItem(STORAGE.VOICE_COMPLETE_SEEN, '1'); }}>
-          <div className="bg-[#0e0e1a] border border-amber-400/25 rounded-2xl max-w-md w-full overflow-hidden animate-slide-up shadow-[0_32px_80px_rgba(0,0,0,0.7)]" onClick={e => e.stopPropagation()}>
-            {/* Amber glow top bar */}
-            <div style={{ height: 3, background: 'linear-gradient(90deg, transparent, rgba(245,166,35,0.8), transparent)' }} />
-            <div className="p-8 text-center">
-              {/* Icon */}
-              <div style={{ width: 64, height: 64, borderRadius: 32, background: 'radial-gradient(circle, rgba(245,166,35,0.2) 0%, rgba(245,166,35,0.05) 100%)', border: '1px solid rgba(245,166,35,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 24px', boxShadow: '0 0 40px rgba(245,166,35,0.2)' }}>
-                <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-                  <path d="M14 2L17 9.5L25 10.5l-5.5 5.4 1.4 7.6L14 20l-6.9 3.5 1.4-7.6L3 10.5l8-1L14 2z" fill="rgba(245,166,35,0.9)" stroke="rgba(245,166,35,0.9)" strokeWidth="0.5" strokeLinejoin="round"/>
-                </svg>
-              </div>
-              <h2 className="font-heading text-[2rem] text-[#f0ece4] tracking-[-0.03em] mb-2">your voice is complete</h2>
-              <p className="font-body text-white/45 text-[14px] leading-relaxed mb-2">
-                verova has fully learned who you are — your tone, your style, your story.
-              </p>
-              <p className="font-body text-amber-400/70 text-[13px] leading-relaxed mb-8">
-                every document you write from here will sound unmistakably like you.
-              </p>
-              {/* Traits summary */}
-              <div style={{ display: 'flex', justifyContent: 'center', gap: 32, marginBottom: 32 }}>
-                <div>
-                  <div className="font-heading text-[1.8rem] text-amber-400 tracking-[-0.02em]">{profileData?.trait_count || 0}</div>
-                  <div className="font-body text-white/30 text-[11px] mt-1">traits learned</div>
-                </div>
-                <div style={{ width: 1, background: 'rgba(255,255,255,0.08)' }} />
-                <div>
-                  <div className="font-heading text-[1.8rem] text-amber-400 tracking-[-0.02em]">{profileData?.conversation_count || 0}</div>
-                  <div className="font-body text-white/30 text-[11px] mt-1">conversations</div>
-                </div>
-              </div>
-              <button
-                onClick={() => { setShowVoiceCompleteModal(false); localStorage.setItem(STORAGE.VOICE_COMPLETE_SEEN, '1'); }}
-                className="px-8 py-3 rounded-full bg-amber-400 text-[#0a0a0f] font-body font-medium text-sm hover:bg-amber-300 transition-all shadow-[0_0_24px_rgba(245,166,35,0.3)]"
-              >
-                let's write something ✦
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {voiceCompleteModal}
 
       {/* Upgrade / Pro modal */}
       {upgradeModal}
-
-      {false && (
-        <div onClick={() => setShowUpgradeModal(false)}>
-          <div onClick={e => e.stopPropagation()}>
-            <div className="h-px bg-gradient-to-r from-transparent via-amber-400/40 to-transparent" />
-            <div className="p-8">
-              {isPro ? (
-                <>
-                  <div className="text-center mb-8">
-                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-400/10 border border-amber-400/25 mb-5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shadow-[0_0_6px_rgba(245,166,35,0.6)]" />
-                      <span className="text-amber-400 text-xs font-body font-medium tracking-wide">active subscription</span>
-                    </div>
-                    <h2 className="font-heading text-3xl text-[#f0ece4] tracking-[-0.025em] mb-2">you're on Pro</h2>
-                    <p className="text-white/35 text-sm font-body">
-                      {subscription.current_period_ends_at
-                        ? `renews ${new Date(subscription.current_period_ends_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}`
-                        : 'your plan is active'}
-                    </p>
-                  </div>
-                  <div className="bg-white/[0.025] border border-white/[0.06] rounded-xl p-5 mb-6">
-                    <div className="text-[10px] text-white/30 font-body uppercase tracking-widest mb-4">what's included</div>
-                    <ul className="space-y-3">
-                      {['unlimited projects', 'full voice on everything', 'verova remembers you always', 'priority responses', 'all future pro features'].map(f => (
-                        <li key={f} className="flex items-center gap-2.5 text-sm text-white/60 font-body">
-                          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#f5a623" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                          {f}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div className="flex gap-2.5">
-                    <button onClick={() => setShowUpgradeModal(false)} className="flex-1 py-2.5 rounded-full bg-amber-400 text-[#0a0a0f] text-sm font-body font-medium hover:bg-amber-300 transition-all">looks good</button>
-                    <a href="https://app.lemonsqueezy.com/my-orders" target="_blank" rel="noopener noreferrer" className="px-5 py-2.5 rounded-full border border-white/[0.08] text-white/35 text-sm font-body hover:text-white/55 hover:border-white/15 transition-all">manage billing</a>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <h2 className="font-heading text-3xl text-[#f0ece4] text-center tracking-[-0.025em] mb-2">plans that grow with you</h2>
-                  <p className="text-white/30 text-sm text-center font-body mb-8">start free. upgrade when you're ready.</p>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="bg-white/[0.025] border border-white/[0.06] rounded-xl p-6">
-                      <div className="text-white/35 text-[10px] font-body uppercase tracking-widest mb-3">Free</div>
-                      <div className="font-heading text-4xl text-[#f0ece4] mb-1">$0</div>
-                      <div className="text-white/25 text-xs font-body mb-6">forever</div>
-                      <ul className="space-y-3 mb-6">
-                        {['3 complete projects', 'full voice experience', 'download .docx, .pdf, .txt', 'verova learns who you are'].map(f => (
-                          <li key={f} className="flex items-center gap-2 text-sm text-white/45 font-body">
-                            <span className="w-1 h-1 rounded-full bg-white/20 shrink-0" />
-                            {f}
-                          </li>
-                        ))}
-                      </ul>
-                      <button onClick={() => setShowUpgradeModal(false)} className="w-full py-2.5 rounded-full border border-white/[0.07] text-white/35 text-sm font-body hover:border-white/15 hover:text-white/55 transition-all">stay on free</button>
-                    </div>
-                    <div className="bg-white/[0.02] border border-amber-400/28 rounded-xl p-6 relative overflow-hidden">
-                      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-amber-400 to-transparent" />
-                      <div className="text-amber-400 text-[10px] font-body uppercase tracking-widest mb-3">Pro</div>
-                      <div className="font-heading text-4xl text-[#f0ece4] mb-1">{getLocalPrice().split('/')[0]}</div>
-                      <div className="text-white/25 text-xs font-body mb-6">{'/' + getLocalPrice().split('/').slice(1).join('/')}</div>
-                      <ul className="space-y-3 mb-6">
-                        {['unlimited projects', 'full voice on everything', 'verova remembers you always', 'priority responses', 'all future pro features'].map(f => (
-                          <li key={f} className="flex items-center gap-2 text-sm text-white/65 font-body">
-                            <span className="w-1 h-1 rounded-full bg-amber-400 shrink-0" />
-                            {f}
-                          </li>
-                        ))}
-                      </ul>
-                      <a
-                        href={`https://verovaapp.lemonsqueezy.com/checkout/buy/ecd03f98-4fd5-4866-958c-f641f61408f2?checkout[custom][user_id]=${user?.id || ''}&checkout[email]=${encodeURIComponent(user?.primaryEmailAddress?.emailAddress || '')}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block w-full py-2.5 rounded-full bg-amber-400 text-[#0a0a0f] text-sm font-body font-medium text-center hover:bg-amber-300 transition-all shadow-[0_0_24px_rgba(245,166,35,0.2)]"
-                      >
-                        upgrade to Pro
-                      </a>
-                    </div>
-                  </div>
-                  <p className="text-center text-white/18 text-xs font-body mt-5">no credit card required for free tier · cancel anytime</p>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
 
       {showTour && <OnboardingTour onComplete={() => setShowTour(false)} />}
 
