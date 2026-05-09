@@ -48,7 +48,28 @@ router.get('/me', async (req, res) => {
       [req.userId]
     );
     if (!rows[0]) return res.status(404).json({ error: 'User not found' });
-    res.json(rows[0]);
+
+    // Compute profile depth stats from actual profile data
+    const { rows: profileRows } = await pool.query(
+      `SELECT key, value FROM profile WHERE user_id = $1`,
+      [req.userId]
+    );
+    let traitCount = 0;
+    for (const row of profileRows) {
+      try {
+        const parsed = JSON.parse(row.value);
+        if (Array.isArray(parsed)) traitCount += parsed.length;
+        else if (typeof parsed === 'string' && parsed.length > 0) traitCount += 1;
+      } catch { /* skip unparseable */ }
+    }
+
+    const { rows: projectRows } = await pool.query(
+      `SELECT COUNT(*) FROM projects WHERE user_id = $1`,
+      [req.userId]
+    );
+    const conversationCount = parseInt(projectRows[0].count, 10) || 0;
+
+    res.json({ ...rows[0], trait_count: traitCount, conversation_count: conversationCount });
   } catch (err) {
     logger.error('[user/me error]', { message: err.message });
     res.status(500).json({ error: 'Failed to fetch user' });

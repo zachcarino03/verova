@@ -99,7 +99,8 @@ export default function HomePage() {
     if (!profileData) return 0;
     const traitCount = profileData.trait_count || 0;
     const convoCount = profileData.conversation_count || 0;
-    return Math.min(100, Math.round(traitCount * 5 + convoCount * 2));
+    // ~50 total profile items across all keys = "fully learned"
+    return Math.min(100, Math.round((traitCount / 50) * 80 + (convoCount / 5) * 20));
   }, [profileData]);
 
   // Show voice-complete modal once when depth first hits 100
