@@ -654,7 +654,7 @@ html.light {
 .ds-side-link.active .ds-badge { color: var(--ds-bg-elev); }
 
 /* Main */
-.ds-main { flex: 1; min-width: 0; padding: 72px 48px 80px; overflow-y: auto; WebkitOverflowScrolling: touch; }
+.ds-main { flex: 1; min-width: 0; padding: 72px 48px 80px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 @media (max-width: 900px) { .ds-main { padding: 72px 20px 60px; } }
 
 /* Mobile-only pill search bar — hidden on desktop */

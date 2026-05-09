@@ -271,7 +271,7 @@ export default function HomePage() {
             {isLight ? <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="3" stroke="currentColor" strokeWidth="1.4"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>
             : <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M13 8.5A6 6 0 1 1 5.5 1a4.5 4.5 0 0 0 7.5 7.5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/></svg>}
           </button>
-          {isPro && <span style={{ fontSize: 11, color: 'var(--ds-amber)', background: 'rgba(245,166,35,0.1)', borderRadius: 100, padding: '3px 9px', border: '1px solid rgba(245,166,35,0.2)', whiteSpace: 'nowrap', flexShrink: 0 }}>Pro ✦</span>}
+          <button onClick={() => setShowUpgradeModal(true)} style={{ background: isPro ? 'rgba(245,166,35,0.1)' : 'var(--ds-surface)', border: isPro ? '1px solid rgba(245,166,35,0.2)' : '1px solid var(--ds-line)', borderRadius: 100, padding: '3px 10px', fontSize: 11, color: isPro ? 'var(--ds-amber)' : 'var(--ds-ink-2)', whiteSpace: 'nowrap', flexShrink: 0, cursor: 'pointer', fontFamily: 'inherit' }}>{isPro ? 'Pro ✦' : 'upgrade'}</button>
           <UserButton appearance={{ elements: { avatarBox: 'w-7 h-7' } }} />
         </div>
       </div>
@@ -391,6 +391,15 @@ export default function HomePage() {
             ))}
           </div>
         )}
+
+        {/* Mobile footer */}
+        <div style={{ borderTop: '1px solid var(--ds-line)', padding: '16px 14px 20px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16, flexShrink: 0 }}>
+          <a href="https://verova.co/terms" target="_blank" rel="noopener noreferrer" style={{ fontSize: 11, color: 'var(--ds-ink-4)', textDecoration: 'none' }}>Terms</a>
+          <span style={{ color: 'var(--ds-ink-4)', fontSize: 11 }}>·</span>
+          <a href="https://verova.co/privacy" target="_blank" rel="noopener noreferrer" style={{ fontSize: 11, color: 'var(--ds-ink-4)', textDecoration: 'none' }}>Privacy</a>
+          <span style={{ color: 'var(--ds-ink-4)', fontSize: 11 }}>·</span>
+          <button onClick={() => setShowFeedbackModal(true)} style={{ fontSize: 11, color: 'var(--ds-ink-4)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: 'inherit' }}>feedback</button>
+        </div>
       </div>
     </div>
   );
@@ -707,15 +716,16 @@ export default function HomePage() {
                 </p>
               </div>
             )}
-            {/* Legal footer */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '20px', padding: '24px 32px', borderTop: '1px solid var(--ds-line)', marginTop: 'auto' }}>
-              <a href="https://verova.co/privacy" target="_blank" rel="noopener noreferrer" style={{ fontSize: '12px', color: 'var(--ds-ink-4)', textDecoration: 'none' }}>Privacy Policy</a>
-              <span style={{ color: 'var(--ds-ink-4)', fontSize: '12px' }}>·</span>
-              <a href="https://verova.co/terms" target="_blank" rel="noopener noreferrer" style={{ fontSize: '12px', color: 'var(--ds-ink-4)', textDecoration: 'none' }}>Terms of Service</a>
-              <span style={{ color: 'var(--ds-ink-4)', fontSize: '12px' }}>·</span>
-              <button onClick={() => setShowFeedbackModal(true)} style={{ fontSize: '12px', color: 'var(--ds-ink-4)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: 'inherit' }}>feedback</button>
-            </div>
           </main>
+        </div>
+
+        {/* Desktop footer — fixed below the app shell, always visible */}
+        <div style={{ flexShrink: 0, borderTop: '1px solid var(--ds-line)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '20px', padding: '14px 32px', background: 'var(--ds-bg)' }}>
+          <a href="https://verova.co/privacy" target="_blank" rel="noopener noreferrer" style={{ fontSize: '12px', color: 'var(--ds-ink-4)', textDecoration: 'none' }}>Privacy Policy</a>
+          <span style={{ color: 'var(--ds-ink-4)', fontSize: '12px' }}>·</span>
+          <a href="https://verova.co/terms" target="_blank" rel="noopener noreferrer" style={{ fontSize: '12px', color: 'var(--ds-ink-4)', textDecoration: 'none' }}>Terms of Service</a>
+          <span style={{ color: 'var(--ds-ink-4)', fontSize: '12px' }}>·</span>
+          <button onClick={() => setShowFeedbackModal(true)} style={{ fontSize: '12px', color: 'var(--ds-ink-4)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: 'inherit' }}>feedback</button>
         </div>
       </div>
 
