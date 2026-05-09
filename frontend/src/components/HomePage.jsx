@@ -14,11 +14,15 @@ function useTheme() {
   const [isLight, setIsLight] = useState(() => document.documentElement.classList.contains('light'));
   const toggle = () => {
     const next = !document.documentElement.classList.contains('light');
+    // Scoped transition class — only animate colors during the switch
+    document.documentElement.classList.add('theme-switching');
     document.documentElement.classList.toggle('light', next);
-    // Force synchronous reflow so iOS Safari repaints immediately (not on next scroll)
+    // Force synchronous reflow so iOS Safari repaints immediately
     void document.documentElement.offsetHeight;
     localStorage.setItem(STORAGE.THEME, next ? 'light' : 'dark');
     setIsLight(next);
+    // Remove after transition completes so it doesn't interfere with other animations
+    setTimeout(() => document.documentElement.classList.remove('theme-switching'), 300);
   };
   return { isLight, toggle };
 }
