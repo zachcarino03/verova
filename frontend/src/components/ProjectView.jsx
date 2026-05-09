@@ -10,6 +10,25 @@ import Skeleton from './Skeleton';
 import { fetchConversation, fetchProfile, fetchProject, resetChat, updateProjectFields, deleteProject } from '../api';
 import { useVoice } from '../hooks/useVoice';
 
+function buildInsightMessage(profile) {
+  const markers = (profile.style_markers || []).slice(0, 2);
+  const quotes = profile.raw_quotes || [];
+  if (markers.length === 0 && quotes.length === 0) return null;
+
+  let msg = 'also — ';
+  if (markers.length >= 2) {
+    msg += `noticed ${markers[0].toLowerCase()}, and ${markers[1].toLowerCase()}.`;
+  } else if (markers.length === 1) {
+    msg += `noticed ${markers[0].toLowerCase()}.`;
+  }
+  if (quotes.length > 0) {
+    const q = quotes[Math.floor(Math.random() * Math.min(quotes.length, 3))];
+    msg += ` kept "${q}" in there.`;
+  }
+  msg += " tap the profile button to see everything i've picked up on you so far.";
+  return msg;
+}
+
 export default function ProjectView() {
   const { id } = useParams();
   const projectId = Number(id);
@@ -48,6 +67,7 @@ export default function ProjectView() {
   const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
   const [showPhotoUpload, setShowPhotoUpload] = useState(false);
   const [showPhotoOffer, setShowPhotoOffer] = useState(false);
+  const [showProfileBadge, setShowProfileBadge] = useState(false);
   const hasOfferedPhotoRef = useRef(false);
   const prevStreamingRef = useRef(false);
 
@@ -152,12 +172,36 @@ export default function ProjectView() {
   }, [isAITyping, isStreaming]);
 
   useEffect(() => {
-    if (prevStreamingRef.current && !isStreaming && documentType === 'resume' && !hasOfferedPhotoRef.current && hasDocument) {
-      hasOfferedPhotoRef.current = true;
-      setShowPhotoOffer(true);
+    if (prevStreamingRef.current && !isStreaming) {
+      if (documentType === 'resume' && !hasOfferedPhotoRef.current && hasDocument) {
+        hasOfferedPhotoRef.current = true;
+        setShowPhotoOffer(true);
+      }
+      if (hasDocument && !localStorage.getItem(STORAGE.insightShown(projectId))) {
+        setTimeout(() => {
+          fetchProfile(projectId).then(freshProfile => {
+            const msg = buildInsightMessage(freshProfile);
+            if (msg) {
+              setMessages(prev => [...prev, {
+                id: `insight-${Date.now()}`,
+                role: 'assistant',
+                content: msg,
+                createdAt: Date.now(),
+              }]);
+              localStorage.setItem(STORAGE.insightShown(projectId), 'true');
+            }
+          }).catch(() => {});
+        }, 2000);
+      }
     }
     prevStreamingRef.current = isStreaming;
-  }, [isStreaming, documentType, hasDocument]);
+  }, [isStreaming, documentType, hasDocument, projectId]);
+
+  useEffect(() => {
+    if (profile.style_markers?.length > 0 && !localStorage.getItem(STORAGE.profileBadgeSeen(projectId))) {
+      setShowProfileBadge(true);
+    }
+  }, [profile, projectId]);
 
   useEffect(() => {
     if (hasDocument && !isStreaming && !localStorage.getItem(STORAGE.TOUR_DOC_DONE)) {
@@ -165,6 +209,12 @@ export default function ProjectView() {
       return () => clearTimeout(t);
     }
   }, [hasDocument, isStreaming]);
+
+  const handleOpenProfile = useCallback(() => {
+    setSidebarOpen(v => !v);
+    setShowProfileBadge(false);
+    localStorage.setItem(STORAGE.profileBadgeSeen(projectId), 'true');
+  }, [projectId]);
 
   const handleShouldStartDoc = useCallback((type) => {
     setDocumentType(type);
@@ -363,9 +413,12 @@ export default function ProjectView() {
             autosaved
           </span>
           {/* Profile */}
-          <button onClick={() => setSidebarOpen(v => !v)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ds-ink-3)', display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, fontFamily: 'inherit', flexShrink: 0, padding: '4px 8px', borderRadius: 100, background: 'var(--ds-bg-elev)', border: '1px solid var(--ds-line)' }}>
+          <button onClick={handleOpenProfile} style={{ position: 'relative', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ds-ink-3)', display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, fontFamily: 'inherit', flexShrink: 0, padding: '4px 8px', borderRadius: 100, background: 'var(--ds-bg-elev)', border: '1px solid var(--ds-line)' }}>
             <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="4.5" r="2.5" stroke="currentColor" strokeWidth="1.3"/><path d="M1.5 12c0-2.485 2.462-4.5 5.5-4.5s5.5 2.015 5.5 4.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
             profile
+            {showProfileBadge && (
+              <span style={{ position: 'absolute', top: 2, right: 2, width: 7, height: 7, borderRadius: '50%', background: 'rgba(245,166,35,1)', boxShadow: '0 0 6px rgba(245,166,35,0.8)' }} />
+            )}
           </button>
           {/* Settings */}
           <button onClick={() => setMobileSettingsOpen(true)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ds-ink-3)', display: 'grid', placeItems: 'center', padding: 6, borderRadius: 50, background: 'var(--ds-bg-elev)', border: '1px solid var(--ds-line)', flexShrink: 0 }}>
@@ -428,11 +481,14 @@ export default function ProjectView() {
         {/* Topbar actions */}
         <div className="ds-topbar-actions">
           <button
-            onClick={() => setSidebarOpen(v => !v)}
+            onClick={handleOpenProfile}
             className="ds-btn ds-btn-ghost"
-            style={{ fontSize: '13px', padding: '6px 14px' }}
+            style={{ fontSize: '13px', padding: '6px 14px', position: 'relative' }}
           >
             profile
+            {showProfileBadge && (
+              <span style={{ position: 'absolute', top: 5, right: 5, width: 7, height: 7, borderRadius: '50%', background: 'rgba(245,166,35,1)', boxShadow: '0 0 6px rgba(245,166,35,0.8)' }} />
+            )}
           </button>
           <button
             onClick={handleReset}
@@ -480,7 +536,7 @@ export default function ProjectView() {
                   onVoiceDocInstruction={(text) => setVoiceDocInstruction({ text, ts: Date.now() })}
                   projectId={projectId} isMuted={isMuted}
                   onToggleMute={() => { setIsMuted(v => !v); if (!isMuted) stopSpeaking(); }}
-                  voiceSpeed={speed} onSpeedChange={setSpeed} onProfile={() => setSidebarOpen(v => !v)}
+                  voiceSpeed={speed} onSpeedChange={setSpeed} onProfile={handleOpenProfile} profileHasNew={showProfileBadge}
                   onReset={handleReset}
                   onTour={() => { localStorage.removeItem(STORAGE.TOUR_PROJECT_DONE); localStorage.removeItem(STORAGE.TOUR_DOC_DONE); setShowEntryTour(true); }}
                   voiceMode={voiceMode} onRegisterAutoListen={(fn) => { autoListenRef.current = fn; }}
@@ -544,7 +600,7 @@ export default function ProjectView() {
               onToggleMute={() => { setIsMuted(v => !v); if (!isMuted) stopSpeaking(); }}
               voiceSpeed={speed}
               onSpeedChange={setSpeed}
-              onProfile={() => setSidebarOpen(v => !v)}
+              onProfile={handleOpenProfile} profileHasNew={showProfileBadge}
               onReset={handleReset}
               onTour={() => {
                 localStorage.removeItem(STORAGE.TOUR_PROJECT_DONE);

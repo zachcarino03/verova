@@ -150,6 +150,7 @@ export default function Chat({
   onPhotoDecline,
   onPhotoIntentDetected,
   isMobile,
+  profileHasNew,
 }) {
   const [input, setInput] = useState('');
   const [suggestions, setSuggestions] = useState([]);
@@ -710,9 +711,12 @@ export default function Chat({
             <span className="text-white/20 text-xs font-body select-none">|</span>
             <div className="flex items-center gap-1">
               <Tooltip text="see what verova knows about you" position="bottom">
-                <button id="tour-profile" onClick={onProfile} className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-body text-white/25 hover:text-white/50 hover:bg-white/[0.05] transition-all duration-200">
+                <button id="tour-profile" onClick={onProfile} className="relative flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-body text-white/25 hover:text-white/50 hover:bg-white/[0.05] transition-all duration-200">
                   <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="4.5" r="2.5" stroke="currentColor" strokeWidth="1.3"/><path d="M1.5 12c0-2.485 2.462-4.5 5.5-4.5s5.5 2.015 5.5 4.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
                   profile
+                  {profileHasNew && (
+                    <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-amber-400 shadow-[0_0_6px_rgba(245,166,35,0.8)]" />
+                  )}
                 </button>
               </Tooltip>
               <Tooltip text="clear chat and start over" position="bottom">

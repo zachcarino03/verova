@@ -25,4 +25,6 @@ export const STORAGE = {
   critique: (projectId) => `critique_${projectId}`,
   versions: (projectId) => `versions_${projectId}`,
   photo: (projectId) => `photo_${projectId}`,
+  insightShown: (projectId) => `verova_insight_shown_${projectId}`,
+  profileBadgeSeen: (projectId) => `verova_profile_badge_seen_${projectId}`,
 };
