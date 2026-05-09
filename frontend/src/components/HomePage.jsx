@@ -15,6 +15,8 @@ function useTheme() {
   const toggle = () => {
     const next = !document.documentElement.classList.contains('light');
     document.documentElement.classList.toggle('light', next);
+    // Force synchronous reflow so iOS Safari repaints immediately (not on next scroll)
+    void document.documentElement.offsetHeight;
     localStorage.setItem(STORAGE.THEME, next ? 'light' : 'dark');
     setIsLight(next);
   };

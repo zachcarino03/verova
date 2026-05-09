@@ -403,6 +403,13 @@ html.gold .bg-\[\#0a0a0f\]                 { background-color: #0b0906 !importan
 html.gold .bg-\[\#0d0d18\]                 { background-color: #0e0b07 !important; }
 
 /* ─────────────────────────────────────────────────────────────
+   Theme transition — smooth color switch on mobile & desktop
+───────────────────────────────────────────────────────────── */
+*, *::before, *::after {
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.15s ease;
+}
+
+/* ─────────────────────────────────────────────────────────────
    Light mode — applied when <html class="light">
    Overrides hardcoded dark Tailwind arbitrary-value classes.
 ───────────────────────────────────────────────────────────── */
