@@ -496,17 +496,24 @@ async function extractAndSaveProfile(userId, projectId = null) {
   }
 
   // Hard caps per section — prevent runaway accumulation of near-duplicate entries
-  const SECTION_CAPS = { traits: 25, experiences: 30, values: 20, goals: 25, raw_quotes: 20, style_markers: 20 };
+  const SECTION_CAPS = { traits: 25, experiences: 30, values: 20, goals: 25, raw_quotes: 20, style_markers: 10 };
 
   for (const [key, value] of Object.entries(extracted)) {
     if (!value || (Array.isArray(value) && value.length === 0)) continue;
     if (Array.isArray(value)) {
-      const existing = currentProfile[key];
-      const merged = Array.isArray(existing)
-        ? [...new Set([...existing, ...value])]
-        : value;
       const cap = SECTION_CAPS[key];
-      await upsertProfileKey(key, cap ? merged.slice(0, cap) : merged, userId, projectId);
+      // style_markers: model returns a consolidated replacement array — use it directly
+      // All other arrays: merge with existing, deduplicate, apply cap
+      const final = key === 'style_markers'
+        ? value.slice(0, cap)
+        : (() => {
+            const existing = currentProfile[key];
+            const merged = Array.isArray(existing)
+              ? [...new Set([...existing, ...value])]
+              : value;
+            return cap ? merged.slice(0, cap) : merged;
+          })();
+      await upsertProfileKey(key, final, userId, projectId);
     } else {
       await upsertProfileKey(key, value, userId, projectId);
     }

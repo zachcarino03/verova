@@ -150,21 +150,30 @@ BIOGRAPHICAL KEYS:
 - "raw_quotes": verbatim memorable phrases they actually said — exact words, no paraphrase (max 3 new items)
 
 WRITING VOICE KEY (most important for document generation):
-- "style_markers": array of concrete, specific observations about HOW this person writes and speaks — not what they say but how they say it. Look at the Person's messages closely.
+- "style_markers": CONSOLIDATE, don't accumulate. Take the existing style_markers (if any) + observations from this conversation, and output a single clean array of 4-6 SHORT LABELS that best represent this person's writing style. This REPLACES the existing array every pass.
 
-  What to capture in style_markers (be specific, not generic):
-  - Sentence rhythm: "writes in short punchy bursts, rarely over 10 words" OR "builds long flowing sentences with multiple clauses"
-  - Punctuation habits: "uses em dashes as asides — like this" / "trails off with ellipses..." / "heavy exclamation use"
-  - Conjunction starts: "regularly starts sentences with 'But' or 'And'" / "almost never does"
-  - Vocabulary: "plain everyday words, avoids fancy vocab" / "mixes technical jargon naturally with casual speech"
-  - Specificity: "gives concrete examples and numbers automatically" / "stays abstract, rarely cites specifics"
-  - Humor: "dry self-deprecating humor" / "sarcastic with a warmth underneath" / "earnest, no irony"
-  - Hedging: "confident declarative statements, rarely hedges" / "qualifies everything with 'kind of', 'sort of', 'I think'"
-  - Capitalization/formatting when typing: "all lowercase, even proper nouns" / "standard capitalization"
-  - Distinctive constructions: exact patterns, e.g. "frames insights as 'the thing is...'", "uses 'like' before examples"
+  Consolidation rules:
+  - Merge overlapping observations into one. "uses 'damn' for approval" + "uses 'damn' for emphasis" = one marker: "uses 'damn' for emphasis"
+  - Drop anything redundant, weaker, or that says the same thing differently
+  - Output ONLY the 4-6 most distinctive, useful observations — not everything
 
-  Do NOT add: "casual" (that's tone), "conversational" (too generic), anything that applies to most people.
-  Max 3 new style_markers per extraction pass.
+  Format rules — strict:
+  - Each marker is a SHORT PHRASE, 5-8 words max. No full sentences.
+  - Bad: "Corrects themselves mid-stream without preamble ('actually i mean 500 words')"
+  - Good: "self-corrects with 'actually', no apology"
+  - No parenthetical examples inline — keep it clean
+
+  What to look for:
+  - Sentence rhythm: "short punchy bursts" / "long flowing multi-clause sentences"
+  - Punctuation habits: "heavy em-dash use" / "minimal punctuation"
+  - Vocabulary: "plain everyday words" / "mixes tech jargon with casual"
+  - Hedging: "rarely hedges, declarative" / "qualifies with 'kind of', 'sort of'"
+  - Humor: "dry self-deprecating humor" / "earnest, no irony"
+  - Distinctive words/phrases they repeat
+  - Capitalization: "all lowercase" / "standard caps"
+
+  Do NOT include: "casual" (that's tone), "conversational" (too generic), anything that applies to most people.
+  Always return style_markers as a complete replacement array, not additions.
 
 Current profile (do not add anything that overlaps with what's already here):
 ${JSON.stringify(currentProfile, null, 2)}

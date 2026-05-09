@@ -12,7 +12,7 @@ const SECTIONS = [
 ];
 
 // How many items to show before "show more"
-const DISPLAY_LIMITS = { style_markers: 8, traits: 10, experiences: 8, values: 8, goals: 8, raw_quotes: 6 };
+const DISPLAY_LIMITS = { style_markers: 6, traits: 10, experiences: 8, values: 8, goals: 8, raw_quotes: 6 };
 
 /**
  * Collapsible profile sidebar showing what Verova knows about the user.
