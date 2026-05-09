@@ -230,6 +230,158 @@ export default function HomePage() {
     'resume': 'RÉS', 'email response': 'EM', 'rewrite': 'RW', 'other': '…',
   };
 
+  // ── Shared modals (rendered in both mobile and desktop) ───────
+  const upgradeModal = showUpgradeModal && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowUpgradeModal(false)}>
+          <div className="bg-[#0f0f1a] border border-white/[0.07] rounded-2xl max-w-2xl w-full overflow-hidden animate-slide-up shadow-[0_32px_80px_rgba(0,0,0,0.6)]" onClick={e => e.stopPropagation()}>
+            <div className="h-px bg-gradient-to-r from-transparent via-amber-400/40 to-transparent" />
+            <div className="p-8">
+              {isPro ? (
+                <>
+                  <div className="text-center mb-8">
+                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-400/10 border border-amber-400/25 mb-5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shadow-[0_0_6px_rgba(245,166,35,0.6)]" />
+                      <span className="text-amber-400 text-xs font-body font-medium tracking-wide">active subscription</span>
+                    </div>
+                    <h2 className="font-heading text-3xl text-[#f0ece4] tracking-[-0.025em] mb-2">you're on Pro</h2>
+                    <p className="text-white/35 text-sm font-body">
+                      {subscription.current_period_ends_at
+                        ? `renews ${new Date(subscription.current_period_ends_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}`
+                        : 'your plan is active'}
+                    </p>
+                  </div>
+                  <div className="bg-white/[0.025] border border-white/[0.06] rounded-xl p-5 mb-6">
+                    <div className="text-[10px] text-white/30 font-body uppercase tracking-widest mb-4">what's included</div>
+                    <ul className="space-y-3">
+                      {['unlimited projects', 'full voice on everything', 'verova remembers you always', 'priority responses', 'all future pro features'].map(f => (
+                        <li key={f} className="flex items-center gap-2.5 text-sm text-white/60 font-body">
+                          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#f5a623" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                          {f}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="flex gap-2.5">
+                    <button onClick={() => setShowUpgradeModal(false)} className="flex-1 py-2.5 rounded-full bg-amber-400 text-[#0a0a0f] text-sm font-body font-medium hover:bg-amber-300 transition-all">looks good</button>
+                    <a href="https://app.lemonsqueezy.com/my-orders" target="_blank" rel="noopener noreferrer" className="px-5 py-2.5 rounded-full border border-white/[0.08] text-white/35 text-sm font-body hover:text-white/55 hover:border-white/15 transition-all">manage billing</a>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <h2 className="font-heading text-3xl text-[#f0ece4] text-center tracking-[-0.025em] mb-2">plans that grow with you</h2>
+                  <p className="text-white/30 text-sm text-center font-body mb-8">start free. upgrade when you're ready.</p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="bg-white/[0.025] border border-white/[0.06] rounded-xl p-6">
+                      <div className="text-white/35 text-[10px] font-body uppercase tracking-widest mb-3">Free</div>
+                      <div className="font-heading text-4xl text-[#f0ece4] mb-1">$0</div>
+                      <div className="text-white/25 text-xs font-body mb-6">forever</div>
+                      <ul className="space-y-3 mb-6">
+                        {['3 complete projects', 'full voice experience', 'download .docx, .pdf, .txt', 'verova learns who you are'].map(f => (
+                          <li key={f} className="flex items-center gap-2 text-sm text-white/45 font-body">
+                            <span className="w-1 h-1 rounded-full bg-white/20 shrink-0" />
+                            {f}
+                          </li>
+                        ))}
+                      </ul>
+                      <button onClick={() => setShowUpgradeModal(false)} className="w-full py-2.5 rounded-full border border-white/[0.07] text-white/35 text-sm font-body hover:border-white/15 hover:text-white/55 transition-all">stay on free</button>
+                    </div>
+                    <div className="bg-white/[0.02] border border-amber-400/28 rounded-xl p-6 relative overflow-hidden">
+                      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-amber-400 to-transparent" />
+                      <div className="text-amber-400 text-[10px] font-body uppercase tracking-widest mb-3">Pro</div>
+                      <div className="font-heading text-4xl text-[#f0ece4] mb-1">{getLocalPrice().split('/')[0]}</div>
+                      <div className="text-white/25 text-xs font-body mb-6">{'/' + getLocalPrice().split('/').slice(1).join('/')}</div>
+                      <ul className="space-y-3 mb-6">
+                        {['unlimited projects', 'full voice on everything', 'verova remembers you always', 'priority responses', 'all future pro features'].map(f => (
+                          <li key={f} className="flex items-center gap-2 text-sm text-white/65 font-body">
+                            <span className="w-1 h-1 rounded-full bg-amber-400 shrink-0" />
+                            {f}
+                          </li>
+                        ))}
+                      </ul>
+                      <a
+                        href={`https://verovaapp.lemonsqueezy.com/checkout/buy/ecd03f98-4fd5-4866-958c-f641f61408f2?checkout[custom][user_id]=${user?.id || ''}&checkout[email]=${encodeURIComponent(user?.primaryEmailAddress?.emailAddress || '')}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block w-full py-2.5 rounded-full bg-amber-400 text-[#0a0a0f] text-sm font-body font-medium text-center hover:bg-amber-300 transition-all shadow-[0_0_24px_rgba(245,166,35,0.2)]"
+                      >
+                        upgrade to Pro
+                      </a>
+                    </div>
+                  </div>
+                  <p className="text-center text-white/18 text-xs font-body mt-5">no credit card required for free tier · cancel anytime</p>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+  );
+
+  const feedbackModal = showFeedbackModal && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowFeedbackModal(false)}>
+          <div className="bg-[#0f0f1a] border border-white/[0.07] rounded-2xl w-full max-w-md overflow-hidden animate-slide-up shadow-[0_32px_80px_rgba(0,0,0,0.6)]" onClick={e => e.stopPropagation()}>
+            <div className="h-px bg-gradient-to-r from-transparent via-amber-400/40 to-transparent" />
+            <div className="p-7">
+              {feedbackSent ? (
+                <div className="flex flex-col items-center justify-center py-6 gap-3">
+                  <div className="w-8 h-8 rounded-full bg-amber-400/10 border border-amber-400/25 flex items-center justify-center">
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7l3 3 6-6" stroke="#f5a623" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                  </div>
+                  <p className="text-white/50 text-sm font-body">opening your email client...</p>
+                </div>
+              ) : (
+                <>
+                  <h2 className="font-heading text-xl text-[#f0ece4] tracking-[-0.02em] mb-1">share your thoughts</h2>
+                  <p className="text-white/25 text-xs font-body mb-6">we read everything — bugs, ideas, or just a hi</p>
+                  <div className="flex gap-2 mb-5">
+                    {[{ id: 'bug', label: 'bug report' }, { id: 'suggestion', label: 'suggestion' }, { id: 'love note', label: 'love note' }].map(({ id, label }) => (
+                      <button
+                        key={id}
+                        onClick={() => setFeedbackType(id)}
+                        className={[
+                          'px-3 py-1.5 rounded-full text-xs font-body border transition-all duration-150',
+                          feedbackType === id
+                            ? 'border-amber-400/50 bg-amber-400/10 text-amber-400'
+                            : 'border-white/[0.08] text-white/30 hover:border-white/15 hover:text-white/50',
+                        ].join(' ')}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <textarea
+                    autoFocus
+                    value={feedbackText}
+                    onChange={e => setFeedbackText(e.target.value)}
+                    placeholder={
+                      feedbackType === 'bug' ? "what went wrong? what were you doing when it happened?" :
+                      feedbackType === 'suggestion' ? "what would make verova better for you?" :
+                      "say anything — we'd love to hear it"
+                    }
+                    rows={4}
+                    className="w-full bg-white/[0.03] border border-white/[0.07] rounded-xl px-4 py-3 text-sm text-[#f0ece4]/80 placeholder-white/15 font-body outline-none resize-none focus:border-white/15 transition-colors"
+                  />
+                  <div className="flex gap-2.5 mt-4">
+                    <button
+                      onClick={handleFeedbackSend}
+                      disabled={!feedbackText.trim()}
+                      className="flex-1 py-2.5 rounded-full bg-amber-400 text-[#0a0a0f] text-sm font-body font-medium hover:bg-amber-300 transition-all disabled:opacity-30 disabled:cursor-not-allowed shadow-[0_0_20px_rgba(245,166,35,0.15)]"
+                    >
+                      send feedback
+                    </button>
+                    <button
+                      onClick={() => setShowFeedbackModal(false)}
+                      className="px-5 py-2.5 rounded-full border border-white/[0.08] text-white/30 text-sm font-body hover:text-white/50 hover:border-white/15 transition-all"
+                    >
+                      cancel
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+  );
+
   // ── Mobile view ───────────────────────────────────────────────
   if (isMobile) return (
     <div style={{ height: '100dvh', display: 'flex', flexDirection: 'column', background: 'var(--ds-bg)', overflow: 'hidden' }}>
@@ -259,6 +411,8 @@ export default function HomePage() {
           </div>
         </div>
       )}
+      {upgradeModal}
+      {feedbackModal}
 
       {/* Top pill nav bar */}
       <div style={{ padding: '10px 14px 4px', flexShrink: 0 }}>
@@ -782,9 +936,11 @@ export default function HomePage() {
       )}
 
       {/* Upgrade / Pro modal */}
-      {showUpgradeModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowUpgradeModal(false)}>
-          <div className="bg-[#0f0f1a] border border-white/[0.07] rounded-2xl max-w-2xl w-full overflow-hidden animate-slide-up shadow-[0_32px_80px_rgba(0,0,0,0.6)]" onClick={e => e.stopPropagation()}>
+      {upgradeModal}
+
+      {false && (
+        <div onClick={() => setShowUpgradeModal(false)}>
+          <div onClick={e => e.stopPropagation()}>
             <div className="h-px bg-gradient-to-r from-transparent via-amber-400/40 to-transparent" />
             <div className="p-8">
               {isPro ? (
@@ -870,71 +1026,7 @@ export default function HomePage() {
       {showTour && <OnboardingTour onComplete={() => setShowTour(false)} />}
 
       {/* Feedback modal */}
-      {showFeedbackModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowFeedbackModal(false)}>
-          <div className="bg-[#0f0f1a] border border-white/[0.07] rounded-2xl w-full max-w-md overflow-hidden animate-slide-up shadow-[0_32px_80px_rgba(0,0,0,0.6)]" onClick={e => e.stopPropagation()}>
-            <div className="h-px bg-gradient-to-r from-transparent via-amber-400/40 to-transparent" />
-            <div className="p-7">
-              {feedbackSent ? (
-                <div className="flex flex-col items-center justify-center py-6 gap-3">
-                  <div className="w-8 h-8 rounded-full bg-amber-400/10 border border-amber-400/25 flex items-center justify-center">
-                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7l3 3 6-6" stroke="#f5a623" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                  </div>
-                  <p className="text-white/50 text-sm font-body">opening your email client...</p>
-                </div>
-              ) : (
-                <>
-                  <h2 className="font-heading text-xl text-[#f0ece4] tracking-[-0.02em] mb-1">share your thoughts</h2>
-                  <p className="text-white/25 text-xs font-body mb-6">we read everything — bugs, ideas, or just a hi</p>
-                  <div className="flex gap-2 mb-5">
-                    {[{ id: 'bug', label: 'bug report' }, { id: 'suggestion', label: 'suggestion' }, { id: 'love note', label: 'love note' }].map(({ id, label }) => (
-                      <button
-                        key={id}
-                        onClick={() => setFeedbackType(id)}
-                        className={[
-                          'px-3 py-1.5 rounded-full text-xs font-body border transition-all duration-150',
-                          feedbackType === id
-                            ? 'border-amber-400/50 bg-amber-400/10 text-amber-400'
-                            : 'border-white/[0.08] text-white/30 hover:border-white/15 hover:text-white/50',
-                        ].join(' ')}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                  <textarea
-                    autoFocus
-                    value={feedbackText}
-                    onChange={e => setFeedbackText(e.target.value)}
-                    placeholder={
-                      feedbackType === 'bug' ? "what went wrong? what were you doing when it happened?" :
-                      feedbackType === 'suggestion' ? "what would make verova better for you?" :
-                      "say anything — we'd love to hear it"
-                    }
-                    rows={4}
-                    className="w-full bg-white/[0.03] border border-white/[0.07] rounded-xl px-4 py-3 text-sm text-[#f0ece4]/80 placeholder-white/15 font-body outline-none resize-none focus:border-white/15 transition-colors"
-                  />
-                  <div className="flex gap-2.5 mt-4">
-                    <button
-                      onClick={handleFeedbackSend}
-                      disabled={!feedbackText.trim()}
-                      className="flex-1 py-2.5 rounded-full bg-amber-400 text-[#0a0a0f] text-sm font-body font-medium hover:bg-amber-300 transition-all disabled:opacity-30 disabled:cursor-not-allowed shadow-[0_0_20px_rgba(245,166,35,0.15)]"
-                    >
-                      send feedback
-                    </button>
-                    <button
-                      onClick={() => setShowFeedbackModal(false)}
-                      className="px-5 py-2.5 rounded-full border border-white/[0.08] text-white/30 text-sm font-body hover:text-white/50 hover:border-white/15 transition-all"
-                    >
-                      cancel
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      {feedbackModal}
 
       {/* Pin limit toast */}
       {pinLimitReached && (

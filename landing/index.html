@@ -417,6 +417,8 @@
     btn.addEventListener('click', () => {
       TWEAKS.theme = TWEAKS.theme === 'dark' ? 'light' : 'dark';
       applyTweaks(TWEAKS);
+      // Force synchronous reflow so iOS Safari repaints immediately instead of flickering
+      void document.documentElement.offsetHeight;
       updateIcon();
     });
     nav.insertBefore(btn, nav.firstChild);
