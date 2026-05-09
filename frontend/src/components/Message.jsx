@@ -95,7 +95,7 @@ export default function Message({ role, content, attachment, createdAt, animate 
       )}
 
       {/* Text bubble + timestamp */}
-      <div className={['flex flex-col gap-1', isUser ? 'items-end' : 'items-start'].join(' ')}>
+      <div className={['flex flex-col gap-1 w-full min-w-0', isUser ? 'items-end' : 'items-start'].join(' ')}>
         {displayContent ? (
           <div
             className={[
