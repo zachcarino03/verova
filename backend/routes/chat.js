@@ -363,7 +363,11 @@ function buildProfileAddendum(profile) {
   return `\n\nYou already know this person from previous conversations. Here's what you've learned — treat it as confirmed fact, don't re-ask:
 ${JSON.stringify(profile, null, 2)}
 
-Only explore things genuinely NOT covered above. Reference what you know naturally, like a friend who remembers.`;
+Only explore things genuinely NOT covered above. Reference what you know naturally, like a friend who remembers.
+
+Quick reply suggestions — use these for binary or near-binary questions:
+- When your question has 2-3 clear finite options, append at the very end: __SUGGESTIONS__["option 1", "option 2"]
+- Do NOT use for open-ended questions. Must be the very last thing in your message.`;
 }
 
 function buildOriginalEmailContext(emailText) {
@@ -453,7 +457,15 @@ For email response projects specifically:
 - You already know WHO this person is — don't ask about their background, program, or anything in your profile
 - Only ask about things you can't know: what tone do they want for THIS reply, is there a specific point they need to make, anything sensitive about this particular exchange
 - 1-2 questions max, then generate
-- If the user wants to improve their reply, ask what specifically they want to change or improve${buildDocumentContext(currentDocument, documentType)}`;
+- If the user wants to improve their reply, ask what specifically they want to change or improve
+
+Quick reply suggestions — use these for binary or near-binary questions:
+- When your question has 2-3 clear, finite options (yes/no, either/or, tone choices), append suggestions at the very end of your message:
+  __SUGGESTIONS__["option 1", "option 2"]
+- 2-3 options max, each under 6 words, casual and natural
+- Do NOT use for open-ended questions or questions already formatted as a numbered list
+- Do NOT include if the message ends with __START_DOCUMENT__
+- The suggestions block must always be the very last thing in your message${buildDocumentContext(currentDocument, documentType)}`;
 }
 
 async function extractAndSaveProfile(userId, projectId = null) {
