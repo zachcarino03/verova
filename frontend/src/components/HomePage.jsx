@@ -51,6 +51,7 @@ export default function HomePage() {
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [showTour, setShowTour] = useState(() => !localStorage.getItem(STORAGE.TOUR_HOME_DONE));
   const { isPro, isLight, subscription, setIsPro, setSubscription, toggleTheme } = useAppStore();
+  const [deletingId, setDeletingId] = useState(null);
   const [pinLimitReached, setPinLimitReached] = useState(false);
   const [showArchiveBanner, setShowArchiveBanner] = useState(false);
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
@@ -109,11 +110,14 @@ export default function HomePage() {
 
   const handleDelete = async (id) => {
     if (!window.confirm("delete this project? this can't be undone")) return;
+    setDeletingId(id);
     try {
       await deleteProject(id);
       setProjects(prev => prev.filter(p => p.id !== id));
     } catch (err) {
       console.error('[delete project error]', err);
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -508,8 +512,9 @@ export default function HomePage() {
               <div className="ds-new-card-desc">one conversation. one document.</div>
             </div>
             {/* Project cards */}
-            {filteredProjects.map(p => (
-              <div key={p.id} onClick={() => navigate(`/project/${p.id}`)} className={`ds-card ${TINT_MAP[p.document_type] || ''}`} style={{ borderRadius: 16, cursor: 'pointer', display: 'flex', flexDirection: 'column', minHeight: 160, padding: '12px' }}>
+            {filteredProjects.map(p => deletingId === p.id
+              ? <div key={p.id} style={{ height: 160, borderRadius: 16, background: 'var(--ds-surface)' }} className="skeleton-shimmer" />
+              : <div key={p.id} onClick={() => navigate(`/project/${p.id}`)} className={`ds-card ${TINT_MAP[p.document_type] || ''}`} style={{ borderRadius: 16, cursor: 'pointer', display: 'flex', flexDirection: 'column', minHeight: 160, padding: '12px' }}>
                 <div style={{ marginBottom: 8 }}>
                   <span className="ds-card-type">{p.document_type || 'project'}</span>
                 </div>
@@ -815,16 +820,18 @@ export default function HomePage() {
 
                 {/* Filtered project cards */}
                 {filteredProjects.map(p => (
-                  <ProjectCard
-                    key={p.id}
-                    project={p}
-                    onClick={() => navigate(`/project/${p.id}`)}
-                    onDelete={handleDelete}
-                    onRename={handleRename}
-                    onPin={handlePin}
-                    onShare={handleShare}
-                    isPro={isPro}
-                  />
+                  deletingId === p.id
+                    ? <div key={p.id} style={{ height: 160, borderRadius: 16, background: 'var(--ds-surface)' }} className="skeleton-shimmer" />
+                    : <ProjectCard
+                        key={p.id}
+                        project={p}
+                        onClick={() => navigate(`/project/${p.id}`)}
+                        onDelete={handleDelete}
+                        onRename={handleRename}
+                        onPin={handlePin}
+                        onShare={handleShare}
+                        isPro={isPro}
+                      />
                 ))}
 
                 {/* Empty filtered state */}
