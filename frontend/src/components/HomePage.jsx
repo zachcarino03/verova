@@ -512,27 +512,29 @@ export default function HomePage() {
               <div className="ds-new-card-desc">one conversation. one document.</div>
             </div>
             {/* Project cards */}
-            {filteredProjects.map(p => deletingId === p.id
-              ? <div key={p.id} style={{ height: 160, borderRadius: 16, background: 'var(--ds-surface)' }} className="skeleton-shimmer" />
-              : <div key={p.id} onClick={() => navigate(`/project/${p.id}`)} className={`ds-card ${TINT_MAP[p.document_type] || ''}`} style={{ borderRadius: 16, cursor: 'pointer', display: 'flex', flexDirection: 'column', minHeight: 160, padding: '12px' }}>
-                <div style={{ marginBottom: 8 }}>
-                  <span className="ds-card-type">{p.document_type || 'project'}</span>
+            {filteredProjects.map(p => {
+              if (deletingId === p.id) return <div key={p.id} style={{ height: 160, borderRadius: 16, background: 'var(--ds-surface)' }} className="skeleton-shimmer" />;
+              return (
+                <div key={p.id} onClick={() => navigate(`/project/${p.id}`)} className={`ds-card ${TINT_MAP[p.document_type] || ''}`} style={{ borderRadius: 16, cursor: 'pointer', display: 'flex', flexDirection: 'column', minHeight: 160, padding: '12px' }}>
+                  <div style={{ marginBottom: 8 }}>
+                    <span className="ds-card-type">{p.document_type || 'project'}</span>
+                  </div>
+                  <h3 style={{ fontFamily: 'var(--ds-font-display)', color: 'var(--ds-ink)', fontSize: '0.95rem', lineHeight: 1.25, letterSpacing: '-0.01em', margin: '0 0 6px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                    {p.title || 'untitled'}
+                  </h3>
+                  <p className="ds-card-preview" style={{ flex: 1, marginBottom: 10, WebkitLineClamp: 3 }}>
+                    {p.preview || <em style={{ opacity: 0.4 }}>no content yet</em>}
+                  </p>
+                  <div className="ds-card-meta" style={{ paddingTop: 8 }}>
+                    <span className="ds-card-status">
+                      <span className={`ds-status-dot${p.status === 'completed' ? ' live' : ' draft'}`} />
+                      {p.status === 'completed' ? 'done' : 'draft'}
+                    </span>
+                    <span>{formatTimeAgo(p.updated_at)}</span>
+                  </div>
                 </div>
-                <h3 style={{ fontFamily: 'var(--ds-font-display)', color: 'var(--ds-ink)', fontSize: '0.95rem', lineHeight: 1.25, letterSpacing: '-0.01em', margin: '0 0 6px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                  {p.title || 'untitled'}
-                </h3>
-                <p className="ds-card-preview" style={{ flex: 1, marginBottom: 10, WebkitLineClamp: 3 }}>
-                  {p.preview || <em style={{ opacity: 0.4 }}>no content yet</em>}
-                </p>
-                <div className="ds-card-meta" style={{ paddingTop: 8 }}>
-                  <span className="ds-card-status">
-                    <span className={`ds-status-dot${p.status === 'completed' ? ' live' : ' draft'}`} />
-                    {p.status === 'completed' ? 'done' : 'draft'}
-                  </span>
-                  <span>{formatTimeAgo(p.updated_at)}</span>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
 
