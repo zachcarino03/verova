@@ -145,7 +145,7 @@ BIOGRAPHICAL KEYS:
 - "traits": personality traits or characteristics (max 3 new items)
 - "experiences": notable experiences, jobs, or life events (max 3 new items)
 - "values": things they clearly care about (max 3 new items)
-- "goals": goals, ambitions, or things they want (max 3 new items)
+- "goals": long-term life goals, career aspirations, and meaningful ambitions — things that reveal who they're trying to become. NOT document tasks ("write an essay"), assignment requests, or anything that's just describing what they're working on right now. Think: "get into a top CS program", "work at a startup after graduation", "become a doctor" (max 3 new items)
 - "tone": string describing their communication style — be specific and context-sensitive, e.g. "casual and blunt in everyday conversation, more reflective when talking about meaningful experiences" (update only if you have meaningfully new info)
 - "raw_quotes": verbatim memorable phrases they actually said — exact words, no paraphrase (max 3 new items)
 
