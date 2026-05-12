@@ -67,35 +67,33 @@ export default function Message({ role, content, attachment, createdAt, animate 
         <div className="mb-1.5 w-1.5 h-1.5 rounded-full bg-amber-400/70 shrink-0 shadow-[0_0_6px_rgba(245,166,35,0.5)]" />
       )}
 
-      {/* Attachment card — shown above the text bubble for user messages */}
-      {isUser && attachment?.type === 'image' && (
-        <img
-          src={attachment.preview}
-          alt={attachment.name || 'attachment'}
-          className="block max-w-[240px] rounded-[18px] rounded-br-[5px] object-cover ml-auto"
-        />
-      )}
-      {isUser && attachment && attachment.type !== 'image' && (
-        <div className="flex items-center gap-3 px-3 py-2.5 rounded-[18px] rounded-br-[5px] bg-[#181824] border border-white/[0.07] max-w-[260px] ml-auto">
-          {/* Colored file icon */}
-          <div className={[
-            'w-10 h-10 rounded-xl flex items-center justify-center shrink-0',
-            attachment.type === 'pdf' ? 'bg-red-500' : 'bg-blue-500/80',
-          ].join(' ')}>
-            <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
-              <path d="M12 2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8L12 2z" stroke="white" strokeWidth="1.5" strokeLinejoin="round"/>
-              <path d="M12 2v6h6" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-          </div>
-          <div className="min-w-0">
-            <p className="text-[13px] font-body text-[#f0ece4]/90 truncate font-medium leading-snug">{attachment.name}</p>
-            <p className="text-[11px] font-body text-white/35 uppercase tracking-wider mt-0.5">{attachment.type}</p>
-          </div>
-        </div>
-      )}
-
       {/* Text bubble + timestamp */}
-      <div className={['flex flex-col gap-1 w-full min-w-0', isUser ? 'items-end' : 'items-start'].join(' ')}>
+      <div className={['flex flex-col gap-1.5 w-full min-w-0', isUser ? 'items-end' : 'items-start'].join(' ')}>
+        {/* Attachment — stacked above the text bubble */}
+        {isUser && attachment?.type === 'image' && (
+          <img
+            src={attachment.preview}
+            alt={attachment.name || 'attachment'}
+            className="block max-w-[240px] rounded-[18px] rounded-br-[5px] object-cover"
+          />
+        )}
+        {isUser && attachment && attachment.type !== 'image' && (
+          <div className="flex items-center gap-3 px-3 py-2.5 rounded-[18px] rounded-br-[5px] bg-[#181824] border border-white/[0.07] max-w-[260px]">
+            <div className={[
+              'w-10 h-10 rounded-xl flex items-center justify-center shrink-0',
+              attachment.type === 'pdf' ? 'bg-red-500' : 'bg-blue-500/80',
+            ].join(' ')}>
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                <path d="M12 2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8L12 2z" stroke="white" strokeWidth="1.5" strokeLinejoin="round"/>
+                <path d="M12 2v6h6" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            </div>
+            <div className="min-w-0">
+              <p className="text-[13px] font-body text-[#f0ece4]/90 truncate font-medium leading-snug">{attachment.name}</p>
+              <p className="text-[11px] font-body text-white/35 uppercase tracking-wider mt-0.5">{attachment.type}</p>
+            </div>
+          </div>
+        )}
         {displayContent ? (
           <div
             className={[
