@@ -2,23 +2,11 @@ import { useState } from 'react';
 
 const DOC_TYPES = ['essay', 'cover letter', 'resume', 'bio', 'email response', 'rewrite', 'other'];
 
-const DEMOS = [
-  { type: 'essay',          label: 'College essay',        video: 'https://verova.co/videos/demo-essay.mp4' },
-  { type: 'cover letter',   label: 'Cover letter',         video: 'https://verova.co/videos/demo-cover-letter.mp4' },
-  { type: 'resume',         label: 'Resume',               video: 'https://verova.co/videos/demo-resume.mp4' },
-  { type: 'bio',            label: 'Bio',                  video: 'https://verova.co/videos/demo-bio.mp4' },
-  { type: 'email response', label: 'Email reply',          video: 'https://verova.co/videos/demo-email.mp4' },
-  { type: 'rewrite',        label: 'Rewrite in my voice',  video: '' },
-  { type: 'other',          label: 'Other',                video: 'https://verova.co/videos/demo-other.mp4' },
-];
-
-export default function NewProjectModal({ onClose, onCreate, initialTab = 'new' }) {
-  const [tab, setTab] = useState(initialTab);
+export default function NewProjectModal({ onClose, onCreate }) {
   const [title, setTitle] = useState('');
   const [docType, setDocType] = useState('essay');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [demoSelected, setDemoSelected] = useState(DEMOS[0]);
 
   const handleCreate = async () => {
     if (loading) return;
@@ -42,27 +30,7 @@ export default function NewProjectModal({ onClose, onCreate, initialTab = 'new' 
       <div className="w-full max-w-lg bg-[#0f0f1a] border border-white/[0.07] rounded-2xl shadow-[0_32px_80px_rgba(0,0,0,0.6)] overflow-hidden animate-slide-up">
         <div className="h-px bg-gradient-to-r from-transparent via-amber-400/40 to-transparent" />
 
-        {/* Tabs */}
-        <div className="flex border-b border-white/[0.06] px-7 pt-5 gap-5">
-          {[['new', 'new project'], ['demos', 'demos']].map(([key, label]) => (
-            <button
-              key={key}
-              onClick={() => setTab(key)}
-              className={[
-                'pb-3 text-xs font-body transition-all duration-200 border-b-2 -mb-px',
-                tab === key
-                  ? 'border-amber-400 text-amber-400'
-                  : 'border-transparent text-white/30 hover:text-white/55',
-              ].join(' ')}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        {/* ── New project tab ── */}
-        {tab === 'new' && (
-          <div className="p-7">
+        <div className="p-7">
             <h2 className="font-heading text-2xl text-[#f0ece4] tracking-[-0.025em] mb-1">new project</h2>
             <p className="text-[11px] text-white/25 font-body mb-6">tell verova what you're working on</p>
 
@@ -114,56 +82,7 @@ export default function NewProjectModal({ onClose, onCreate, initialTab = 'new' 
               </button>
             </div>
           </div>
-        )}
-
-        {/* ── Demos tab ── */}
-        {tab === 'demos' && (
-          <div className="flex gap-0 p-7">
-            {/* Left — vertical list */}
-            <div className="flex flex-col gap-0.5 w-40 shrink-0 pr-5">
-              {DEMOS.map(d => (
-                <button
-                  key={d.type}
-                  onClick={() => setDemoSelected(d)}
-                  className={[
-                    'flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-body text-left transition-all duration-150',
-                    demoSelected.type === d.type
-                      ? 'bg-amber-400/[0.12] text-[#f0ece4] border border-amber-400/20'
-                      : 'text-white/40 hover:text-white/65 hover:bg-white/[0.04]',
-                  ].join(' ')}
-                >
-                  <span className={[
-                    'w-1.5 h-1.5 rounded-full shrink-0 transition-all',
-                    demoSelected.type === d.type ? 'bg-amber-400' : 'bg-white/15',
-                  ].join(' ')} />
-                  {d.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Right — video */}
-            <div className="flex-1 min-w-0">
-              <div className="relative w-full rounded-xl overflow-hidden bg-[#0a0a0f] border border-white/[0.06] aspect-video flex items-center justify-center">
-                <video
-                  key={demoSelected.video}
-                  autoPlay
-                  muted
-                  loop
-                  playsInline
-                  className="w-full h-full object-cover"
-                  onError={e => { e.currentTarget.style.display = 'none'; }}
-                >
-                  <source src={demoSelected.video} type="video/mp4" />
-                </video>
-                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <span className="font-heading text-xl text-[#f0ece4]/15 tracking-[-0.02em]">verova</span>
-                  <span className="text-[8px] font-body text-white/10 tracking-[0.18em] mt-1 uppercase">{demoSelected.label} demo</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
+        </div>
       </div>
-    </div>
   );
 }

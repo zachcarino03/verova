@@ -48,7 +48,6 @@ export default function HomePage() {
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
-  const [modalInitialTab, setModalInitialTab] = useState('new');
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [showTour, setShowTour] = useState(() => !localStorage.getItem(STORAGE.TOUR_HOME_DONE));
   const { isPro, isLight, subscription, setIsPro, setSubscription, toggleTheme } = useAppStore();
@@ -394,7 +393,7 @@ export default function HomePage() {
   if (isMobile) return (
     <div style={{ height: '100dvh', display: 'flex', flexDirection: 'column', background: 'var(--ds-bg)', overflow: 'hidden' }}>
       {/* Modals */}
-      {showModal && <NewProjectModal initialTab={modalInitialTab} onClose={() => setShowModal(false)} onCreate={handleCreate} />}
+      {showModal && <NewProjectModal onClose={() => setShowModal(false)} onCreate={handleCreate} />}
       {showTour && <OnboardingTour onComplete={() => setShowTour(false)} />}
       {voiceCompleteModal}
       {upgradeModal}
@@ -426,7 +425,7 @@ export default function HomePage() {
             </h1>
             <p style={{ margin: '6px 0 0', fontSize: 12, color: 'var(--ds-ink-3)', fontFamily: 'inherit' }}>{projects.length} project{projects.length !== 1 ? 's' : ''}</p>
           </div>
-          <button onClick={() => { setModalInitialTab('new'); setShowModal(true); }} style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6, background: 'var(--ds-ink)', color: 'var(--ds-bg)', borderRadius: 100, padding: '10px 18px', border: 'none', fontFamily: 'inherit', fontSize: 13, fontWeight: 500, cursor: 'pointer', whiteSpace: 'nowrap', marginLeft: 12 }}>
+          <button onClick={() => { setShowModal(true); }} style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6, background: 'var(--ds-ink)', color: 'var(--ds-bg)', borderRadius: 100, padding: '10px 18px', border: 'none', fontFamily: 'inherit', fontSize: 13, fontWeight: 500, cursor: 'pointer', whiteSpace: 'nowrap', marginLeft: 12 }}>
             + new project
           </button>
         </div>
@@ -503,7 +502,7 @@ export default function HomePage() {
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, padding: '0 14px 40px' }}>
             {/* New project — keep existing dashed style */}
-            <div className="ds-new-card" onClick={() => { setModalInitialTab('new'); setShowModal(true); }} style={{ minHeight: 160, borderRadius: 16 }}>
+            <div className="ds-new-card" onClick={() => { setShowModal(true); }} style={{ minHeight: 160, borderRadius: 16 }}>
               <div className="ds-new-card-plus"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg></div>
               <div className="ds-new-card-title">Start a <em>new</em> project</div>
               <div className="ds-new-card-desc">one conversation. one document.</div>
@@ -551,14 +550,6 @@ export default function HomePage() {
       <nav className="ds-nav-island">
         <a href="https://verova.co" className="ds-nav-brand">verova</a>
         <div className="ds-nav-links ds-hide-sm">
-          <button
-            onClick={() => { setModalInitialTab('demos'); setShowModal(true); }}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px 0', color: 'var(--ds-ink-2)', fontSize: '14px', fontFamily: 'inherit', transition: 'color 0.2s' }}
-            onMouseEnter={e => e.currentTarget.style.color = 'var(--ds-ink)'}
-            onMouseLeave={e => e.currentTarget.style.color = 'var(--ds-ink-2)'}
-          >
-            demos
-          </button>
           <button
             onClick={() => { localStorage.removeItem(STORAGE.TOUR_HOME_DONE); setShowTour(true); }}
             style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px 0', color: 'var(--ds-ink-2)', fontSize: '14px', fontFamily: 'inherit', transition: 'color 0.2s' }}
@@ -723,7 +714,7 @@ export default function HomePage() {
               <button
                 id="tour-new-project"
                 className="ds-btn ds-btn-cta ds-btn-lg"
-                onClick={() => { setModalInitialTab('new'); setShowModal(true); }}
+                onClick={() => { setShowModal(true); }}
               >
                 + new project
               </button>
@@ -811,7 +802,7 @@ export default function HomePage() {
                 <div
                   id="tour-home-create"
                   className="ds-new-card"
-                  onClick={() => { setModalInitialTab('new'); setShowModal(true); }}
+                  onClick={() => { setShowModal(true); }}
                 >
                   <div className="ds-new-card-plus">
                     <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
@@ -874,7 +865,6 @@ export default function HomePage() {
         <NewProjectModal
           onClose={() => setShowModal(false)}
           onCreate={handleCreate}
-          initialTab={modalInitialTab}
         />
       )}
 
