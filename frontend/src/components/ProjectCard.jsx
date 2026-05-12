@@ -78,7 +78,7 @@ export default function ProjectCard({ project, onClick, onDelete, onRename, onPi
           </button>
 
           {menuOpen && (
-            <div className={`absolute right-0 top-7 z-50 w-44 rounded-xl shadow-xl overflow-hidden py-1 border ${isLight ? 'bg-white border-black/[0.08] shadow-black/10' : 'bg-[#13131e] border-white/[0.08]'}`}>
+            <div onClick={e => e.stopPropagation()} className={`absolute right-0 top-7 z-50 w-44 rounded-xl shadow-xl overflow-hidden py-1 border ${isLight ? 'bg-white border-black/[0.08] shadow-black/10' : 'bg-[#13131e] border-white/[0.08]'}`}>
               <MenuItem icon={<ShareIcon />} label="Share" isLight={isLight} onClick={() => { setMenuOpen(false); onShare(project.id); }} />
               <MenuItem icon={<RenameIcon />} label="Rename" isLight={isLight} onClick={() => { setMenuOpen(false); setRenameValue(project.title); setIsRenaming(true); }} />
               <MenuItem icon={<PinIcon />} label={project.pinned ? 'Unpin' : 'Pin'} isLight={isLight} onClick={() => { setMenuOpen(false); onPin(project.id, !project.pinned); }} />
