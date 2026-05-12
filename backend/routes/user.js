@@ -63,11 +63,11 @@ router.get('/me', async (req, res) => {
       } catch { /* skip unparseable */ }
     }
 
-    const { rows: projectRows } = await pool.query(
-      `SELECT COUNT(*) FROM projects WHERE user_id = $1`,
+    const { rows: convoRows } = await pool.query(
+      `SELECT COUNT(DISTINCT project_id) FROM messages WHERE user_id = $1 AND role = 'user'`,
       [req.userId]
     );
-    const conversationCount = parseInt(projectRows[0].count, 10) || 0;
+    const conversationCount = parseInt(convoRows[0].count, 10) || 0;
 
     res.json({ ...rows[0], trait_count: traitCount, conversation_count: conversationCount });
   } catch (err) {
