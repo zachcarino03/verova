@@ -724,7 +724,7 @@ export default function Chat({
               </Tooltip>
               <Tooltip text="replay tutorial" position="bottom">
                 <button onClick={onTour} className="flex items-center justify-center w-7 h-7 rounded-full text-white/15 hover:text-white/40 hover:bg-white/[0.04] transition-all duration-200">
-                  <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="currentColor" strokeWidth="1.3"/><path d="M7 4v3.5l2 1.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.3"/><path d="M6.5 6.2a1.7 1.7 0 1 1 2.3 1.6C8.3 8.1 8 8.5 8 9.2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/><circle cx="8" cy="11.2" r="0.75" fill="currentColor"/></svg>
                 </button>
               </Tooltip>
             </div>
