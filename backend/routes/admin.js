@@ -1,11 +1,12 @@
 const express = require('express');
 const { pool } = require('../db');
 const adminOnly = require('../middleware/adminOnly');
+const { adminLimiter } = require('../middleware/rateLimiter');
 
 const router = express.Router();
 
-// All admin routes require adminOnly middleware
-router.use(adminOnly);
+// All admin routes require adminOnly middleware + rate limit
+router.use(adminOnly, adminLimiter);
 
 const PRICING = {
   'claude-haiku-4-5-20251001': { input: 0.80 / 1e6, output: 4.00 / 1e6 },

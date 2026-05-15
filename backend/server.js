@@ -194,9 +194,9 @@ const ALLOWED_ORIGINS = [
 const wss = new WebSocketServer({ server, path: '/api/stt' });
 
 wss.on('connection', (clientWs, req) => {
-  // Block connections from unexpected origins
+  // Block connections from unexpected or missing origins
   const origin = req.headers.origin;
-  if (origin && !ALLOWED_ORIGINS.includes(origin)) {
+  if (!origin || !ALLOWED_ORIGINS.includes(origin)) {
     clientWs.close(1008, 'Unauthorized');
     return;
   }

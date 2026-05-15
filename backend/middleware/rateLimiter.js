@@ -128,4 +128,16 @@ const sharedLimiter = rateLimit({
   handler,
 });
 
-module.exports = { generalLimiter, chatLimiter, chatDailyLimiter, docLimiter, docDailyLimiter, voiceLimiter, healthLimiter, sharedLimiter };
+// Admin endpoints — tight cap since these are internal-only
+const adminLimiter = rateLimit({
+  windowMs: 60_000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  validate: { xForwardedForHeader: false },
+  keyGenerator: (req) => req.userId || ipKeyGenerator(req),
+  skip,
+  handler,
+});
+
+module.exports = { generalLimiter, chatLimiter, chatDailyLimiter, docLimiter, docDailyLimiter, voiceLimiter, healthLimiter, sharedLimiter, adminLimiter };

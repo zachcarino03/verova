@@ -74,6 +74,9 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
     } else if (attachment?.type === 'pdf') {
       // PDF: extract text server-side — never store base64 in DB
       const buf  = Buffer.from(attachment.base64, 'base64');
+      if (!buf.slice(0, 5).toString('ascii').startsWith('%PDF')) {
+        return res.status(400).json({ error: 'Invalid file: not a PDF' });
+      }
       const data = await pdfParse(buf);
       const MAX  = 50_000;
       const text = data.text.length > MAX
@@ -510,24 +513,28 @@ async function extractAndSaveProfile(userId, projectId = null) {
   // Hard caps per section — prevent runaway accumulation of near-duplicate entries
   const SECTION_CAPS = { traits: 25, experiences: 30, values: 20, goals: 25, raw_quotes: 20, style_markers: 10 };
 
+  const MAX_ITEM_LENGTH = 500;
+
   for (const [key, value] of Object.entries(extracted)) {
+    if (!VALID_PROFILE_KEYS.includes(key)) continue;
     if (!value || (Array.isArray(value) && value.length === 0)) continue;
     if (Array.isArray(value)) {
       const cap = SECTION_CAPS[key];
-      // style_markers: model returns a consolidated replacement array — use it directly
-      // All other arrays: merge with existing, deduplicate, apply cap
+      const sanitized = value
+        .filter(v => typeof v === 'string')
+        .map(v => v.slice(0, MAX_ITEM_LENGTH));
       const final = key === 'style_markers'
-        ? value.slice(0, cap)
+        ? sanitized.slice(0, cap)
         : (() => {
             const existing = currentProfile[key];
             const merged = Array.isArray(existing)
-              ? [...new Set([...existing, ...value])]
-              : value;
+              ? [...new Set([...existing, ...sanitized])]
+              : sanitized;
             return cap ? merged.slice(0, cap) : merged;
           })();
       await upsertProfileKey(key, final, userId, projectId);
-    } else {
-      await upsertProfileKey(key, value, userId, projectId);
+    } else if (typeof value === 'string') {
+      await upsertProfileKey(key, value.slice(0, MAX_ITEM_LENGTH), userId, projectId);
     }
   }
 }
