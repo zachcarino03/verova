@@ -792,6 +792,7 @@ export default function DocumentPanel({
     win.document.close();
     win.focus();
     win.print();
+    win.close();
     if (projectId && project?.status !== 'completed') updateProjectFields(projectId, { status: 'completed' }).catch(() => {});
   };
 
