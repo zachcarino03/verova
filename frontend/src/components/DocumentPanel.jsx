@@ -754,11 +754,27 @@ export default function DocumentPanel({
     if (!editor) return;
     const html = editor.getHTML();
     const win = window.open('', '_blank');
+
+    let photoTag = '';
+    if (profilePhoto && documentType === 'resume') {
+      // Map pixel position from the preview panel to pt in the print layout.
+      // Content width is 6.5in = 468pt; use the same scale for both axes.
+      const contentWidthPx = docContentRef.current?.clientWidth || 600;
+      const scale = 468 / contentWidthPx;
+      const topPt = Math.round((photoPosition.y ?? 0) * scale);
+      const sizePt = Math.round(80 * scale); // photo is w-20 (80px) in the preview
+      const hPos = photoPosition.x != null
+        ? `left:${Math.round(photoPosition.x * scale)}pt;`
+        : `right:0;`;
+      photoTag = `<img src="${profilePhoto}" style="position:absolute;top:${topPt}pt;${hPos}width:${sizePt}pt;height:${sizePt}pt;border-radius:50%;z-index:10;" />`;
+    }
+
     win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8">
       <title>verova — ${documentType}</title>
       <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: Georgia, 'Times New Roman', serif; font-size: 12pt; line-height: 1.7; color: #111; padding: 1in; max-width: 8.5in; }
+        body { font-family: Georgia, 'Times New Roman', serif; font-size: 12pt; line-height: 1.7; color: #111; }
+        .page { padding: 1in; max-width: 8.5in; position: relative; }
         h1 { font-size: 22pt; font-weight: bold; margin: 0 0 14pt; }
         h2 { font-size: 16pt; font-weight: bold; margin: 18pt 0 8pt; }
         h3 { font-size: 13pt; font-weight: bold; margin: 14pt 0 6pt; }
@@ -771,9 +787,8 @@ export default function DocumentPanel({
         li { margin-bottom: 4pt; }
         blockquote { border-left: 3px solid #ccc; padding-left: 14pt; margin: 10pt 0; color: #555; font-style: italic; }
         hr { border: none; border-top: 1px solid #ddd; margin: 20pt 0; }
-        @media print { body { padding: 0; } }
       </style>
-    </head><body>${profilePhoto && documentType === 'resume' ? `<img src="${profilePhoto}" style="width:90pt;height:90pt;border-radius:50%;float:${photoSide === 'left' ? 'left' : 'right'};margin:${photoSide === 'right' ? '0 0 14pt 14pt' : '0 14pt 14pt 0'};" />` : ''}${html}</body></html>`);
+    </head><body><div class="page">${photoTag}${html}</div></body></html>`);
     win.document.close();
     win.focus();
     win.print();
