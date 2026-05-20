@@ -522,10 +522,16 @@ export default function DocumentPanel({
 
   const handleSaveToDrive = useCallback(() => {
     if (!editor) return;
-    const html = editor.getHTML();
+    let html = editor.getHTML();
+    if (profilePhoto && documentType === 'resume') {
+      const side = photoSide === 'left' ? 'left' : 'right';
+      const margin = side === 'right' ? '0 0 12pt 12pt' : '0 12pt 12pt 0';
+      const photoTag = `<img src="${profilePhoto}" style="width:90pt;height:90pt;border-radius:50%;float:${side};margin:${margin};" />`;
+      html = photoTag + html;
+    }
     const title = project?.title || `verova — ${documentType}`;
     saveToDrive(html, title);
-  }, [editor, project, documentType, saveToDrive]);
+  }, [editor, project, documentType, profilePhoto, photoSide, saveToDrive]);
 
   const handlePhotoUpload = useCallback((e) => {
     const file = e.target.files?.[0];
