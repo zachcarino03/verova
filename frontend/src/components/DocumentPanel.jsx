@@ -2,7 +2,7 @@ import { STORAGE } from '../constants/storage';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { streamDocument, updateDocument, rewriteInVoice, updateProjectFields, critiqueDocument, shareProject, deleteProject } from '../api';
 import { useGoogleDrive } from '../hooks/useGoogleDrive';
-import { Document, Packer, Paragraph, TextRun, ImageRun, AlignmentType } from 'docx';
+import { Document, Packer, Paragraph, TextRun, ImageRun, AlignmentType, HorizontalPositionRelativeFrom, HorizontalPositionAlign, VerticalPositionRelativeFrom, TextWrappingType, TextWrappingSide } from 'docx';
 import { saveAs } from 'file-saver';
 import Tooltip from './Tooltip';
 import { useEditor, EditorContent } from '@tiptap/react';
@@ -634,13 +634,42 @@ export default function DocumentPanel({
 
     const children = [];
 
-    // Inject profile photo at top of resume/bio exports
+    // Inject profile photo as a floating image so it matches the user's placement in the editor
     if (profilePhoto && documentType === 'resume') {
       const imgType = profilePhoto.startsWith('data:image/png') ? 'png' : 'jpg';
+      const contentWidthPx = docContentRef.current?.clientWidth || 600;
+      // 6.5 inches of usable content width (8.5" - 2×1" margins) in EMU
+      const scale = 5943600 / contentWidthPx;
+      const yOffsetEMU = Math.round((photoPosition.y ?? 0) * scale);
+      const isLeft = photoSide === 'left';
       children.push(new Paragraph({
-        alignment: photoSide === 'left' ? AlignmentType.LEFT : AlignmentType.RIGHT,
-        spacing: { after: 240 },
-        children: [new ImageRun({ type: imgType, data: dataUrlToBuffer(profilePhoto), transformation: { width: 107, height: 107 } })],
+        spacing: { after: 0 },
+        children: [new ImageRun({
+          type: imgType,
+          data: dataUrlToBuffer(profilePhoto),
+          transformation: { width: 107, height: 107 },
+          floating: {
+            horizontalPosition: {
+              relative: HorizontalPositionRelativeFrom.MARGIN,
+              align: isLeft ? HorizontalPositionAlign.LEFT : HorizontalPositionAlign.RIGHT,
+            },
+            verticalPosition: {
+              relative: VerticalPositionRelativeFrom.TOP_MARGIN,
+              offset: yOffsetEMU,
+            },
+            wrap: {
+              type: TextWrappingType.SQUARE,
+              side: TextWrappingSide.BOTH_SIDES,
+            },
+            margins: {
+              top: 0,
+              bottom: 114300,
+              left: isLeft ? 0 : 114300,
+              right: isLeft ? 114300 : 0,
+            },
+            allowOverlap: false,
+          },
+        })],
       }));
     }
 
@@ -738,7 +767,16 @@ export default function DocumentPanel({
         hr { border: none; border-top: 1px solid #ddd; margin: 20pt 0; }
         @media print { body { padding: 0; } }
       </style>
-    </head><body>${profilePhoto && documentType === 'resume' ? `<img src="${profilePhoto}" style="width:90pt;height:90pt;border-radius:50%;float:${photoSide === 'left' ? 'left' : 'right'};margin:${photoSide === 'right' ? '0 0 14pt 14pt' : '0 14pt 14pt 0'};" />` : ''}${html}</body></html>`);
+    </head><body style="position:relative">${(() => {
+      if (!profilePhoto || documentType !== 'resume') return '';
+      const contentWidthPx = docContentRef.current?.clientWidth || 600;
+      const scale = 468 / contentWidthPx; // 468pt = 6.5in content width
+      const topPt = Math.round((photoPosition.y ?? 0) * scale);
+      const side = photoSide === 'left'
+        ? `left:0;margin-right:10pt;margin-bottom:10pt;`
+        : `right:0;margin-left:10pt;margin-bottom:10pt;`;
+      return `<img src="${profilePhoto}" style="width:90pt;height:90pt;border-radius:50%;position:absolute;top:${topPt}pt;${side}" />`;
+    })()}${html}</body></html>`);
     win.document.close();
     win.focus();
     win.print();
