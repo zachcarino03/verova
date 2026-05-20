@@ -773,16 +773,7 @@ export default function DocumentPanel({
         hr { border: none; border-top: 1px solid #ddd; margin: 20pt 0; }
         @media print { body { padding: 0; } }
       </style>
-    </head><body style="position:relative">${(() => {
-      if (!profilePhoto || documentType !== 'resume') return '';
-      const contentWidthPx = docContentRef.current?.clientWidth || 600;
-      const scale = 468 / contentWidthPx; // 468pt = 6.5in content width
-      const topPt = Math.round((photoPosition.y ?? 0) * scale);
-      const side = photoSide === 'left'
-        ? `left:0;margin-right:10pt;margin-bottom:10pt;`
-        : `right:0;margin-left:10pt;margin-bottom:10pt;`;
-      return `<img src="${profilePhoto}" style="width:90pt;height:90pt;border-radius:50%;position:absolute;top:${topPt}pt;${side}" />`;
-    })()}${html}</body></html>`);
+    </head><body>${profilePhoto && documentType === 'resume' ? `<img src="${profilePhoto}" style="width:90pt;height:90pt;border-radius:50%;float:${photoSide === 'left' ? 'left' : 'right'};margin:${photoSide === 'right' ? '0 0 14pt 14pt' : '0 14pt 14pt 0'};" />` : ''}${html}</body></html>`);
     win.document.close();
     win.focus();
     win.print();
