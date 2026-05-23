@@ -49,7 +49,7 @@ export default function ProjectView() {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [hasDocument, setHasDocument] = useState(false);
   const [voiceDocInstruction, setVoiceDocInstruction] = useState(null);
-  const [isMuted, setIsMuted] = useState(false);
+  const [isMuted, setIsMuted] = useState(() => localStorage.getItem('verova_muted') === 'true');
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleInput, setTitleInput] = useState('');
   const titleInputRef = useRef(null);
@@ -99,6 +99,15 @@ export default function ProjectView() {
       }
     },
   });
+
+  const toggleMute = useCallback(() => {
+    setIsMuted(v => {
+      const next = !v;
+      localStorage.setItem('verova_muted', next);
+      if (next) stopSpeaking();
+      return next;
+    });
+  }, [stopSpeaking]);
 
   const handleAISentence = useCallback((sentence) => {
     if (!isMuted) speak(sentence);
@@ -535,7 +544,7 @@ export default function ProjectView() {
                   stopSpeaking={stopSpeaking} isSpeaking={isSpeaking} hasDocument={hasDocument}
                   onVoiceDocInstruction={(text) => setVoiceDocInstruction({ text, ts: Date.now() })}
                   projectId={projectId} isMuted={isMuted}
-                  onToggleMute={() => { setIsMuted(v => !v); if (!isMuted) stopSpeaking(); }}
+                  onToggleMute={toggleMute}
                   voiceSpeed={speed} onSpeedChange={setSpeed} onProfile={handleOpenProfile} profileHasNew={showProfileBadge}
                   onReset={handleReset}
                   onTour={() => { localStorage.removeItem(STORAGE.TOUR_PROJECT_DONE); localStorage.removeItem(STORAGE.TOUR_DOC_DONE); setShowEntryTour(true); }}
@@ -597,7 +606,7 @@ export default function ProjectView() {
               onVoiceDocInstruction={(text) => setVoiceDocInstruction({ text, ts: Date.now() })}
               projectId={projectId}
               isMuted={isMuted}
-              onToggleMute={() => { setIsMuted(v => !v); if (!isMuted) stopSpeaking(); }}
+              onToggleMute={toggleMute}
               voiceSpeed={speed}
               onSpeedChange={setSpeed}
               onProfile={handleOpenProfile} profileHasNew={showProfileBadge}
@@ -719,7 +728,7 @@ export default function ProjectView() {
             <div className="flex items-center justify-between py-4 border-t border-white/[0.04]">
               <span className="text-sm text-white/50 font-body">voice</span>
               <button
-                onClick={() => { setIsMuted(v => !v); if (!isMuted) stopSpeaking(); }}
+                onClick={toggleMute}
                 className={[
                   'px-5 py-2 rounded-full text-sm font-body transition-all',
                   isMuted ? 'bg-white/[0.08] text-white/30' : 'bg-white/[0.06] text-white/60',
