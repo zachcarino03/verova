@@ -454,6 +454,11 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
     // Kick off the HTTP request immediately — don't wait for the previous sentence to finish.
     const abortController = new AbortController();
     const blobPromise = _prefetch(clean, abortController);
+    // Attach a noop catch so the browser doesn't fire onunhandledrejection if this
+    // fetch fails (e.g. TTS 429) while the promise is still sitting in the queue
+    // waiting for _playBlob to dequeue and await it. _playBlob still handles the
+    // error properly via its own try/catch when it awaits the same promise object.
+    blobPromise.catch(() => {});
     speechQueueRef.current.push({ blobPromise, abortController });
 
     if (!isPlayingRef.current) {

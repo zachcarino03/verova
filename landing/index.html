@@ -430,11 +430,38 @@
   const savedTheme = localStorage.getItem('verova_landing_theme') || 'dark';
   const TWEAKS = { theme: savedTheme };
 
-  function applyTweaks(t) {
+  function applyTweaks(t, instant) {
+    if (instant) {
+      // Page-load: apply instantly so there's no FOUC before transitions are live.
+      document.documentElement.classList.add('theme-switching');
+    }
     document.documentElement.setAttribute('data-theme', t.theme);
     localStorage.setItem('verova_landing_theme', t.theme);
+    // Force a synchronous reflow so Safari picks up the new data-theme value
+    // (and the updated color-scheme) before the next paint.
+    void document.documentElement.offsetHeight;
+    if (instant) {
+      requestAnimationFrame(function() {
+        requestAnimationFrame(function() {
+          document.documentElement.classList.remove('theme-switching');
+        });
+      });
+    } else {
+      // User-initiated switch: keep the transition but force Safari to repaint
+      // backdrop-filter and background-clip:text elements, which don't always
+      // invalidate when only CSS custom properties change.
+      requestAnimationFrame(function() {
+        document.querySelectorAll(
+          '.nav-island, .demo-frame, .compare, .pricing, .identity, .tweaks-panel'
+        ).forEach(function(el) {
+          el.style.willChange = 'transform';
+          void el.offsetHeight;
+          el.style.willChange = '';
+        });
+      });
+    }
   }
-  applyTweaks(TWEAKS);
+  applyTweaks(TWEAKS, true);
 
   (function addThemeToggleToNav() {
     const nav = document.querySelector('.nav-island .nav-actions');
@@ -450,9 +477,7 @@
     updateIcon();
     btn.addEventListener('click', () => {
       TWEAKS.theme = TWEAKS.theme === 'dark' ? 'light' : 'dark';
-      applyTweaks(TWEAKS);
-      // Force synchronous reflow so iOS Safari repaints immediately instead of flickering
-      void document.documentElement.offsetHeight;
+      applyTweaks(TWEAKS, false);
       updateIcon();
     });
     nav.insertBefore(btn, nav.firstChild);

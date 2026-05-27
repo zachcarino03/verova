@@ -403,11 +403,16 @@ html.gold .bg-\[\#0a0a0f\]                 { background-color: #0b0906 !importan
 html.gold .bg-\[\#0d0d18\]                 { background-color: #0e0b07 !important; }
 
 /* ─────────────────────────────────────────────────────────────
-   Theme transition — only active during the brief switch
-   (.theme-switching is added/removed by the toggle function)
+   Theme switch — freeze transitions for one frame so background
+   and text update atomically (prevents the Safari mid-animation
+   flash where bg goes dark before text goes light).
+   (.theme-switching is added/removed by useAppStore.toggleTheme)
 ───────────────────────────────────────────────────────────── */
-.theme-switching *, .theme-switching *::before, .theme-switching *::after {
-  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.2s ease !important;
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+  animation-duration: 0.001ms !important;
 }
 
 /* ─────────────────────────────────────────────────────────────
@@ -547,6 +552,7 @@ html.light .text-red-400\/50      { color: rgba(185, 28, 28, 0.65) !important; }
    Used by new structural classes: nav-island, editor-shell, etc.
 ───────────────────────────────────────────────────────────── */
 :root {
+  color-scheme: dark;
   --ds-bg: #0a0a0f;
   --ds-bg-elev: #0f0f1a;
   --ds-surface: rgba(255, 255, 255, 0.03);
