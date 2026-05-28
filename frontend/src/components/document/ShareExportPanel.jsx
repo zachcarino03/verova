@@ -1,3 +1,4 @@
+import { useState, useRef, useEffect } from 'react';
 import Tooltip from '../Tooltip';
 
 export default function ShareExportPanel({
@@ -25,12 +26,33 @@ export default function ShareExportPanel({
   onDelete,
   projectId,
 }) {
+  // pending: { format: 'docx'|'pdf'|'txt', name: string } — shown while user names the file
+  const [pending, setPending] = useState(null);
+  const nameInputRef = useRef(null);
+
+  // Focus the input whenever the naming prompt opens
+  useEffect(() => {
+    if (pending) setTimeout(() => nameInputRef.current?.select(), 30);
+  }, [pending?.format]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const defaultName = project?.title || 'my-document';
+
+  const confirmDownload = () => {
+    if (!pending) return;
+    const name = pending.name.trim() || defaultName;
+    if (pending.format === 'docx') handleDownloadDocx(name);
+    else if (pending.format === 'pdf') handleDownloadPdf(name);
+    else handleDownload(name);
+    setPending(null);
+    setShowSharePanel(false);
+  };
+
   if (!showSharePanel) return null;
 
   return (
     <>
       {/* Backdrop */}
-      <div className="fixed inset-0 z-40" onClick={() => { setShowSharePanel(false); setDeleteConfirm(false); }} />
+      <div className="fixed inset-0 z-40" onClick={() => { setShowSharePanel(false); setDeleteConfirm(false); setPending(null); }} />
       {/* Panel */}
       <div className="absolute top-[52px] right-4 z-50 w-72 bg-[#111118] border border-white/[0.08] rounded-2xl shadow-2xl overflow-hidden animate-fade-in">
 
@@ -69,33 +91,67 @@ export default function ShareExportPanel({
                 label: copied ? 'copied ✓' : 'copy',
                 icon: <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="5" y="5" width="9" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.3"/><path d="M3 10V3a1 1 0 011-1h7" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>,
                 onClick: () => { handleCopy(); },
+                format: null,
               },
               {
                 label: '.docx',
                 icon: <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 2h7l3 3v9a1 1 0 01-1 1H4a1 1 0 01-1-1V3a1 1 0 011-1z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/><path d="M10 2v3h3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/><path d="M5.5 9.5l1 3 1-2.5 1 2.5 1-3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/></svg>,
-                onClick: handleDownloadDocx,
+                format: 'docx',
               },
               {
                 label: '.pdf',
                 icon: <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 2h7l3 3v9a1 1 0 01-1 1H4a1 1 0 01-1-1V3a1 1 0 011-1z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/><path d="M10 2v3h3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/><path d="M5.5 8.5h2a1 1 0 010 2H5.5v-3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/></svg>,
-                onClick: handleDownloadPdf,
+                format: 'pdf',
               },
               {
                 label: '.txt',
                 icon: <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 2h7l3 3v9a1 1 0 01-1 1H4a1 1 0 01-1-1V3a1 1 0 011-1z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/><path d="M10 2v3h3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/><path d="M5 8.5h4M7 8.5v3.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>,
-                onClick: handleDownload,
+                format: 'txt',
               },
-            ].map(({ label, icon, onClick }) => (
+            ].map(({ label, icon, onClick, format }) => (
               <button
                 key={label}
-                onClick={onClick}
-                className="flex flex-col items-center gap-2 py-3 px-1 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-white/50 hover:text-white/80 transition-all duration-150 group"
+                onClick={format
+                  ? () => setPending({ format, name: defaultName })
+                  : onClick
+                }
+                className={[
+                  'flex flex-col items-center gap-2 py-3 px-1 rounded-xl transition-all duration-150 group',
+                  pending?.format === format
+                    ? 'bg-amber-400/10 border border-amber-400/25 text-amber-400/80'
+                    : 'bg-white/[0.04] hover:bg-white/[0.08] text-white/50 hover:text-white/80',
+                ].join(' ')}
               >
-                <span className="text-white/40 group-hover:text-white/70 transition-colors">{icon}</span>
+                <span className={pending?.format === format ? 'text-amber-400/70' : 'text-white/40 group-hover:text-white/70 transition-colors'}>{icon}</span>
                 <span className="text-[10px] font-body leading-none">{label}</span>
               </button>
             ))}
           </div>
+
+          {/* Inline filename input — appears when a file format is selected */}
+          {pending && (
+            <div className="flex items-center gap-2 mt-1 animate-fade-in">
+              <input
+                ref={nameInputRef}
+                type="text"
+                value={pending.name}
+                onChange={e => setPending(p => ({ ...p, name: e.target.value }))}
+                onKeyDown={e => { if (e.key === 'Enter') confirmDownload(); if (e.key === 'Escape') setPending(null); }}
+                placeholder={defaultName}
+                className="flex-1 min-w-0 bg-white/[0.05] border border-white/[0.10] rounded-lg px-2.5 py-1.5 text-[11px] font-body text-white/70 placeholder-white/25 outline-none focus:border-amber-400/30 transition-colors"
+              />
+              <span className="text-white/20 text-[10px] font-body shrink-0">.{pending.format}</span>
+              <button
+                onClick={confirmDownload}
+                className="shrink-0 flex items-center justify-center w-7 h-7 rounded-lg bg-amber-400/15 hover:bg-amber-400/25 text-amber-400/80 transition-all"
+                aria-label="Download"
+              >
+                <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
+                  <path d="M6 1v7M3 6l3 3 3-3M1.5 11h9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </button>
+            </div>
+          )}
 
           {/* Google Drive — full width */}
           <button

@@ -615,7 +615,7 @@ export default function DocumentPanel({
     return bytes.buffer;
   };
 
-  const handleDownloadDocx = async () => {
+  const handleDownloadDocx = async (filename) => {
     if (!editor) return;
     const html = editor.getHTML();
     const parsed = new DOMParser().parseFromString(html, 'text/html');
@@ -746,11 +746,11 @@ export default function DocumentPanel({
       },
     });
     const blob = await Packer.toBlob(doc);
-    saveAs(blob, `verova-${documentType.replace(' ', '-')}.docx`);
+    saveAs(blob, `${filename || `verova-${documentType.replace(' ', '-')}`}.docx`);
     if (projectId && project?.status !== 'completed') updateProjectFields(projectId, { status: 'completed' }).catch(() => {});
   };
 
-  const handleDownloadPdf = () => {
+  const handleDownloadPdf = (filename) => {
     if (!editor) return;
     const html = editor.getHTML();
     const win = window.open('', '_blank');
@@ -770,7 +770,7 @@ export default function DocumentPanel({
     }
 
     win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8">
-      <title>verova — ${documentType}</title>
+      <title>${filename || documentType}</title>
       <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: Georgia, 'Times New Roman', serif; font-size: 12pt; line-height: 1.7; color: #111; }
@@ -796,13 +796,13 @@ export default function DocumentPanel({
     if (projectId && project?.status !== 'completed') updateProjectFields(projectId, { status: 'completed' }).catch(() => {});
   };
 
-  const handleDownload = () => {
+  const handleDownload = (filename) => {
     if (!document) return;
     const blob = new Blob([document], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const a = window.document.createElement('a');
     a.href = url;
-    a.download = `verova-${documentType.replace(' ', '-')}.txt`;
+    a.download = `${filename || `verova-${documentType.replace(' ', '-')}`}.txt`;
     a.click();
     URL.revokeObjectURL(url);
     if (projectId && project?.status !== 'completed') updateProjectFields(projectId, { status: 'completed' }).catch(() => {});
