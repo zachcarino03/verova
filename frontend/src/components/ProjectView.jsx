@@ -680,17 +680,37 @@ export default function ProjectView() {
       </div>
 
       {/* ── Mobile dot indicators ─────────────────────────────────── */}
-      <div className="md:hidden flex items-center justify-center gap-2 py-2 shrink-0">
+      <div className="md:hidden flex items-center justify-center gap-1 py-2 shrink-0">
         {['chat', 'document'].map(tab => (
+          /* Outer button has a 44px touch target (required for iOS Safari).
+             The visual dot lives in the inner span so its size transitions
+             don't affect the hit area. cursor:pointer + touch-action:manipulation
+             prevent the 300ms tap delay and fix Safari's pointer-event quirks. */
           <button
             key={tab}
             onClick={() => setMobileTab(tab)}
             aria-label={`Switch to ${tab}`}
-            className={[
-              'rounded-full transition-all duration-300',
-              mobileTab === tab ? 'w-4 h-1.5 bg-amber-400' : 'w-1.5 h-1.5 mobile-tab-dot-inactive',
-            ].join(' ')}
-          />
+            style={{
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+              touchAction: 'manipulation',
+              padding: 0,
+              width: 44,
+              height: 44,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <span
+              className={[
+                'rounded-full block transition-all duration-300',
+                mobileTab === tab ? 'w-4 h-1.5 bg-amber-400' : 'w-1.5 h-1.5 mobile-tab-dot-inactive',
+              ].join(' ')}
+            />
+          </button>
         ))}
       </div>
 

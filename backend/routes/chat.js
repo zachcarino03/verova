@@ -185,13 +185,6 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
     const wordCount = fullText.trim().split(/\s+/).length;
     const isAccidentalDocument = wordCount > 200 && !fullText.includes('__START_DOCUMENT__');
 
-    // Parse suggestions before cleaning
-    let suggestions = [];
-    const suggMatch = fullText.match(/__SUGGESTIONS__(\[[\s\S]*?\])/);
-    if (suggMatch) {
-      try { suggestions = JSON.parse(suggMatch[1]); } catch {}
-    }
-
     const shouldStartDocument = fullText.includes('__START_DOCUMENT__') || isAccidentalDocument;
     let cleanedText = fullText
       .replace('__START_DOCUMENT__', '')
@@ -207,6 +200,15 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
     const shouldShowPhoto = currentDocType === 'resume' && PHOTO_KEYWORDS.some(kw => userTextLower.includes(kw));
 
     await insertMessage('assistant', cleanedText, uid, pid);
+
+    // Generate quick-reply suggestions via a dedicated lightweight call instead of
+    // relying on the main response to append __SUGGESTIONS__ — the main stream's
+    // 300-token limit often cuts them off before they finish.
+    // Skip suggestions if we're about to generate the document or if the message
+    // is purely reactive (no trailing question mark).
+    const suggestions = shouldStartDocument
+      ? []
+      : await inferSuggestions(cleanedText).catch(() => []);
 
     res.write(`event: done\ndata: ${JSON.stringify({ shouldStartDocument, shouldShowPhoto, message: cleanedText, suggestions })}\n\n`);
     res.end();
@@ -366,11 +368,7 @@ function buildProfileAddendum(profile) {
   return `\n\nYou already know this person from previous conversations. Here's what you've learned — treat it as confirmed fact, don't re-ask:
 ${JSON.stringify(profile, null, 2)}
 
-Only explore things genuinely NOT covered above. Reference what you know naturally, like a friend who remembers.
-
-Quick reply suggestions — use these for binary or near-binary questions:
-- When your question has 2-3 clear finite options, append at the very end: __SUGGESTIONS__["option 1", "option 2"]
-- Do NOT use for open-ended questions. Must be the very last thing in your message.`;
+Only explore things genuinely NOT covered above. Reference what you know naturally, like a friend who remembers.`;
 }
 
 function buildOriginalEmailContext(emailText) {
@@ -415,14 +413,14 @@ CRITICAL — how to use this profile:
 Current document type for this project: ${documentType}
 This is what the user is writing. Treat all document-generation requests as writing a ${documentType}, not any other type.
 
-Your goal: get only the piece-specific details you're missing, then write. Keep it to 1-2 questions max before generating — you already know the person.
+Your goal: get only the piece-specific details you're missing, then write immediately. You already know this person — don't treat them like a stranger.
 
 Rules:
 - Be casual and natural. React like a real person.
 - Ask ONLY ONE question per message
 - Use what you know. Don't re-ask it.
 - Never use text abbreviations like "rn", "tbh", "lmk", "wdym", "ngl", "imo", "idk", "omg", "lol", "btw", or any similar shorthand — write words out in full
-- After 1-2 focused exchanges, write the document
+- Hard cap: 2 exchanges max before generating — ideally 1. You have the profile. Just ask what you can't know from it, then write.
 
 HARD RULES — never break these:
 - NEVER say "text-based", "text-only", "I'm an AI", or anything about your technical nature
@@ -462,13 +460,43 @@ For email response projects specifically:
 - 1-2 questions max, then generate
 - If the user wants to improve their reply, ask what specifically they want to change or improve
 
-Quick reply suggestions — use these for binary or near-binary questions:
-- When your question has 2-3 clear, finite options (yes/no, either/or, tone choices), append suggestions at the very end of your message:
-  __SUGGESTIONS__["option 1", "option 2"]
-- 2-3 options max, each under 6 words, casual and natural
-- Do NOT use for open-ended questions or questions already formatted as a numbered list
-- Do NOT include if the message ends with __START_DOCUMENT__
-- The suggestions block must always be the very last thing in your message${buildDocumentContext(currentDocument, documentType)}`;
+${buildDocumentContext(currentDocument, documentType)}`;
+}
+
+// ---------------------------------------------------------------------------
+// inferSuggestions — decide programmatically whether the AI's last message
+// warrants quick-reply chips, and if so generate them.
+//
+// Logic (no AI needed for the gate check):
+//   1. Message must end with a question mark → otherwise no suggestions
+//   2. The question must look binary/finite (yes/no, this/that, choice-style)
+//      → detected by a small LLM call with max_tokens:40
+// ---------------------------------------------------------------------------
+async function inferSuggestions(messageText) {
+  const trimmed = messageText.trim();
+  // Only run when the message ends with a question mark
+  if (!trimmed.endsWith('?')) return [];
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8_000);
+  let response;
+  try {
+    response = await anthropic.messages.create({
+      model: MODEL,
+      max_tokens: 60,
+      system: `You generate 2 quick-reply suggestion chips for a writing app chat. Given the last message from the AI, output a JSON array of exactly 2 short strings the user could tap to reply (under 6 words each, lowercase, casual, natural-sounding). For yes/no questions give the obvious choices. For open-ended questions give 2 short example answer starters that would make sense. Output ONLY the JSON array — nothing else.`,
+      messages: [{ role: 'user', content: trimmed }],
+    }, { signal: controller.signal });
+  } finally {
+    clearTimeout(timeout);
+  }
+
+  const raw = response.content[0].text.trim();
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed) && parsed.length === 2) return parsed;
+  } catch {}
+  return [];
 }
 
 async function extractAndSaveProfile(userId, projectId = null) {

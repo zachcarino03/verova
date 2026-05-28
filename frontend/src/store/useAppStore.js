@@ -23,13 +23,24 @@ export const useAppStore = create((set) => ({
   setSubscription: (subscription) => set({ subscription }),
 
   toggleTheme: () => {
-    const next = !document.documentElement.classList.contains('light');
-    document.documentElement.classList.toggle('light', next);
+    const doc = document.documentElement;
+    const next = !doc.classList.contains('light');
+
+    // Freeze all CSS transitions BEFORE toggling the theme class so that
+    // background and text colours update in the same paint frame (no flash
+    // where the bg flips light before the text does). Works identically in
+    // Chrome and Safari. (.theme-switching sets transition:none !important)
+    doc.classList.add('theme-switching');
+    doc.classList.toggle('light', next);
     localStorage.setItem(STORAGE.THEME, next ? 'light' : 'dark');
     set({ isLight: next });
-    // Force Safari to repaint backdrop-filter layers and background-clip:text
-    // gradients, which don't always invalidate when only CSS variables change.
+
+    // One rAF later: remove the freeze so future hover/focus transitions
+    // resume normally, and force-repaint Safari backdrop-filter layers.
     requestAnimationFrame(() => {
+      doc.classList.remove('theme-switching');
+      // Safari doesn't always invalidate backdrop-filter / background-clip:text
+      // layers when only the ancestor class changes — nudge them manually.
       document.querySelectorAll('[style*="backdrop-filter"], .ds-nav-island').forEach(el => {
         el.style.willChange = 'transform';
         void el.offsetHeight;
