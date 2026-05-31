@@ -21,10 +21,14 @@ export default function OnboardingProfileChat({ onComplete, storageKey }) {
   const [revealProfile, setRevealProfile] = useState(null);
   const [tagsVisible, setTagsVisible] = useState(false);
   const [error, setError]             = useState(false);
-  const hasInitialized = useRef(false);
-  const initRetries    = useRef(0);
+  const hasInitialized  = useRef(false);
+  const initRetries     = useRef(0);
+  const barFallTimer    = useRef(null);
   const inputRef  = useRef(null);
   const bottomRef = useRef(null);
+
+  // Clean up the bar-fall timer if the component unmounts mid-animation
+  useEffect(() => () => { if (barFallTimer.current) clearTimeout(barFallTimer.current); }, []);
   const isLight = document.documentElement.classList.contains('light');
 
   useEffect(() => {
@@ -126,7 +130,7 @@ export default function OnboardingProfileChat({ onComplete, storageKey }) {
   // FloatingBar calls this when its timer ends — trigger the fall then show reveal
   const handleBarDone = useCallback(() => {
     setPhase('bar-fall');
-    setTimeout(() => {
+    barFallTimer.current = setTimeout(() => {
       setPhase('reveal');
       requestAnimationFrame(() => requestAnimationFrame(() => setTagsVisible(true)));
     }, 600);

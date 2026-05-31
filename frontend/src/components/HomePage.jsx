@@ -51,7 +51,6 @@ export default function HomePage() {
   const [showModal, setShowModal] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [showTour, setShowTour] = useState(false);
-  const [tourIsManual, setTourIsManual] = useState(false);
   const [showProfileOnboarding, setShowProfileOnboarding] = useState(false);
   const [profilePulse, setProfilePulse] = useState(false);
   const { isPro, isLight, subscription, setIsPro, setSubscription, toggleTheme } = useAppStore();
@@ -418,7 +417,7 @@ export default function HomePage() {
     <div style={{ height: '100dvh', display: 'flex', flexDirection: 'column', background: 'var(--ds-bg)', overflow: 'hidden' }}>
       {/* Modals */}
       {showModal && <NewProjectModal onClose={() => setShowModal(false)} onCreate={handleCreate} />}
-      {showTour && <OnboardingTour onComplete={() => { setShowTour(false); setTourIsManual(false); }} />}
+      {showTour && <OnboardingTour onComplete={() => { setShowTour(false); }} />}
       {showProfileOnboarding && !showTour && <OnboardingProfileChat storageKey={profileOnboardingKey} onComplete={async () => {
         setShowProfileOnboarding(false);
         try { const me = await fetchMe(); setProfileData(me); } catch {}
@@ -434,7 +433,7 @@ export default function HomePage() {
       <div style={{ padding: '10px 14px 4px', flexShrink: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'var(--ds-surface)', borderRadius: 100, padding: '7px 7px 7px 14px', border: '1px solid var(--ds-line)' }}>
           <span style={{ flex: 1, fontFamily: 'Instrument Serif', fontSize: 20, color: 'var(--ds-ink)', letterSpacing: '-0.015em' }}>verova</span>
-          <button onClick={() => { localStorage.removeItem(STORAGE.TOUR_HOME_DONE); setTourIsManual(true); setShowTour(true); }} title="Tour" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ds-ink-3)', padding: 6, display: 'grid', placeItems: 'center' }}>
+          <button onClick={() => { localStorage.removeItem(STORAGE.TOUR_HOME_DONE); setShowTour(true); }} title="Tour" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ds-ink-3)', padding: 6, display: 'grid', placeItems: 'center' }}>
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.3"/><path d="M6.5 6.2a1.7 1.7 0 1 1 2.3 1.6C8.3 8.1 8 8.5 8 9.2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/><circle cx="8" cy="11.2" r="0.75" fill="currentColor"/></svg>
           </button>
           <button onClick={toggleTheme} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ds-ink-3)', padding: 6, display: 'grid', placeItems: 'center' }}>
@@ -585,7 +584,7 @@ export default function HomePage() {
         <a href="https://verova.co" className="ds-nav-brand">verova</a>
         <div className="ds-nav-links ds-hide-sm">
           <button
-            onClick={() => { localStorage.removeItem(STORAGE.TOUR_HOME_DONE); setTourIsManual(true); setShowTour(true); }}
+            onClick={() => { localStorage.removeItem(STORAGE.TOUR_HOME_DONE); setShowTour(true); }}
             style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px 0', color: 'var(--ds-ink-2)', fontSize: '14px', fontFamily: 'inherit', transition: 'color 0.2s' }}
             onMouseEnter={e => e.currentTarget.style.color = 'var(--ds-ink)'}
             onMouseLeave={e => e.currentTarget.style.color = 'var(--ds-ink-2)'}
@@ -910,7 +909,7 @@ export default function HomePage() {
       {/* Upgrade / Pro modal */}
       {upgradeModal}
 
-      {showTour && <OnboardingTour onComplete={() => { setShowTour(false); setTourIsManual(false); }} />}
+      {showTour && <OnboardingTour onComplete={() => { setShowTour(false); }} />}
       {showProfileOnboarding && !showTour && <OnboardingProfileChat storageKey={profileOnboardingKey} onComplete={async () => {
         setShowProfileOnboarding(false);
         try { const me = await fetchMe(); setProfileData(me); } catch {}
