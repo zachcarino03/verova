@@ -63,10 +63,11 @@ export default function AdminDashboard() {
 
   if (!isLoaded || (isLoaded && (!ADMIN_ID || user?.id !== ADMIN_ID))) return null;
 
-  const allTimeCost = usage?.allTime?.totalCost ?? 0;
-  const remaining   = Math.max(0, creditBalance - allTimeCost);
-  const pct         = creditBalance > 0 ? Math.min(100, (remaining / creditBalance) * 100) : 0;
-  const barColor    = pct > 50 ? '#4ade80' : pct > 20 ? '#fbbf24' : '#f87171';
+  const allTimeCost    = usage?.allTime?.totalCost ?? 0;
+  const remaining      = creditBalance; // input IS the current remaining (from console)
+  const estimatedTotal = creditBalance + allTimeCost;
+  const pct            = estimatedTotal > 0 ? Math.min(100, (allTimeCost / estimatedTotal) * 100) : 0;
+  const barColor       = pct < 50 ? '#4ade80' : pct < 80 ? '#fbbf24' : '#f87171';
 
   const currentUsage = usage?.[period];
 
@@ -117,7 +118,7 @@ export default function AdminDashboard() {
                 placeholder="enter balance"
                 className="bg-white/[0.04] border border-white/[0.08] rounded-xl px-4 py-2 text-sm text-[#f0ece4] placeholder-white/20 outline-none focus:border-amber-400/40 w-40 transition-colors"
               />
-              <span className="text-white/30 text-xs">from console.anthropic.com</span>
+              <span className="text-white/30 text-xs">current remaining from console</span>
             </div>
 
             {/* Progress bar */}
@@ -132,10 +133,10 @@ export default function AdminDashboard() {
 
             <div className="flex justify-between text-xs text-white/50">
               <span>${remaining.toFixed(4)} remaining</span>
-              <span>${allTimeCost.toFixed(4)} spent</span>
-              <span>${creditBalance.toFixed(2)} balance</span>
+              <span>${allTimeCost.toFixed(4)} est. spent</span>
+              <span>${estimatedTotal.toFixed(2)} est. original</span>
             </div>
-            <p className="text-white/20 text-xs mt-2">spend estimated from logged token usage</p>
+            <p className="text-white/20 text-xs mt-2">est. spent from logged token usage · enter current balance from console</p>
           </section>
 
           {/* User stats */}
