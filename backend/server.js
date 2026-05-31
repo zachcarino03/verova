@@ -300,13 +300,31 @@ init()
       logger.info(`Verova backend running on http://localhost:${PORT}`);
     });
 
-    // Run cleanup daily
-    const ONE_DAY = 24 * 60 * 60 * 1000;
-    setInterval(() => cleanOldData().catch(console.error), ONE_DAY);
+    // Run cleanup daily — only in PM2 instance 0 (or when not clustered) to avoid duplicate runs
+    if (!process.env.NODE_APP_INSTANCE || process.env.NODE_APP_INSTANCE === '0') {
+      const ONE_DAY = 24 * 60 * 60 * 1000;
+      setInterval(() => cleanOldData().catch(console.error), ONE_DAY);
+    }
   })
   .catch(err => {
     logger.error('Failed to initialize database', { message: err.message, stack: err.stack });
     process.exit(1);
   });
+
+// ---------------------------------------------------------------------------
+// Graceful shutdown — PM2 sends SIGTERM before reloading a worker.
+// Stop accepting new connections, wait for in-flight requests to finish,
+// then close the DB pool so the process exits cleanly.
+// ---------------------------------------------------------------------------
+process.on('SIGTERM', () => {
+  logger.info('[shutdown] SIGTERM received — draining connections');
+  server.close(async () => {
+    try { await pool.end(); } catch {}
+    logger.info('[shutdown] clean exit');
+    process.exit(0);
+  });
+  // Force-exit after 15s if requests are still hanging
+  setTimeout(() => process.exit(1), 15_000).unref();
+});
 
 module.exports = app;
