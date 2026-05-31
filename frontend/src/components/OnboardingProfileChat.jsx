@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { sendOnboardingMessage, fetchProfile } from '../api';
 import { STORAGE } from '../constants/storage';
 
@@ -9,29 +9,28 @@ const REVEAL_SECTIONS = [
   { key: 'raw_quotes',    label: 'their words'   },
 ];
 
+// phases: 'chat' → 'extracting' → 'bar-rise' → 'bar-fall' → 'reveal'
 export default function OnboardingProfileChat({ onComplete }) {
-  const [phase, setPhase]               = useState('chat');   // 'chat' | 'extracting' | 'reveal'
-  const [step, setStep]                 = useState(0);        // 0–3
-  const [apiHistory, setApiHistory]     = useState([]);       // history sent to backend
-  const [displayMessages, setDisplay]   = useState([]);       // what the user sees
+  const [phase, setPhase]             = useState('chat');
+  const [step, setStep]               = useState(0);
+  const [apiHistory, setApiHistory]   = useState([]);
+  const [displayMessages, setDisplay] = useState([]);
   const [streamingText, setStreamingText] = useState('');
-  const [streaming, setStreaming]       = useState(false);
-  const [input, setInput]               = useState('');
+  const [streaming, setStreaming]     = useState(false);
+  const [input, setInput]             = useState('');
   const [revealProfile, setRevealProfile] = useState(null);
-  const [revealVisible, setRevealVisible] = useState(false);
-  const [error, setError] = useState(false);
+  const [tagsVisible, setTagsVisible] = useState(false);
+  const [error, setError]             = useState(false);
   const hasInitialized = useRef(false);
-  const initRetries = useRef(0);
-  const inputRef = useRef(null);
+  const initRetries    = useRef(0);
+  const inputRef  = useRef(null);
   const bottomRef = useRef(null);
   const isLight = document.documentElement.classList.contains('light');
 
-  // Scroll to bottom whenever messages change
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [displayMessages, streamingText]);
 
-  // Focus input when streaming finishes
   useEffect(() => {
     if (!streaming && phase === 'chat') inputRef.current?.focus();
   }, [streaming, phase]);
@@ -58,7 +57,6 @@ export default function OnboardingProfileChat({ onComplete }) {
             : [...currentApiHistory, { role: 'user', content: message }, aiMsg];
 
           setApiHistory(nextApiHistory);
-          // User message already shown — only append the AI message
           if (currentStep === 0) {
             setDisplay([aiMsg]);
           } else {
@@ -79,8 +77,7 @@ export default function OnboardingProfileChat({ onComplete }) {
               } catch {}
             }
             setRevealProfile(profile);
-            setPhase('reveal');
-            setTimeout(() => setRevealVisible(true), 80);
+            setPhase('bar-rise');
           } else {
             setStep(currentStep + 1);
           }
@@ -103,7 +100,6 @@ export default function OnboardingProfileChat({ onComplete }) {
     }
   }, []);
 
-  // Auto-start: get Q1
   useEffect(() => {
     if (hasInitialized.current) return;
     hasInitialized.current = true;
@@ -122,10 +118,19 @@ export default function OnboardingProfileChat({ onComplete }) {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSubmit(); }
   };
 
-  const handleComplete = () => {
+  const handleComplete = useCallback(() => {
     localStorage.setItem(STORAGE.PROFILE_ONBOARDING_DONE, 'true');
     onComplete?.();
-  };
+  }, [onComplete]);
+
+  // FloatingBar calls this when its timer ends — trigger the fall then show reveal
+  const handleBarDone = useCallback(() => {
+    setPhase('bar-fall');
+    setTimeout(() => {
+      setPhase('reveal');
+      requestAnimationFrame(() => requestAnimationFrame(() => setTagsVisible(true)));
+    }, 600);
+  }, []);
 
   const progressFraction = Math.min(step / 3, 1);
 
@@ -133,27 +138,32 @@ export default function OnboardingProfileChat({ onComplete }) {
     <div className="fixed inset-0 z-[9998] flex items-center justify-center">
       {/* Backdrop */}
       <div
-        className="absolute inset-0 backdrop-blur-sm"
-        style={{ background: isLight ? 'rgba(245,241,234,0.82)' : 'rgba(0,0,0,0.72)' }}
+        className="absolute inset-0 transition-all duration-700"
+        style={{
+          background: (phase === 'bar-rise' || phase === 'bar-fall')
+            ? isLight ? 'rgba(245,241,234,0.97)' : 'rgba(0,0,0,0.94)'
+            : isLight ? 'rgba(245,241,234,0.82)' : 'rgba(0,0,0,0.72)',
+          backdropFilter: 'blur(12px)',
+        }}
       />
 
-      {/* Card */}
-      <div
-        className="relative z-10 flex flex-col rounded-[24px] overflow-hidden animate-slide-up"
-        style={{
-          width: 'min(480px, calc(100vw - 32px))',
-          height: 'min(580px, calc(100vh - 64px))',
-          background: isLight ? '#ffffff' : '#0e0e1a',
-          border: isLight ? '1px solid rgba(0,0,0,0.08)' : '1px solid rgba(255,255,255,0.08)',
-          boxShadow: isLight ? '0 32px 80px rgba(0,0,0,0.12)' : '0 32px 80px rgba(0,0,0,0.9)',
-        }}
-      >
-        {/* ── Header ── */}
+      {/* ── Chat / Extracting card ── */}
+      {(phase === 'chat' || phase === 'extracting') && (
         <div
-          className="flex items-center justify-between px-5 py-4 shrink-0"
-          style={{ borderBottom: isLight ? '1px solid rgba(0,0,0,0.06)' : '1px solid rgba(255,255,255,0.06)' }}
+          className="relative z-10 flex flex-col rounded-[24px] overflow-hidden animate-slide-up"
+          style={{
+            width: 'min(480px, calc(100vw - 32px))',
+            height: 'min(580px, calc(100vh - 64px))',
+            background: isLight ? '#ffffff' : '#0e0e1a',
+            border: isLight ? '1px solid rgba(0,0,0,0.08)' : '1px solid rgba(255,255,255,0.08)',
+            boxShadow: isLight ? '0 32px 80px rgba(0,0,0,0.12)' : '0 32px 80px rgba(0,0,0,0.9)',
+          }}
         >
-          <div className="flex items-center gap-2.5">
+          {/* Header */}
+          <div
+            className="flex items-center gap-2.5 px-5 py-4 shrink-0"
+            style={{ borderBottom: isLight ? '1px solid rgba(0,0,0,0.06)' : '1px solid rgba(255,255,255,0.06)' }}
+          >
             <div
               className="w-7 h-7 rounded-full flex items-center justify-center"
               style={{ background: 'rgba(245,166,35,0.12)', border: '1px solid rgba(245,166,35,0.25)' }}
@@ -164,157 +174,178 @@ export default function OnboardingProfileChat({ onComplete }) {
               </svg>
             </div>
             <span className="font-heading text-sm" style={{ color: isLight ? '#1c1714' : '#f0ece4' }}>
-              {phase === 'reveal' ? 'your voice profile' : 'quick setup'}
+              quick setup
             </span>
           </div>
 
-          {phase === 'reveal' && (
-            <button
-              onClick={handleComplete}
-              className="text-xs font-body transition-colors"
-              style={{ background: 'none', border: 'none', cursor: 'pointer', color: isLight ? 'rgba(28,23,20,0.3)' : 'rgba(255,255,255,0.2)' }}
-            >
-              skip
-            </button>
-          )}
-        </div>
-
-        {/* ── Progress bar ── */}
-        {phase === 'chat' && (
-          <div className="h-[2px] shrink-0" style={{ background: isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.06)' }}>
-            <div
-              className="h-full transition-all duration-500 ease-out"
-              style={{ width: `${progressFraction * 100}%`, background: 'rgba(245,166,35,0.7)' }}
-            />
-          </div>
-        )}
-
-        {/* ── Chat phase ── */}
-        {phase === 'chat' && (
-          <>
-            <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4 scrollbar-hide">
-              {displayMessages.map((msg, i) => (
-                <ChatBubble key={i} role={msg.role} content={msg.content} isLight={isLight} />
-              ))}
-              {streaming && streamingText && (
-                <ChatBubble role="assistant" content={streamingText} isLight={isLight} streaming />
-              )}
-              {streaming && !streamingText && (
-                <TypingDots isLight={isLight} />
-              )}
-              <div ref={bottomRef} />
-            </div>
-
-            {error && (
-              <div className="px-5 pb-2 flex items-center justify-between">
-                <span className="font-body text-xs" style={{ color: 'rgba(248,113,113,0.8)' }}>
-                  something went wrong
-                </span>
-                <button
-                  onClick={() => { setError(false); initRetries.current = 0; runAI('', 0, []); }}
-                  className="font-body text-xs underline"
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: isLight ? 'rgba(28,23,20,0.4)' : 'rgba(255,255,255,0.35)' }}
-                >
-                  retry
-                </button>
-              </div>
-            )}
-
-            <div
-              className="px-4 pb-4 pt-3 shrink-0"
-              style={{ borderTop: isLight ? '1px solid rgba(0,0,0,0.06)' : '1px solid rgba(255,255,255,0.06)' }}
-            >
+          {/* Progress bar */}
+          {phase === 'chat' && (
+            <div className="h-[2px] shrink-0" style={{ background: isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.06)' }}>
               <div
-                className="flex items-end gap-2 rounded-2xl px-4 py-3"
-                style={{ background: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.04)', border: isLight ? '1px solid rgba(0,0,0,0.07)' : '1px solid rgba(255,255,255,0.07)' }}
-              >
-                <textarea
-                  ref={inputRef}
-                  rows={1}
-                  value={input}
-                  onChange={e => setInput(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  placeholder={streaming ? '' : 'type your answer...'}
-                  disabled={streaming}
-                  className="onboarding-input flex-1 bg-transparent resize-none outline-none font-body text-sm leading-relaxed"
-                  style={{
-                    color: isLight ? '#1c1714' : '#f0ece4',
-                    maxHeight: 100,
-                    overflowY: 'auto',
-                  }}
-                />
-                <button
-                  onClick={handleSubmit}
-                  disabled={!input.trim() || streaming}
-                  className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center transition-all duration-150"
-                  style={{
-                    background: input.trim() && !streaming ? 'rgba(245,166,35,1)' : isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.06)',
-                    color: input.trim() && !streaming ? '#0a0a0f' : isLight ? 'rgba(0,0,0,0.2)' : 'rgba(255,255,255,0.2)',
-                  }}
-                >
-                  <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
-                    <path d="M1 10L10 1M10 1H3M10 1V8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
-                  </svg>
-                </button>
+                className="h-full transition-all duration-500 ease-out"
+                style={{ width: `${progressFraction * 100}%`, background: 'rgba(245,166,35,0.7)' }}
+              />
+            </div>
+          )}
+
+          {/* Chat messages */}
+          {phase === 'chat' && (
+            <>
+              <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4 scrollbar-hide">
+                {displayMessages.map((msg, i) => (
+                  <ChatBubble key={i} role={msg.role} content={msg.content} isLight={isLight} />
+                ))}
+                {streaming && streamingText && (
+                  <ChatBubble role="assistant" content={streamingText} isLight={isLight} streaming />
+                )}
+                {streaming && !streamingText && <TypingDots isLight={isLight} />}
+                <div ref={bottomRef} />
               </div>
-            </div>
-          </>
-        )}
 
-        {/* ── Extracting phase ── */}
-        {phase === 'extracting' && (
-          <div className="flex-1 flex flex-col items-center justify-center gap-4 px-8 text-center">
-            <div className="flex gap-1.5">
-              {[0,1,2].map(i => (
-                <div
-                  key={i}
-                  className="w-1.5 h-1.5 rounded-full"
-                  style={{
-                    background: 'rgba(245,166,35,0.7)',
-                    animation: `typing-bounce 1.1s ease-in-out ${i * 0.18}s infinite`,
-                  }}
-                />
-              ))}
-            </div>
-            <p className="font-body text-sm" style={{ color: isLight ? 'rgba(28,23,20,0.4)' : 'rgba(255,255,255,0.3)' }}>
-              figuring out your voice...
-            </p>
-          </div>
-        )}
-
-        {/* ── Reveal phase ── */}
-        {phase === 'reveal' && (
-          <div className="flex-1 overflow-y-auto px-6 py-6 flex flex-col scrollbar-hide">
-            <div
-              className="transition-all duration-500"
-              style={{ opacity: revealVisible ? 1 : 0, transform: revealVisible ? 'translateY(0)' : 'translateY(10px)' }}
-            >
-              <p className="font-heading text-[1.5rem] tracking-[-0.02em] mb-1" style={{ color: isLight ? '#1c1714' : '#f0ece4' }}>
-                got you.
-              </p>
-              <p className="font-body text-sm mb-6" style={{ color: isLight ? 'rgba(28,23,20,0.4)' : 'rgba(255,255,255,0.35)' }}>
-                here's what I picked up about you
-              </p>
-
-              {revealProfile && (
-                <div className="space-y-5">
-                  {REVEAL_SECTIONS.map(({ key, label }) => {
-                    const val = revealProfile[key];
-                    if (!val || (Array.isArray(val) && val.length === 0)) return null;
-                    const items = Array.isArray(val) ? val.slice(0, 5) : [val];
-                    return (
-                      <RevealSection key={key} label={label} items={items} isQuote={key === 'raw_quotes'} isLight={isLight} visible={revealVisible} />
-                    );
-                  })}
+              {error && (
+                <div className="px-5 pb-2 flex items-center justify-between">
+                  <span className="font-body text-xs" style={{ color: 'rgba(248,113,113,0.8)' }}>something went wrong</span>
+                  <button
+                    onClick={() => { setError(false); initRetries.current = 0; runAI('', 0, []); }}
+                    className="font-body text-xs underline"
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: isLight ? 'rgba(28,23,20,0.4)' : 'rgba(255,255,255,0.35)' }}
+                  >
+                    retry
+                  </button>
                 </div>
               )}
 
-              {!revealProfile && (
-                <p className="font-body text-sm" style={{ color: isLight ? 'rgba(28,23,20,0.4)' : 'rgba(255,255,255,0.3)' }}>
-                  profile saved — it'll build more as you write.
-                </p>
-              )}
+              <div
+                className="px-4 pb-4 pt-3 shrink-0"
+                style={{ borderTop: isLight ? '1px solid rgba(0,0,0,0.06)' : '1px solid rgba(255,255,255,0.06)' }}
+              >
+                <div
+                  className="flex items-end gap-2 rounded-2xl px-4 py-3"
+                  style={{
+                    background: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.04)',
+                    border: isLight ? '1px solid rgba(0,0,0,0.07)' : '1px solid rgba(255,255,255,0.07)',
+                  }}
+                >
+                  <textarea
+                    ref={inputRef}
+                    rows={1}
+                    value={input}
+                    onChange={e => setInput(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    placeholder={streaming ? '' : 'type your answer...'}
+                    disabled={streaming}
+                    className="onboarding-input flex-1 bg-transparent resize-none outline-none font-body text-sm leading-relaxed"
+                    style={{ color: isLight ? '#1c1714' : '#f0ece4', maxHeight: 100, overflowY: 'auto' }}
+                  />
+                  <button
+                    onClick={handleSubmit}
+                    disabled={!input.trim() || streaming}
+                    className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center transition-all duration-150"
+                    style={{
+                      background: input.trim() && !streaming ? 'rgba(245,166,35,1)' : isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.06)',
+                      color: input.trim() && !streaming ? '#0a0a0f' : isLight ? 'rgba(0,0,0,0.2)' : 'rgba(255,255,255,0.2)',
+                    }}
+                  >
+                    <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+                      <path d="M1 10L10 1M10 1H3M10 1V8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* Extracting */}
+          {phase === 'extracting' && (
+            <div className="flex-1 flex flex-col items-center justify-center gap-4 px-8 text-center">
+              <div className="flex gap-1.5">
+                {[0,1,2].map(i => (
+                  <div key={i} className="w-1.5 h-1.5 rounded-full" style={{ background: 'rgba(245,166,35,0.7)', animation: `typing-bounce 1.1s ease-in-out ${i * 0.18}s infinite` }} />
+                ))}
+              </div>
+              <p className="font-body text-sm" style={{ color: isLight ? 'rgba(28,23,20,0.4)' : 'rgba(255,255,255,0.3)' }}>
+                figuring out your voice...
+              </p>
             </div>
+          )}
+        </div>
+      )}
+
+      {/* ── Floating bar reveal ── */}
+      {(phase === 'bar-rise' || phase === 'bar-fall') && (
+        <FloatingBar
+          profile={revealProfile}
+          phase={phase}
+          isLight={isLight}
+          onDone={handleBarDone}
+        />
+      )}
+
+      {/* ── Traits reveal ── */}
+      {phase === 'reveal' && (
+        <div
+          className="relative z-10 flex flex-col rounded-[24px] overflow-hidden animate-slide-up"
+          style={{
+            width: 'min(480px, calc(100vw - 32px))',
+            maxHeight: 'calc(100vh - 64px)',
+            background: isLight ? '#ffffff' : '#0e0e1a',
+            border: isLight ? '1px solid rgba(0,0,0,0.08)' : '1px solid rgba(255,255,255,0.08)',
+            boxShadow: isLight ? '0 32px 80px rgba(0,0,0,0.12)' : '0 32px 80px rgba(0,0,0,0.9)',
+          }}
+        >
+          {/* Header */}
+          <div
+            className="flex items-center justify-between px-5 py-4 shrink-0"
+            style={{ borderBottom: isLight ? '1px solid rgba(0,0,0,0.06)' : '1px solid rgba(255,255,255,0.06)' }}
+          >
+            <div className="flex items-center gap-2.5">
+              <div className="w-7 h-7 rounded-full flex items-center justify-center" style={{ background: 'rgba(245,166,35,0.12)', border: '1px solid rgba(245,166,35,0.25)' }}>
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                  <circle cx="6" cy="4" r="2.5" stroke="rgba(245,166,35,0.9)" strokeWidth="1.2"/>
+                  <path d="M1 10.5c0-2.2 2.2-4 5-4s5 1.8 5 4" stroke="rgba(245,166,35,0.9)" strokeWidth="1.2" strokeLinecap="round"/>
+                </svg>
+              </div>
+              <span className="font-heading text-sm" style={{ color: isLight ? '#1c1714' : '#f0ece4' }}>your voice profile</span>
+            </div>
+            <button onClick={handleComplete} className="text-xs font-body transition-colors" style={{ background: 'none', border: 'none', cursor: 'pointer', color: isLight ? 'rgba(28,23,20,0.3)' : 'rgba(255,255,255,0.2)' }}>
+              skip
+            </button>
+          </div>
+
+          <div className="flex-1 overflow-y-auto px-6 py-6 flex flex-col scrollbar-hide">
+            <p className="font-heading text-[1.5rem] tracking-[-0.02em] mb-1" style={{ color: isLight ? '#1c1714' : '#f0ece4' }}>
+              got you.
+            </p>
+            <p className="font-body text-sm mb-6" style={{ color: isLight ? 'rgba(28,23,20,0.4)' : 'rgba(255,255,255,0.35)' }}>
+              here's what I picked up about you
+            </p>
+
+            {revealProfile && (
+              <div className="space-y-5">
+                {REVEAL_SECTIONS.map(({ key, label }, sectionIdx) => {
+                  const val = revealProfile[key];
+                  if (!val || (Array.isArray(val) && val.length === 0)) return null;
+                  const items = Array.isArray(val) ? val.slice(0, 5) : [val];
+                  return (
+                    <RevealSection
+                      key={key}
+                      label={label}
+                      items={items}
+                      isQuote={key === 'raw_quotes'}
+                      isLight={isLight}
+                      visible={tagsVisible}
+                      sectionOffset={sectionIdx * 2}
+                    />
+                  );
+                })}
+              </div>
+            )}
+
+            {!revealProfile && (
+              <p className="font-body text-sm" style={{ color: isLight ? 'rgba(28,23,20,0.4)' : 'rgba(255,255,255,0.3)' }}>
+                profile saved — it'll build more as you write.
+              </p>
+            )}
 
             <div className="mt-auto pt-6">
               <button
@@ -326,7 +357,141 @@ export default function OnboardingProfileChat({ onComplete }) {
               </button>
             </div>
           </div>
-        )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// FloatingBar — rises from below, fills the depth bar, drops back down
+// ---------------------------------------------------------------------------
+function FloatingBar({ profile, phase, isLight, onDone }) {
+  const [risen, setRisen]       = useState(false);
+  const [barWidth, setBarWidth] = useState(0);
+  const [counted, setCounted]   = useState(0);
+  const [tagsIn, setTagsIn]     = useState(false);
+
+  const { depth, totalTraits, tags } = useMemo(() => {
+    if (!profile) return { depth: 0, totalTraits: 0, tags: [] };
+    const allItems = [
+      ...(profile.traits || []),
+      ...(profile.style_markers || []),
+      ...(profile.experiences || []),
+      ...(profile.values || []),
+      ...(profile.goals || []),
+      ...(profile.raw_quotes || []),
+    ];
+    const total = allItems.length + (profile.tone ? 1 : 0);
+    const d = Math.min(100, Math.round((total / 50) * 100));
+    const t = [
+      profile.tone,
+      ...(profile.style_markers?.slice(0, 2) || []),
+      ...(profile.traits?.slice(0, 2) || []),
+    ].filter(Boolean).slice(0, 4);
+    return { depth: d, totalTraits: total, tags: t };
+  }, [profile]);
+
+  useEffect(() => {
+    // Rise: spring up
+    const t1 = setTimeout(() => setRisen(true), 60);
+    // Bar fills + counter starts
+    const t2 = setTimeout(() => {
+      setBarWidth(depth);
+      let current = 0;
+      const target = totalTraits;
+      const step = Math.max(1, Math.ceil(target / 20));
+      const counter = setInterval(() => {
+        current = Math.min(current + step, target);
+        setCounted(current);
+        if (current >= target) clearInterval(counter);
+      }, 40);
+    }, 500);
+    // Tags slide in
+    const t3 = setTimeout(() => setTagsIn(true), 1300);
+    // Trigger fall after reading time
+    const t4 = setTimeout(() => onDone(), 3200);
+
+    return () => [t1, t2, t3, t4].forEach(clearTimeout);
+  }, []);
+
+  const isExit = phase === 'bar-fall';
+
+  return (
+    <div
+      className="relative z-10 flex flex-col items-center gap-3 px-4 transition-all"
+      style={{
+        opacity: isExit ? 0 : risen ? 1 : 0,
+        transform: isExit ? 'translateY(60px) scale(0.95)' : risen ? 'translateY(0) scale(1)' : 'translateY(60px) scale(0.96)',
+        transitionDuration: isExit ? '500ms' : '700ms',
+        transitionTimingFunction: isExit ? 'ease-in' : 'cubic-bezier(0.16, 1, 0.3, 1)',
+      }}
+    >
+      <p className="font-heading text-[2rem] tracking-[-0.03em] mb-1 text-center" style={{ color: isLight ? '#1c1714' : '#f0ece4' }}>
+        your voice is ready.
+      </p>
+
+      <div
+        className="rounded-2xl px-6 py-5"
+        style={{
+          width: 'min(380px, calc(100vw - 48px))',
+          background: isLight ? 'rgba(255,255,255,0.95)' : 'rgba(14,14,26,0.95)',
+          border: isLight ? '1px solid rgba(0,0,0,0.08)' : '1px solid rgba(255,255,255,0.1)',
+          boxShadow: isLight ? '0 24px 60px rgba(0,0,0,0.12)' : '0 24px 60px rgba(0,0,0,0.8)',
+          backdropFilter: 'blur(16px)',
+        }}
+      >
+        {/* Depth label + % */}
+        <div className="flex items-center justify-between mb-2">
+          <span className="font-body text-[10px] uppercase tracking-widest" style={{ color: isLight ? 'rgba(28,23,20,0.4)' : 'rgba(255,255,255,0.35)' }}>
+            profile depth
+          </span>
+          <span className="font-body text-sm font-medium" style={{ color: 'rgba(245,166,35,0.9)' }}>
+            {depth}%
+          </span>
+        </div>
+
+        {/* Progress bar */}
+        <div className="h-1.5 rounded-full mb-5 overflow-hidden" style={{ background: isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.08)' }}>
+          <div
+            className="h-full rounded-full"
+            style={{
+              width: `${barWidth}%`,
+              background: 'linear-gradient(90deg, rgba(245,166,35,0.7), rgba(245,166,35,1))',
+              boxShadow: '0 0 10px rgba(245,166,35,0.5)',
+              transition: 'width 1.2s cubic-bezier(0.16, 1, 0.3, 1)',
+            }}
+          />
+        </div>
+
+        {/* Trait count */}
+        <div className="flex items-baseline gap-2 mb-4">
+          <span className="font-heading text-3xl leading-none" style={{ color: 'rgba(245,166,35,1)' }}>{counted}</span>
+          <span className="font-body text-sm" style={{ color: isLight ? 'rgba(28,23,20,0.45)' : 'rgba(255,255,255,0.4)' }}>
+            traits learned
+          </span>
+        </div>
+
+        {/* Tags */}
+        <div className="flex flex-wrap gap-1.5">
+          {tags.map((tag, i) => (
+            <span
+              key={i}
+              className="px-2.5 py-1 rounded-full font-body text-xs"
+              style={{
+                background: isLight ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.07)',
+                border: isLight ? '1px solid rgba(0,0,0,0.07)' : '1px solid rgba(255,255,255,0.1)',
+                color: isLight ? 'rgba(28,23,20,0.65)' : 'rgba(255,255,255,0.6)',
+                opacity: tagsIn ? 1 : 0,
+                transform: tagsIn ? 'translateY(0)' : 'translateY(6px)',
+                transition: 'opacity 0.45s ease, transform 0.45s ease',
+                transitionDelay: `${i * 90}ms`,
+              }}
+            >
+              {tag}
+            </span>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -362,23 +527,16 @@ function ChatBubble({ role, content, isLight, streaming }) {
 function TypingDots({ isLight }) {
   return (
     <div className="flex justify-start animate-fade-in">
-      <div
-        className="flex items-center gap-1.5 px-4 py-3 rounded-2xl"
-        style={{ background: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.05)', borderBottomLeftRadius: 6 }}
-      >
+      <div className="flex items-center gap-1.5 px-4 py-3 rounded-2xl" style={{ background: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.05)', borderBottomLeftRadius: 6 }}>
         {[0, 1, 2].map(i => (
-          <div
-            key={i}
-            className="w-1.5 h-1.5 rounded-full"
-            style={{ background: isLight ? 'rgba(0,0,0,0.25)' : 'rgba(255,255,255,0.3)', animation: `typing-bounce 1.1s ease-in-out ${i * 0.18}s infinite` }}
-          />
+          <div key={i} className="w-1.5 h-1.5 rounded-full" style={{ background: isLight ? 'rgba(0,0,0,0.25)' : 'rgba(255,255,255,0.3)', animation: `typing-bounce 1.1s ease-in-out ${i * 0.18}s infinite` }} />
         ))}
       </div>
     </div>
   );
 }
 
-function RevealSection({ label, items, isQuote, isLight, visible }) {
+function RevealSection({ label, items, isQuote, isLight, visible, sectionOffset }) {
   return (
     <div>
       <p className="font-body text-[10px] uppercase tracking-widest mb-2" style={{ color: isLight ? 'rgba(28,23,20,0.3)' : 'rgba(255,255,255,0.25)' }}>
@@ -389,13 +547,14 @@ function RevealSection({ label, items, isQuote, isLight, visible }) {
           {items.map((item, i) => (
             <blockquote
               key={i}
-              className="font-body text-xs italic leading-relaxed pl-3 transition-all duration-500"
+              className="font-body text-xs italic leading-relaxed pl-3"
               style={{
                 borderLeft: '2px solid rgba(245,166,35,0.4)',
                 color: isLight ? 'rgba(28,23,20,0.55)' : 'rgba(255,255,255,0.45)',
                 opacity: visible ? 1 : 0,
                 transform: visible ? 'translateY(0)' : 'translateY(8px)',
-                transitionDelay: `${200 + i * 80}ms`,
+                transition: 'opacity 0.5s ease, transform 0.5s ease',
+                transitionDelay: `${(sectionOffset + i) * 80}ms`,
               }}
             >
               "{item}"
@@ -407,14 +566,15 @@ function RevealSection({ label, items, isQuote, isLight, visible }) {
           {items.map((item, i) => (
             <span
               key={i}
-              className="px-2.5 py-1 rounded-full font-body text-xs transition-all duration-500"
+              className="px-2.5 py-1 rounded-full font-body text-xs"
               style={{
                 background: isLight ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.07)',
                 border: isLight ? '1px solid rgba(0,0,0,0.07)' : '1px solid rgba(255,255,255,0.08)',
                 color: isLight ? 'rgba(28,23,20,0.65)' : 'rgba(255,255,255,0.6)',
                 opacity: visible ? 1 : 0,
                 transform: visible ? 'translateY(0)' : 'translateY(8px)',
-                transitionDelay: `${200 + i * 70}ms`,
+                transition: 'opacity 0.5s ease, transform 0.5s ease',
+                transitionDelay: `${(sectionOffset + i) * 80}ms`,
               }}
             >
               {item}

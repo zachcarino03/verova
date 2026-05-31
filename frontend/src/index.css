@@ -284,6 +284,16 @@ textarea {
 .onboarding-input::placeholder { color: rgba(255,255,255,0.2); }
 html.light .onboarding-input::placeholder { color: rgba(28,23,20,0.3); }
 
+@keyframes profile-onboard-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(245,166,35,0); border-color: var(--ds-line); }
+  30%  { box-shadow: 0 0 0 6px rgba(245,166,35,0.15); border-color: rgba(245,166,35,0.5); }
+  70%  { box-shadow: 0 0 0 3px rgba(245,166,35,0.08); border-color: rgba(245,166,35,0.25); }
+  100% { box-shadow: 0 0 0 0 rgba(245,166,35,0); border-color: var(--ds-line); }
+}
+.profile-onboard-pulse {
+  animation: profile-onboard-pulse 2s ease-out forwards;
+}
+
 @keyframes orb-speak {
   0%   { box-shadow: 0 0 0 0 rgba(255,255,255,0.4), 0 0 0 0 rgba(245,166,35,0.3); }
   60%  { box-shadow: 0 0 0 24px rgba(255,255,255,0.05), 0 0 0 48px rgba(245,166,35,0.04); }

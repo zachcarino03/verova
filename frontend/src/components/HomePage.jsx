@@ -55,6 +55,7 @@ export default function HomePage() {
   const [showProfileOnboarding, setShowProfileOnboarding] = useState(
     () => localStorage.getItem(STORAGE.TOUR_HOME_DONE) && !localStorage.getItem(STORAGE.PROFILE_ONBOARDING_DONE)
   );
+  const [profilePulse, setProfilePulse] = useState(false);
   const { isPro, isLight, subscription, setIsPro, setSubscription, toggleTheme } = useAppStore();
   const [deletingId, setDeletingId] = useState(null);
   const [pinLimitReached, setPinLimitReached] = useState(false);
@@ -404,7 +405,15 @@ export default function HomePage() {
       {/* Modals */}
       {showModal && <NewProjectModal onClose={() => setShowModal(false)} onCreate={handleCreate} />}
       {showTour && <OnboardingTour onComplete={() => { setShowTour(false); if (!tourIsManual && !localStorage.getItem(STORAGE.PROFILE_ONBOARDING_DONE)) setShowProfileOnboarding(true); setTourIsManual(false); }} />}
-      {!showTour && showProfileOnboarding && <OnboardingProfileChat onComplete={() => setShowProfileOnboarding(false)} />}
+      {!showTour && showProfileOnboarding && <OnboardingProfileChat onComplete={async () => {
+        setShowProfileOnboarding(false);
+        try {
+          const me = await fetchMe();
+          setProfileData(me);
+        } catch {}
+        setProfilePulse(true);
+        setTimeout(() => setProfilePulse(false), 2000);
+      }} />}
       {voiceCompleteModal}
       {upgradeModal}
       {feedbackModal}
@@ -735,7 +744,7 @@ export default function HomePage() {
 
             {/* Profile strip */}
             {user && (
-              <div id="tour-home-profile" className="ds-profile-strip">
+              <div id="tour-home-profile" className={`ds-profile-strip${profilePulse ? ' profile-onboard-pulse' : ''}`}>
                 <div className="ds-avatar">
                   {user.firstName?.[0]?.toUpperCase() ||
                     user.emailAddresses?.[0]?.emailAddress?.[0]?.toUpperCase() || 'V'}
@@ -890,7 +899,15 @@ export default function HomePage() {
       {upgradeModal}
 
       {showTour && <OnboardingTour onComplete={() => { setShowTour(false); if (!tourIsManual && !localStorage.getItem(STORAGE.PROFILE_ONBOARDING_DONE)) setShowProfileOnboarding(true); setTourIsManual(false); }} />}
-      {!showTour && showProfileOnboarding && <OnboardingProfileChat onComplete={() => setShowProfileOnboarding(false)} />}
+      {!showTour && showProfileOnboarding && <OnboardingProfileChat onComplete={async () => {
+        setShowProfileOnboarding(false);
+        try {
+          const me = await fetchMe();
+          setProfileData(me);
+        } catch {}
+        setProfilePulse(true);
+        setTimeout(() => setProfilePulse(false), 2000);
+      }} />}
 
       {/* Feedback modal */}
       {feedbackModal}
