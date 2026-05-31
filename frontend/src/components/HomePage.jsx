@@ -195,7 +195,10 @@ export default function HomePage() {
         setProfileData(me);
         if (me.show_archive_notice) setShowArchiveBanner(true);
       })
-      .catch(console.error)
+      .catch(err => {
+        console.error(err);
+        setProfileData({}); // allow onboarding check to proceed via localStorage fallback
+      })
       .finally(() => setLoading(false));
   }, []);
 
