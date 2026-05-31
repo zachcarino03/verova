@@ -85,7 +85,7 @@ router.post('/stream-document', docLimiter, docDailyLimiter, validate(streamDocS
 
     sendSSE(res, 'start', { documentType });
 
-    const streamController = new AbortController();
+    streamController = new AbortController();
     const streamTimeout = setTimeout(() => streamController.abort(), 60_000);
 
     const stream = anthropic.messages.stream({
