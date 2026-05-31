@@ -84,15 +84,21 @@ export default function HomePage() {
     : STORAGE.PROFILE_ONBOARDING_DONE;
 
   useEffect(() => {
-    if (!user?.id) return;
-    const profileDone = !!localStorage.getItem(profileOnboardingKey);
-    const tourDone    = !!localStorage.getItem(STORAGE.TOUR_HOME_DONE);
-    if (!profileDone) {
-      setShowProfileOnboarding(true); // profile chat first
-    } else if (!tourDone) {
-      setShowTour(true);              // then UI tour
+    if (!user?.id || profileData === null) return; // wait for both user + profile data
+
+    const localDone  = !!localStorage.getItem(profileOnboardingKey);
+    const serverDone = !!profileData?.profile_onboarding_done;
+    const done = localDone || serverDone;
+
+    // Sync localStorage if server says done but local cache is stale (new browser)
+    if (serverDone && !localDone) localStorage.setItem(profileOnboardingKey, 'true');
+
+    if (!done) {
+      setShowProfileOnboarding(true);
+    } else if (!localStorage.getItem(STORAGE.TOUR_HOME_DONE)) {
+      setShowTour(true);
     }
-  }, [user?.id, profileOnboardingKey]);
+  }, [user?.id, profileOnboardingKey, profileData]);
 
   const drafts = projects.filter(p => p.status !== 'completed');
   const finished = projects.filter(p => p.status === 'completed');

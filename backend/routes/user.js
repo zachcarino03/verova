@@ -44,7 +44,7 @@ router.post('/accept-terms', async (req, res) => {
 router.get('/me', async (req, res) => {
   try {
     const { rows } = await pool.query(
-      `SELECT id, email, plan, terms_accepted_at, created_at, show_archive_notice FROM users WHERE id = $1`,
+      `SELECT id, email, plan, terms_accepted_at, created_at, show_archive_notice, profile_onboarding_done FROM users WHERE id = $1`,
       [req.userId]
     );
     if (!rows[0]) return res.status(404).json({ error: 'User not found' });
@@ -73,6 +73,21 @@ router.get('/me', async (req, res) => {
   } catch (err) {
     logger.error('[user/me error]', { message: err.message });
     res.status(500).json({ error: 'Failed to fetch user' });
+  }
+});
+
+/**
+ * POST /api/user/onboarding-done
+ * Marks that the user has completed the profile onboarding sequence.
+ * Idempotent — safe to call multiple times.
+ */
+router.post('/onboarding-done', async (req, res) => {
+  try {
+    await pool.query(`UPDATE users SET profile_onboarding_done = TRUE WHERE id = $1`, [req.userId]);
+    res.json({ ok: true });
+  } catch (err) {
+    logger.error('[onboarding-done error]', { message: err.message });
+    res.status(500).json({ error: 'Failed to mark onboarding done' });
   }
 });
 

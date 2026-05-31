@@ -254,6 +254,15 @@ export async function fetchMe() {
   return res.json();
 }
 
+export async function markOnboardingDone() {
+  try {
+    await fetch(`${BASE_URL}/api/user/onboarding-done`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...await authHeaders() },
+    });
+  } catch {}
+}
+
 export async function dismissArchiveNotice() {
   const res = await fetch(`${BASE_URL}/api/user/dismiss-archive-notice`, {
     method: 'POST',

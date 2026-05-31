@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { sendOnboardingMessage, fetchProfile } from '../api';
+import { sendOnboardingMessage, fetchProfile, markOnboardingDone } from '../api';
 import { STORAGE } from '../constants/storage';
 
 const REVEAL_SECTIONS = [
@@ -124,6 +124,7 @@ export default function OnboardingProfileChat({ onComplete, storageKey }) {
 
   const handleComplete = useCallback(() => {
     localStorage.setItem(storageKey || STORAGE.PROFILE_ONBOARDING_DONE, 'true');
+    markOnboardingDone(); // server-side flag — persists across browsers/devices
     onComplete?.();
   }, [onComplete, storageKey]);
 
