@@ -52,9 +52,7 @@ export default function HomePage() {
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [showTour, setShowTour] = useState(() => !localStorage.getItem(STORAGE.TOUR_HOME_DONE));
   const [tourIsManual, setTourIsManual] = useState(false);
-  const [showProfileOnboarding, setShowProfileOnboarding] = useState(
-    () => localStorage.getItem(STORAGE.TOUR_HOME_DONE) && !localStorage.getItem(STORAGE.PROFILE_ONBOARDING_DONE)
-  );
+  const [showProfileOnboarding, setShowProfileOnboarding] = useState(false);
   const [profilePulse, setProfilePulse] = useState(false);
   const { isPro, isLight, subscription, setIsPro, setSubscription, toggleTheme } = useAppStore();
   const [deletingId, setDeletingId] = useState(null);
@@ -80,6 +78,18 @@ export default function HomePage() {
 
   const navigate = useNavigate();
   const { user } = useUser();
+
+  // Per-user onboarding key so different accounts on the same browser each see the sequence
+  const profileOnboardingKey = user?.id
+    ? `verova_profile_onboarding_done_${user.id}`
+    : STORAGE.PROFILE_ONBOARDING_DONE;
+
+  useEffect(() => {
+    if (!user?.id) return;
+    if (localStorage.getItem(STORAGE.TOUR_HOME_DONE) && !localStorage.getItem(profileOnboardingKey)) {
+      setShowProfileOnboarding(true);
+    }
+  }, [user?.id, profileOnboardingKey]);
 
   const drafts = projects.filter(p => p.status !== 'completed');
   const finished = projects.filter(p => p.status === 'completed');
@@ -404,8 +414,8 @@ export default function HomePage() {
     <div style={{ height: '100dvh', display: 'flex', flexDirection: 'column', background: 'var(--ds-bg)', overflow: 'hidden' }}>
       {/* Modals */}
       {showModal && <NewProjectModal onClose={() => setShowModal(false)} onCreate={handleCreate} />}
-      {showTour && <OnboardingTour onComplete={() => { setShowTour(false); if (!tourIsManual && !localStorage.getItem(STORAGE.PROFILE_ONBOARDING_DONE)) setShowProfileOnboarding(true); setTourIsManual(false); }} />}
-      {!showTour && showProfileOnboarding && <OnboardingProfileChat onComplete={async () => {
+      {showTour && <OnboardingTour onComplete={() => { setShowTour(false); if (!tourIsManual && !localStorage.getItem(profileOnboardingKey)) setShowProfileOnboarding(true); setTourIsManual(false); }} />}
+      {!showTour && showProfileOnboarding && <OnboardingProfileChat storageKey={profileOnboardingKey} onComplete={async () => {
         setShowProfileOnboarding(false);
         try {
           const me = await fetchMe();
@@ -898,8 +908,8 @@ export default function HomePage() {
       {/* Upgrade / Pro modal */}
       {upgradeModal}
 
-      {showTour && <OnboardingTour onComplete={() => { setShowTour(false); if (!tourIsManual && !localStorage.getItem(STORAGE.PROFILE_ONBOARDING_DONE)) setShowProfileOnboarding(true); setTourIsManual(false); }} />}
-      {!showTour && showProfileOnboarding && <OnboardingProfileChat onComplete={async () => {
+      {showTour && <OnboardingTour onComplete={() => { setShowTour(false); if (!tourIsManual && !localStorage.getItem(profileOnboardingKey)) setShowProfileOnboarding(true); setTourIsManual(false); }} />}
+      {!showTour && showProfileOnboarding && <OnboardingProfileChat storageKey={profileOnboardingKey} onComplete={async () => {
         setShowProfileOnboarding(false);
         try {
           const me = await fetchMe();

@@ -10,7 +10,7 @@ const REVEAL_SECTIONS = [
 ];
 
 // phases: 'chat' → 'extracting' → 'bar-rise' → 'bar-fall' → 'reveal'
-export default function OnboardingProfileChat({ onComplete }) {
+export default function OnboardingProfileChat({ onComplete, storageKey }) {
   const [phase, setPhase]             = useState('chat');
   const [step, setStep]               = useState(0);
   const [apiHistory, setApiHistory]   = useState([]);
@@ -119,9 +119,9 @@ export default function OnboardingProfileChat({ onComplete }) {
   };
 
   const handleComplete = useCallback(() => {
-    localStorage.setItem(STORAGE.PROFILE_ONBOARDING_DONE, 'true');
+    localStorage.setItem(storageKey || STORAGE.PROFILE_ONBOARDING_DONE, 'true');
     onComplete?.();
-  }, [onComplete]);
+  }, [onComplete, storageKey]);
 
   // FloatingBar calls this when its timer ends — trigger the fall then show reveal
   const handleBarDone = useCallback(() => {
