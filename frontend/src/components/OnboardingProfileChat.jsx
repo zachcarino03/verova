@@ -21,6 +21,7 @@ export default function OnboardingProfileChat({ onComplete }) {
   const [revealVisible, setRevealVisible] = useState(false);
   const [error, setError] = useState(false);
   const hasInitialized = useRef(false);
+  const initRetries = useRef(0);
   const inputRef = useRef(null);
   const bottomRef = useRef(null);
   const isLight = document.documentElement.classList.contains('light');
@@ -87,7 +88,12 @@ export default function OnboardingProfileChat({ onComplete }) {
         onError: () => {
           setStreaming(false);
           setStreamingText('');
-          setError(true);
+          if (currentStep === 0 && initRetries.current < 3) {
+            initRetries.current++;
+            setTimeout(() => runAI('', 0, []), 2500);
+          } else {
+            setError(true);
+          }
         },
       });
     } catch {
@@ -205,7 +211,7 @@ export default function OnboardingProfileChat({ onComplete }) {
                   something went wrong
                 </span>
                 <button
-                  onClick={() => { setError(false); runAI('', 0, []); hasInitialized.current = true; }}
+                  onClick={() => { setError(false); initRetries.current = 0; runAI('', 0, []); }}
                   className="font-body text-xs underline"
                   style={{ background: 'none', border: 'none', cursor: 'pointer', color: isLight ? 'rgba(28,23,20,0.4)' : 'rgba(255,255,255,0.35)' }}
                 >
