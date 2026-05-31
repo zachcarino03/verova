@@ -58,12 +58,19 @@ export default function OnboardingProfileChat({ onComplete }) {
 
         if (complete) {
           setPhase('extracting');
-          try {
-            // Give the backend a moment to finish saving + extracting
-            await new Promise(r => setTimeout(r, 1800));
-            const profile = await fetchProfile();
-            setRevealProfile(profile);
-          } catch {}
+          // Poll until extraction finishes (Claude API call takes 3-10s)
+          let profile = null;
+          for (let attempt = 0; attempt < 8; attempt++) {
+            await new Promise(r => setTimeout(r, 1500));
+            try {
+              const p = await fetchProfile();
+              if (p && (p.traits?.length || p.tone || p.style_markers?.length || p.raw_quotes?.length)) {
+                profile = p;
+                break;
+              }
+            } catch {}
+          }
+          setRevealProfile(profile);
           setPhase('reveal');
           setTimeout(() => setRevealVisible(true), 80);
         } else {
@@ -194,12 +201,11 @@ export default function OnboardingProfileChat({ onComplete }) {
                   onKeyDown={handleKeyDown}
                   placeholder={streaming ? '' : 'type your answer...'}
                   disabled={streaming}
-                  className="flex-1 bg-transparent resize-none outline-none font-body text-sm leading-relaxed"
+                  className="onboarding-input flex-1 bg-transparent resize-none outline-none font-body text-sm leading-relaxed"
                   style={{
                     color: isLight ? '#1c1714' : '#f0ece4',
                     maxHeight: 100,
                     overflowY: 'auto',
-                    '::placeholder': { color: isLight ? 'rgba(28,23,20,0.3)' : 'rgba(255,255,255,0.2)' },
                   }}
                 />
                 <button

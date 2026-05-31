@@ -681,7 +681,8 @@ router.post('/onboarding', chatLimiter, validate(onboardingSchema), async (req, 
       }
     }
 
-    const complete = fullText.includes('__ONBOARDING_COMPLETE__');
+    // Force complete on step 3 — prevents stuck state if AI omits the signal
+    const complete = fullText.includes('__ONBOARDING_COMPLETE__') || step === 3;
 
     // On final step: persist the conversation and extract profile
     if (step === 3 && message) {
