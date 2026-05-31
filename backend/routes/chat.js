@@ -1,7 +1,7 @@
 const express = require('express');
 const { z } = require('zod');
 const Anthropic = require('@anthropic-ai/sdk');
-const { insertMessage, getAllMessages, getProfile, upsertProfileKey, clearConversation, clearProfile, logUsage, getProjectById } = require('../db');
+const { insertMessage, getAllMessages, getProfile, upsertProfileKey, clearConversation, clearProfile, logUsage, getProjectById, VALID_PROFILE_KEYS } = require('../db');
 const { INTERVIEWER_SYSTEM_PROMPT } = require('../prompts/interviewer');
 const { buildProfileExtractionPrompt } = require('../prompts/generator');
 const { chatLimiter, chatDailyLimiter } = require('../middleware/rateLimiter');
@@ -575,5 +575,137 @@ async function extractAndSaveProfile(userId, projectId = null) {
     }
   }
 }
+
+// ---------------------------------------------------------------------------
+// Onboarding — 3-question voice setup. Frontend manages history and passes
+// it with each request; messages are only saved to DB on the final step so
+// they contribute to ongoing profile extraction naturally.
+// ---------------------------------------------------------------------------
+
+const ONBOARDING_SYSTEM = `You are Verova doing a quick voice setup with a brand new user.
+Ask exactly 3 questions (one per exchange) to learn how they write:
+1. Their name and what they do or study
+2. How they naturally come across — their tone, their vibe when they write or talk
+3. Ask them to write 1-2 sentences in their own words about literally anything — like texting a friend
+
+Rules:
+- Each of your messages: 1-2 sentences MAX. No elaborating, no follow-ups.
+- After they answer question 3: one brief warm sentence, then output exactly: __ONBOARDING_COMPLETE__
+- Do not exceed 3 questions under any circumstances.
+- Be casual and warm — you're a writing app, not a form wizard.`;
+
+const ONBOARDING_SECTION_CAPS = { traits: 25, experiences: 30, values: 20, goals: 25, raw_quotes: 20, style_markers: 10 };
+const ONBOARDING_MAX_ITEM = 500;
+
+async function saveOnboardingProfile(userId, history) {
+  const currentProfile = await getProfile(userId);
+  const prompt = buildProfileExtractionPrompt(history, currentProfile);
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 60_000);
+  let response;
+  try {
+    response = await anthropic.messages.create({
+      model: MODEL,
+      max_tokens: 1500,
+      messages: [{ role: 'user', content: prompt }],
+    }, { signal: controller.signal });
+  } finally {
+    clearTimeout(timeout);
+  }
+
+  logUsage(userId, 'onboarding_profile_extraction', {
+    input_tokens: response.usage.input_tokens,
+    output_tokens: response.usage.output_tokens,
+    model: MODEL,
+  }).catch(() => {});
+
+  const raw = response.content[0].text.trim();
+  const jsonText = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+  let extracted;
+  try { extracted = JSON.parse(jsonText); } catch { return; }
+
+  for (const [key, value] of Object.entries(extracted)) {
+    if (!VALID_PROFILE_KEYS.includes(key)) continue;
+    if (!value || (Array.isArray(value) && value.length === 0)) continue;
+    if (Array.isArray(value)) {
+      const cap = ONBOARDING_SECTION_CAPS[key];
+      const sanitized = value.filter(v => typeof v === 'string').map(v => v.slice(0, ONBOARDING_MAX_ITEM));
+      const existing = currentProfile[key];
+      const merged = Array.isArray(existing) ? [...new Set([...existing, ...sanitized])] : sanitized;
+      await upsertProfileKey(key, cap ? merged.slice(0, cap) : merged, userId);
+    } else if (typeof value === 'string') {
+      await upsertProfileKey(key, value.slice(0, ONBOARDING_MAX_ITEM), userId);
+    }
+  }
+}
+
+const onboardingSchema = z.object({
+  message: z.string().max(5000).default(''),
+  step: z.number().int().min(0).max(3),
+  history: z.array(z.object({ role: z.enum(['user', 'assistant']), content: z.string().max(5000) })).max(20).default([]),
+});
+
+router.post('/onboarding', chatLimiter, validate(onboardingSchema), async (req, res) => {
+  const { message, step, history } = req.body;
+  const uid = req.userId;
+
+  // Build messages for Claude
+  const messages = step === 0
+    ? [{ role: 'user', content: 'hi' }]
+    : [...history, ...(message ? [{ role: 'user', content: message }] : [])];
+
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.flushHeaders();
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 60_000);
+  let fullText = '';
+
+  try {
+    const stream = anthropic.messages.stream({
+      model: MODEL,
+      max_tokens: 200,
+      system: ONBOARDING_SYSTEM,
+      messages,
+    }, { signal: controller.signal });
+
+    for await (const event of stream) {
+      if (event.type === 'content_block_delta' && event.delta?.type === 'text_delta') {
+        const token = event.delta.text;
+        fullText += token;
+        const clean = token.replace('__ONBOARDING_COMPLETE__', '');
+        if (clean) res.write(`event: token\ndata: ${JSON.stringify({ text: clean })}\n\n`);
+      }
+    }
+
+    const complete = fullText.includes('__ONBOARDING_COMPLETE__');
+
+    // On final step: persist the conversation and extract profile
+    if (step === 3 && message) {
+      const fullHistory = [
+        ...history,
+        { role: 'user', content: message },
+        { role: 'assistant', content: fullText.replace('__ONBOARDING_COMPLETE__', '').trim() },
+      ].filter(m => m.content !== 'hi');
+
+      for (const msg of fullHistory) {
+        await insertMessage(msg.role, msg.content, uid, null);
+      }
+
+      saveOnboardingProfile(uid, fullHistory).catch(console.error);
+    }
+
+    res.write(`event: done\ndata: ${JSON.stringify({ complete })}\n\n`);
+  } catch (err) {
+    const timedOut = controller.signal.aborted;
+    res.write(`event: error\ndata: ${JSON.stringify({ message: timedOut ? 'Request timed out' : 'Something went wrong' })}\n\n`);
+  } finally {
+    clearTimeout(timeout);
+    res.end();
+  }
+});
 
 module.exports = router;

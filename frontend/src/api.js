@@ -52,6 +52,16 @@ export async function suggestCompletion(input, projectId = null) {
   }
 }
 
+export async function sendOnboardingMessage(message, step, history, { onToken, onDone, onError } = {}) {
+  await _streamSSE({
+    url: `${BASE_URL}/api/chat/onboarding`,
+    body: { message, step, history },
+    onToken,
+    onDone,
+    onError,
+  });
+}
+
 export async function resetChat(projectId = null) {
   const res = await fetch(`${BASE_URL}/api/chat/reset`, {
     method: 'POST',

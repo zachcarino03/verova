@@ -20,6 +20,9 @@ export const STORAGE = {
   // Admin
   ADMIN_CREDIT_BALANCE: 'verova_admin_credit_balance',
 
+  // Onboarding profile setup
+  PROFILE_ONBOARDING_DONE: 'verova_profile_onboarding_done',
+
   // Per-project keys (call as functions so the key includes the project ID)
   emailSource: (projectId) => `email_source_${projectId}`,
   critique: (projectId) => `critique_${projectId}`,

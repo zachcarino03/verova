@@ -8,6 +8,7 @@ import { fetchProjects, createProject, deleteProject, fetchSubscription, updateP
 import ProjectCard from './ProjectCard';
 import NewProjectModal from './NewProjectModal';
 import OnboardingTour from './OnboardingTour';
+import OnboardingProfileChat from './OnboardingProfileChat';
 import Skeleton from './Skeleton';
 
 
@@ -50,6 +51,9 @@ export default function HomePage() {
   const [showModal, setShowModal] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [showTour, setShowTour] = useState(() => !localStorage.getItem(STORAGE.TOUR_HOME_DONE));
+  const [showProfileOnboarding, setShowProfileOnboarding] = useState(
+    () => localStorage.getItem(STORAGE.TOUR_HOME_DONE) && !localStorage.getItem(STORAGE.PROFILE_ONBOARDING_DONE)
+  );
   const { isPro, isLight, subscription, setIsPro, setSubscription, toggleTheme } = useAppStore();
   const [deletingId, setDeletingId] = useState(null);
   const [pinLimitReached, setPinLimitReached] = useState(false);
@@ -398,7 +402,8 @@ export default function HomePage() {
     <div style={{ height: '100dvh', display: 'flex', flexDirection: 'column', background: 'var(--ds-bg)', overflow: 'hidden' }}>
       {/* Modals */}
       {showModal && <NewProjectModal onClose={() => setShowModal(false)} onCreate={handleCreate} />}
-      {showTour && <OnboardingTour onComplete={() => setShowTour(false)} />}
+      {showTour && <OnboardingTour onComplete={() => { setShowTour(false); if (!localStorage.getItem(STORAGE.PROFILE_ONBOARDING_DONE)) setShowProfileOnboarding(true); }} />}
+      {!showTour && showProfileOnboarding && <OnboardingProfileChat onComplete={() => setShowProfileOnboarding(false)} />}
       {voiceCompleteModal}
       {upgradeModal}
       {feedbackModal}
@@ -883,7 +888,8 @@ export default function HomePage() {
       {/* Upgrade / Pro modal */}
       {upgradeModal}
 
-      {showTour && <OnboardingTour onComplete={() => setShowTour(false)} />}
+      {showTour && <OnboardingTour onComplete={() => { setShowTour(false); if (!localStorage.getItem(STORAGE.PROFILE_ONBOARDING_DONE)) setShowProfileOnboarding(true); }} />}
+      {!showTour && showProfileOnboarding && <OnboardingProfileChat onComplete={() => setShowProfileOnboarding(false)} />}
 
       {/* Feedback modal */}
       {feedbackModal}

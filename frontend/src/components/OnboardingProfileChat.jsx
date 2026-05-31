@@ -1,0 +1,386 @@
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { sendOnboardingMessage, fetchProfile } from '../api';
+import { STORAGE } from '../constants/storage';
+
+const REVEAL_SECTIONS = [
+  { key: 'tone',          label: 'tone'          },
+  { key: 'style_markers', label: 'style'         },
+  { key: 'traits',        label: 'traits'        },
+  { key: 'raw_quotes',    label: 'their words'   },
+];
+
+export default function OnboardingProfileChat({ onComplete }) {
+  const [phase, setPhase]               = useState('chat');   // 'chat' | 'extracting' | 'reveal'
+  const [step, setStep]                 = useState(0);        // 0–3
+  const [apiHistory, setApiHistory]     = useState([]);       // history sent to backend
+  const [displayMessages, setDisplay]   = useState([]);       // what the user sees
+  const [streamingText, setStreamingText] = useState('');
+  const [streaming, setStreaming]       = useState(false);
+  const [input, setInput]               = useState('');
+  const [revealProfile, setRevealProfile] = useState(null);
+  const [revealVisible, setRevealVisible] = useState(false);
+  const hasInitialized = useRef(false);
+  const inputRef = useRef(null);
+  const bottomRef = useRef(null);
+  const isLight = document.documentElement.classList.contains('light');
+
+  // Scroll to bottom whenever messages change
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [displayMessages, streamingText]);
+
+  // Focus input when streaming finishes
+  useEffect(() => {
+    if (!streaming && phase === 'chat') inputRef.current?.focus();
+  }, [streaming, phase]);
+
+  const runAI = useCallback(async (message, currentStep, currentApiHistory) => {
+    setStreaming(true);
+    setStreamingText('');
+    let accumulated = '';
+
+    await sendOnboardingMessage(message, currentStep, currentApiHistory, {
+      onToken: (token) => {
+        accumulated += token;
+        setStreamingText(accumulated);
+      },
+      onDone: async ({ complete }) => {
+        setStreaming(false);
+        setStreamingText('');
+
+        const aiMsg = { role: 'assistant', content: accumulated.replace('__ONBOARDING_COMPLETE__', '').trim() };
+        const nextApiHistory = currentStep === 0
+          ? [{ role: 'user', content: 'hi' }, aiMsg]
+          : [...currentApiHistory, { role: 'user', content: message }, aiMsg];
+
+        setApiHistory(nextApiHistory);
+        setDisplay(nextApiHistory.filter(m => m.content !== 'hi'));
+
+        if (complete) {
+          setPhase('extracting');
+          try {
+            // Give the backend a moment to finish saving + extracting
+            await new Promise(r => setTimeout(r, 1800));
+            const profile = await fetchProfile();
+            setRevealProfile(profile);
+          } catch {}
+          setPhase('reveal');
+          setTimeout(() => setRevealVisible(true), 80);
+        } else {
+          setStep(currentStep + 1);
+        }
+      },
+      onError: () => {
+        setStreaming(false);
+        setStreamingText('');
+      },
+    });
+  }, []);
+
+  // Auto-start: get Q1
+  useEffect(() => {
+    if (hasInitialized.current) return;
+    hasInitialized.current = true;
+    runAI('', 0, []);
+  }, [runAI]);
+
+  const handleSubmit = useCallback(async () => {
+    const text = input.trim();
+    if (!text || streaming || phase !== 'chat') return;
+    setInput('');
+    await runAI(text, step, apiHistory);
+  }, [input, streaming, phase, step, apiHistory, runAI]);
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSubmit(); }
+  };
+
+  const handleComplete = () => {
+    localStorage.setItem(STORAGE.PROFILE_ONBOARDING_DONE, 'true');
+    onComplete?.();
+  };
+
+  const progressFraction = Math.min(step / 3, 1);
+
+  return (
+    <div className="fixed inset-0 z-[9998] flex items-center justify-center">
+      {/* Backdrop */}
+      <div
+        className="absolute inset-0 backdrop-blur-sm"
+        style={{ background: isLight ? 'rgba(245,241,234,0.82)' : 'rgba(0,0,0,0.72)' }}
+      />
+
+      {/* Card */}
+      <div
+        className="relative z-10 flex flex-col rounded-[24px] overflow-hidden animate-slide-up"
+        style={{
+          width: 'min(480px, calc(100vw - 32px))',
+          height: 'min(580px, calc(100vh - 64px))',
+          background: isLight ? '#ffffff' : '#0e0e1a',
+          border: isLight ? '1px solid rgba(0,0,0,0.08)' : '1px solid rgba(255,255,255,0.08)',
+          boxShadow: isLight ? '0 32px 80px rgba(0,0,0,0.12)' : '0 32px 80px rgba(0,0,0,0.9)',
+        }}
+      >
+        {/* ── Header ── */}
+        <div
+          className="flex items-center justify-between px-5 py-4 shrink-0"
+          style={{ borderBottom: isLight ? '1px solid rgba(0,0,0,0.06)' : '1px solid rgba(255,255,255,0.06)' }}
+        >
+          <div className="flex items-center gap-2.5">
+            <div
+              className="w-7 h-7 rounded-full flex items-center justify-center"
+              style={{ background: 'rgba(245,166,35,0.12)', border: '1px solid rgba(245,166,35,0.25)' }}
+            >
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                <circle cx="6" cy="4" r="2.5" stroke="rgba(245,166,35,0.9)" strokeWidth="1.2"/>
+                <path d="M1 10.5c0-2.2 2.2-4 5-4s5 1.8 5 4" stroke="rgba(245,166,35,0.9)" strokeWidth="1.2" strokeLinecap="round"/>
+              </svg>
+            </div>
+            <span className="font-heading text-sm" style={{ color: isLight ? '#1c1714' : '#f0ece4' }}>
+              {phase === 'reveal' ? 'your voice profile' : 'quick setup'}
+            </span>
+          </div>
+
+          {phase !== 'extracting' && (
+            <button
+              onClick={handleComplete}
+              className="text-xs font-body transition-colors"
+              style={{ background: 'none', border: 'none', cursor: 'pointer', color: isLight ? 'rgba(28,23,20,0.3)' : 'rgba(255,255,255,0.2)' }}
+            >
+              skip
+            </button>
+          )}
+        </div>
+
+        {/* ── Progress bar ── */}
+        {phase === 'chat' && (
+          <div className="h-[2px] shrink-0" style={{ background: isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.06)' }}>
+            <div
+              className="h-full transition-all duration-500 ease-out"
+              style={{ width: `${progressFraction * 100}%`, background: 'rgba(245,166,35,0.7)' }}
+            />
+          </div>
+        )}
+
+        {/* ── Chat phase ── */}
+        {phase === 'chat' && (
+          <>
+            <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4 scrollbar-hide">
+              {displayMessages.map((msg, i) => (
+                <ChatBubble key={i} role={msg.role} content={msg.content} isLight={isLight} />
+              ))}
+              {streaming && streamingText && (
+                <ChatBubble role="assistant" content={streamingText} isLight={isLight} streaming />
+              )}
+              {streaming && !streamingText && (
+                <TypingDots isLight={isLight} />
+              )}
+              <div ref={bottomRef} />
+            </div>
+
+            <div
+              className="px-4 pb-4 pt-3 shrink-0"
+              style={{ borderTop: isLight ? '1px solid rgba(0,0,0,0.06)' : '1px solid rgba(255,255,255,0.06)' }}
+            >
+              <div
+                className="flex items-end gap-2 rounded-2xl px-4 py-3"
+                style={{ background: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.04)', border: isLight ? '1px solid rgba(0,0,0,0.07)' : '1px solid rgba(255,255,255,0.07)' }}
+              >
+                <textarea
+                  ref={inputRef}
+                  rows={1}
+                  value={input}
+                  onChange={e => setInput(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder={streaming ? '' : 'type your answer...'}
+                  disabled={streaming}
+                  className="flex-1 bg-transparent resize-none outline-none font-body text-sm leading-relaxed"
+                  style={{
+                    color: isLight ? '#1c1714' : '#f0ece4',
+                    maxHeight: 100,
+                    overflowY: 'auto',
+                    '::placeholder': { color: isLight ? 'rgba(28,23,20,0.3)' : 'rgba(255,255,255,0.2)' },
+                  }}
+                />
+                <button
+                  onClick={handleSubmit}
+                  disabled={!input.trim() || streaming}
+                  className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center transition-all duration-150"
+                  style={{
+                    background: input.trim() && !streaming ? 'rgba(245,166,35,1)' : isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.06)',
+                    color: input.trim() && !streaming ? '#0a0a0f' : isLight ? 'rgba(0,0,0,0.2)' : 'rgba(255,255,255,0.2)',
+                  }}
+                >
+                  <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+                    <path d="M1 10L10 1M10 1H3M10 1V8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* ── Extracting phase ── */}
+        {phase === 'extracting' && (
+          <div className="flex-1 flex flex-col items-center justify-center gap-4 px-8 text-center">
+            <div className="flex gap-1.5">
+              {[0,1,2].map(i => (
+                <div
+                  key={i}
+                  className="w-1.5 h-1.5 rounded-full"
+                  style={{
+                    background: 'rgba(245,166,35,0.7)',
+                    animation: `typing-bounce 1.1s ease-in-out ${i * 0.18}s infinite`,
+                  }}
+                />
+              ))}
+            </div>
+            <p className="font-body text-sm" style={{ color: isLight ? 'rgba(28,23,20,0.4)' : 'rgba(255,255,255,0.3)' }}>
+              figuring out your voice...
+            </p>
+          </div>
+        )}
+
+        {/* ── Reveal phase ── */}
+        {phase === 'reveal' && (
+          <div className="flex-1 overflow-y-auto px-6 py-6 flex flex-col scrollbar-hide">
+            <div
+              className="transition-all duration-500"
+              style={{ opacity: revealVisible ? 1 : 0, transform: revealVisible ? 'translateY(0)' : 'translateY(10px)' }}
+            >
+              <p className="font-heading text-[1.5rem] tracking-[-0.02em] mb-1" style={{ color: isLight ? '#1c1714' : '#f0ece4' }}>
+                got you.
+              </p>
+              <p className="font-body text-sm mb-6" style={{ color: isLight ? 'rgba(28,23,20,0.4)' : 'rgba(255,255,255,0.35)' }}>
+                here's what I picked up about you
+              </p>
+
+              {revealProfile && (
+                <div className="space-y-5">
+                  {REVEAL_SECTIONS.map(({ key, label }) => {
+                    const val = revealProfile[key];
+                    if (!val || (Array.isArray(val) && val.length === 0)) return null;
+                    const items = Array.isArray(val) ? val.slice(0, 5) : [val];
+                    return (
+                      <RevealSection key={key} label={label} items={items} isQuote={key === 'raw_quotes'} isLight={isLight} visible={revealVisible} />
+                    );
+                  })}
+                </div>
+              )}
+
+              {!revealProfile && (
+                <p className="font-body text-sm" style={{ color: isLight ? 'rgba(28,23,20,0.4)' : 'rgba(255,255,255,0.3)' }}>
+                  profile saved — it'll build more as you write.
+                </p>
+              )}
+            </div>
+
+            <div className="mt-auto pt-6">
+              <button
+                onClick={handleComplete}
+                className="w-full py-3 rounded-2xl font-body font-medium text-sm transition-all hover:opacity-90"
+                style={{ background: 'rgba(245,166,35,1)', color: '#0a0a0f', boxShadow: '0 0 28px rgba(245,166,35,0.25)' }}
+              >
+                start writing →
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Sub-components
+// ---------------------------------------------------------------------------
+
+function ChatBubble({ role, content, isLight, streaming }) {
+  const isAI = role === 'assistant';
+  return (
+    <div className={`flex ${isAI ? 'justify-start' : 'justify-end'} animate-fade-in`}>
+      <div
+        className="max-w-[85%] px-4 py-2.5 rounded-2xl font-body text-sm leading-relaxed"
+        style={isAI ? {
+          background: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.05)',
+          color: isLight ? 'rgba(28,23,20,0.8)' : 'rgba(255,255,255,0.75)',
+          borderBottomLeftRadius: 6,
+        } : {
+          background: 'rgba(245,166,35,0.15)',
+          color: isLight ? '#1c1714' : '#f0ece4',
+          borderBottomRightRadius: 6,
+        }}
+      >
+        {content}
+        {streaming && <span className="inline-block w-1 h-3.5 ml-0.5 align-middle rounded-sm animate-blink" style={{ background: 'rgba(245,166,35,0.7)' }} />}
+      </div>
+    </div>
+  );
+}
+
+function TypingDots({ isLight }) {
+  return (
+    <div className="flex justify-start animate-fade-in">
+      <div
+        className="flex items-center gap-1.5 px-4 py-3 rounded-2xl"
+        style={{ background: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.05)', borderBottomLeftRadius: 6 }}
+      >
+        {[0, 1, 2].map(i => (
+          <div
+            key={i}
+            className="w-1.5 h-1.5 rounded-full"
+            style={{ background: isLight ? 'rgba(0,0,0,0.25)' : 'rgba(255,255,255,0.3)', animation: `typing-bounce 1.1s ease-in-out ${i * 0.18}s infinite` }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function RevealSection({ label, items, isQuote, isLight, visible }) {
+  return (
+    <div>
+      <p className="font-body text-[10px] uppercase tracking-widest mb-2" style={{ color: isLight ? 'rgba(28,23,20,0.3)' : 'rgba(255,255,255,0.25)' }}>
+        {label}
+      </p>
+      {isQuote ? (
+        <div className="space-y-1.5">
+          {items.map((item, i) => (
+            <blockquote
+              key={i}
+              className="font-body text-xs italic leading-relaxed pl-3 transition-all duration-500"
+              style={{
+                borderLeft: '2px solid rgba(245,166,35,0.4)',
+                color: isLight ? 'rgba(28,23,20,0.55)' : 'rgba(255,255,255,0.45)',
+                opacity: visible ? 1 : 0,
+                transform: visible ? 'translateY(0)' : 'translateY(8px)',
+                transitionDelay: `${200 + i * 80}ms`,
+              }}
+            >
+              "{item}"
+            </blockquote>
+          ))}
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-1.5">
+          {items.map((item, i) => (
+            <span
+              key={i}
+              className="px-2.5 py-1 rounded-full font-body text-xs transition-all duration-500"
+              style={{
+                background: isLight ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.07)',
+                border: isLight ? '1px solid rgba(0,0,0,0.07)' : '1px solid rgba(255,255,255,0.08)',
+                color: isLight ? 'rgba(28,23,20,0.65)' : 'rgba(255,255,255,0.6)',
+                opacity: visible ? 1 : 0,
+                transform: visible ? 'translateY(0)' : 'translateY(8px)',
+                transitionDelay: `${200 + i * 70}ms`,
+              }}
+            >
+              {item}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
