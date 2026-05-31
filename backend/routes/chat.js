@@ -12,11 +12,20 @@ const Sentry = require('@sentry/node');
 const router = express.Router();
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
-// PDF parser — loaded lazily so startup isn't blocked
-let _pdfParse;
-async function pdfParse(buf) {
-  if (!_pdfParse) _pdfParse = (await import('pdf-parse/lib/pdf-parse.js')).default;
-  return _pdfParse(buf);
+const { Worker } = require('worker_threads');
+const path = require('path');
+
+function pdfParse(buf) {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(path.join(__dirname, '../workers/pdfWorker.js'), {
+      workerData: { buffer: buf },
+    });
+    worker.on('message', (msg) => {
+      if (msg.error) reject(new Error(msg.error));
+      else resolve(msg);
+    });
+    worker.on('error', reject);
+  });
 }
 
 // ---------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 const { Pool } = require('pg');
 const { runMigrations } = require('./migrations/runner');
 
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 25 });
 
 // ---------------------------------------------------------------------------
 // Promise wrappers (same interface as before)

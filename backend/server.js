@@ -191,9 +191,18 @@ const ALLOWED_ORIGINS = [
   'http://localhost:5174',
 ];
 
+const MAX_WS_CONNECTIONS = 500;
+let wsConnections = 0;
+
 const wss = new WebSocketServer({ server, path: '/api/stt' });
 
 wss.on('connection', (clientWs, req) => {
+  if (wsConnections >= MAX_WS_CONNECTIONS) {
+    clientWs.close(1013, 'Too many connections');
+    return;
+  }
+  wsConnections++;
+  clientWs.on('close', () => wsConnections--);
   // Block connections from unexpected or missing origins
   const origin = req.headers.origin;
   if (!origin || !ALLOWED_ORIGINS.includes(origin)) {

@@ -16,9 +16,36 @@
  */
 
 const { default: rateLimit, ipKeyGenerator } = require('express-rate-limit');
+const { RedisStore } = require('rate-limit-redis');
+const Redis = require('ioredis');
 const { RATE } = require('../config/limits');
 
 const isTest = process.env.NODE_ENV === 'test';
+
+// ---------------------------------------------------------------------------
+// Redis store — shared across all instances when REDIS_URL is set.
+// Falls back to in-memory (default) when running locally or without Redis.
+// ---------------------------------------------------------------------------
+let redisClient;
+if (process.env.REDIS_URL) {
+  redisClient = new Redis(process.env.REDIS_URL, {
+    maxRetriesPerRequest: 2,
+    enableReadyCheck: false,
+    lazyConnect: true,
+  });
+  redisClient.on('error', (err) => {
+    // Log but don't crash — in-memory fallback kicks in if Redis is unreachable
+    console.error('[rate-limit redis error]', err.message);
+  });
+}
+
+function makeStore(prefix) {
+  if (!redisClient) return undefined;
+  return new RedisStore({
+    prefix: `rl:${prefix}:`,
+    sendCommand: (...args) => redisClient.call(...args),
+  });
+}
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -42,6 +69,7 @@ const skip = () => isTest;
 // ---------------------------------------------------------------------------
 const generalLimiter = rateLimit({
   ...RATE.GENERAL,
+  store: makeStore('general'),
   standardHeaders: true,
   legacyHeaders: false,
   validate: { xForwardedForHeader: false },
@@ -57,6 +85,7 @@ const generalLimiter = rateLimit({
 // ---------------------------------------------------------------------------
 const chatLimiter = rateLimit({
   ...RATE.CHAT_PER_MIN,
+  store: makeStore('chat'),
   standardHeaders: true,
   legacyHeaders: false,
   validate: { xForwardedForHeader: false },
@@ -67,6 +96,7 @@ const chatLimiter = rateLimit({
 
 const chatDailyLimiter = rateLimit({
   ...RATE.CHAT_DAILY,
+  store: makeStore('chat-daily'),
   standardHeaders: true,
   legacyHeaders: false,
   validate: { xForwardedForHeader: false },
@@ -81,6 +111,7 @@ const chatDailyLimiter = rateLimit({
 // ---------------------------------------------------------------------------
 const docLimiter = rateLimit({
   ...RATE.DOC_PER_MIN,
+  store: makeStore('doc'),
   standardHeaders: true,
   legacyHeaders: false,
   validate: { xForwardedForHeader: false },
@@ -91,6 +122,7 @@ const docLimiter = rateLimit({
 
 const docDailyLimiter = rateLimit({
   ...RATE.DOC_DAILY,
+  store: makeStore('doc-daily'),
   standardHeaders: true,
   legacyHeaders: false,
   validate: { xForwardedForHeader: false },
@@ -101,6 +133,7 @@ const docDailyLimiter = rateLimit({
 
 const voiceLimiter = rateLimit({
   ...RATE.VOICE_PER_MIN, // sentence streaming sends ~5-8 requests per AI response
+  store: makeStore('voice'),
   standardHeaders: true,
   legacyHeaders: false,
   validate: { xForwardedForHeader: false },
@@ -111,6 +144,7 @@ const voiceLimiter = rateLimit({
 
 const healthLimiter = rateLimit({
   ...RATE.HEALTH,
+  store: makeStore('health'),
   standardHeaders: true,
   legacyHeaders: false,
   validate: { xForwardedForHeader: false },
@@ -121,6 +155,7 @@ const healthLimiter = rateLimit({
 // Public shared-project view — IP-based, tighter than general to prevent scraping
 const sharedLimiter = rateLimit({
   ...RATE.SHARED,
+  store: makeStore('shared'),
   standardHeaders: true,
   legacyHeaders: false,
   validate: { xForwardedForHeader: false },
@@ -132,6 +167,7 @@ const sharedLimiter = rateLimit({
 const adminLimiter = rateLimit({
   windowMs: 60_000,
   max: 20,
+  store: makeStore('admin'),
   standardHeaders: true,
   legacyHeaders: false,
   validate: { xForwardedForHeader: false },
