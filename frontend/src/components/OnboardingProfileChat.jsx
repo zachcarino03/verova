@@ -19,6 +19,7 @@ export default function OnboardingProfileChat({ onComplete }) {
   const [input, setInput]               = useState('');
   const [revealProfile, setRevealProfile] = useState(null);
   const [revealVisible, setRevealVisible] = useState(false);
+  const [error, setError] = useState(false);
   const hasInitialized = useRef(false);
   const inputRef = useRef(null);
   const bottomRef = useRef(null);
@@ -37,51 +38,63 @@ export default function OnboardingProfileChat({ onComplete }) {
   const runAI = useCallback(async (message, currentStep, currentApiHistory) => {
     setStreaming(true);
     setStreamingText('');
+    setError(false);
     let accumulated = '';
 
-    await sendOnboardingMessage(message, currentStep, currentApiHistory, {
-      onToken: (token) => {
-        accumulated += token;
-        setStreamingText(accumulated);
-      },
-      onDone: async ({ complete }) => {
-        setStreaming(false);
-        setStreamingText('');
+    try {
+      await sendOnboardingMessage(message, currentStep, currentApiHistory, {
+        onToken: (token) => {
+          accumulated += token;
+          setStreamingText(accumulated);
+        },
+        onDone: async ({ complete }) => {
+          setStreaming(false);
+          setStreamingText('');
 
-        const aiMsg = { role: 'assistant', content: accumulated.replace('__ONBOARDING_COMPLETE__', '').trim() };
-        const nextApiHistory = currentStep === 0
-          ? [{ role: 'user', content: 'hi' }, aiMsg]
-          : [...currentApiHistory, { role: 'user', content: message }, aiMsg];
+          const aiMsg = { role: 'assistant', content: accumulated.replace('__ONBOARDING_COMPLETE__', '').trim() };
+          const nextApiHistory = currentStep === 0
+            ? [{ role: 'user', content: 'hi' }, aiMsg]
+            : [...currentApiHistory, { role: 'user', content: message }, aiMsg];
 
-        setApiHistory(nextApiHistory);
-        setDisplay(nextApiHistory.filter(m => m.content !== 'hi'));
-
-        if (complete) {
-          setPhase('extracting');
-          // Poll until extraction finishes (Claude API call takes 3-10s)
-          let profile = null;
-          for (let attempt = 0; attempt < 8; attempt++) {
-            await new Promise(r => setTimeout(r, 1500));
-            try {
-              const p = await fetchProfile();
-              if (p && (p.traits?.length || p.tone || p.style_markers?.length || p.raw_quotes?.length)) {
-                profile = p;
-                break;
-              }
-            } catch {}
+          setApiHistory(nextApiHistory);
+          // User message already shown — only append the AI message
+          if (currentStep === 0) {
+            setDisplay([aiMsg]);
+          } else {
+            setDisplay(prev => [...prev, aiMsg]);
           }
-          setRevealProfile(profile);
-          setPhase('reveal');
-          setTimeout(() => setRevealVisible(true), 80);
-        } else {
-          setStep(currentStep + 1);
-        }
-      },
-      onError: () => {
-        setStreaming(false);
-        setStreamingText('');
-      },
-    });
+
+          if (complete) {
+            setPhase('extracting');
+            let profile = null;
+            for (let attempt = 0; attempt < 8; attempt++) {
+              await new Promise(r => setTimeout(r, 1500));
+              try {
+                const p = await fetchProfile();
+                if (p && (p.traits?.length || p.tone || p.style_markers?.length || p.raw_quotes?.length)) {
+                  profile = p;
+                  break;
+                }
+              } catch {}
+            }
+            setRevealProfile(profile);
+            setPhase('reveal');
+            setTimeout(() => setRevealVisible(true), 80);
+          } else {
+            setStep(currentStep + 1);
+          }
+        },
+        onError: () => {
+          setStreaming(false);
+          setStreamingText('');
+          setError(true);
+        },
+      });
+    } catch {
+      setStreaming(false);
+      setStreamingText('');
+      setError(true);
+    }
   }, []);
 
   // Auto-start: get Q1
@@ -95,6 +108,7 @@ export default function OnboardingProfileChat({ onComplete }) {
     const text = input.trim();
     if (!text || streaming || phase !== 'chat') return;
     setInput('');
+    setDisplay(prev => [...prev, { role: 'user', content: text }]);
     await runAI(text, step, apiHistory);
   }, [input, streaming, phase, step, apiHistory, runAI]);
 
@@ -148,7 +162,7 @@ export default function OnboardingProfileChat({ onComplete }) {
             </span>
           </div>
 
-          {phase !== 'extracting' && (
+          {phase === 'reveal' && (
             <button
               onClick={handleComplete}
               className="text-xs font-body transition-colors"
@@ -184,6 +198,21 @@ export default function OnboardingProfileChat({ onComplete }) {
               )}
               <div ref={bottomRef} />
             </div>
+
+            {error && (
+              <div className="px-5 pb-2 flex items-center justify-between">
+                <span className="font-body text-xs" style={{ color: 'rgba(248,113,113,0.8)' }}>
+                  something went wrong
+                </span>
+                <button
+                  onClick={() => { setError(false); runAI('', 0, []); hasInitialized.current = true; }}
+                  className="font-body text-xs underline"
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: isLight ? 'rgba(28,23,20,0.4)' : 'rgba(255,255,255,0.35)' }}
+                >
+                  retry
+                </button>
+              </div>
+            )}
 
             <div
               className="px-4 pb-4 pt-3 shrink-0"

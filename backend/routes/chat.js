@@ -8,6 +8,7 @@ const { chatLimiter, chatDailyLimiter } = require('../middleware/rateLimiter');
 const { validate } = require('../middleware/validate');
 
 const Sentry = require('@sentry/node');
+const logger = require('../logger');
 
 const router = express.Router();
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
@@ -586,7 +587,7 @@ const ONBOARDING_SYSTEM = `You are Verova doing a quick voice setup with a brand
 Ask exactly 3 questions (one per exchange) to learn how they write:
 1. Their name and what they do or study
 2. How they naturally come across — their tone, their vibe when they write or talk
-3. Ask them to write 1-2 sentences in their own words about literally anything — like texting a friend
+3. Ask them to write 2-3 sentences about something specific: what they actually did today, what's been on their mind lately, or something they're looking forward to — like texting a friend, not writing an essay
 
 Rules:
 - Each of your messages: 1-2 sentences MAX. No elaborating, no follow-ups.
@@ -641,13 +642,21 @@ async function saveOnboardingProfile(userId, history) {
 }
 
 const onboardingSchema = z.object({
-  message: z.string().max(5000).default(''),
-  step: z.number().int().min(0).max(3),
-  history: z.array(z.object({ role: z.enum(['user', 'assistant']), content: z.string().max(5000) })).max(20).default([]),
+  message: z.string().max(20000).default(''),
+  step: z.coerce.number().int().min(0).max(3),
+  history: z.array(z.object({
+    role: z.enum(['user', 'assistant']),
+    content: z.string().max(20000),
+  })).max(30).default([]),
 });
 
-router.post('/onboarding', chatLimiter, validate(onboardingSchema), async (req, res) => {
-  const { message, step, history } = req.body;
+router.post('/onboarding', chatLimiter, async (req, res) => {
+  const result = onboardingSchema.safeParse(req.body);
+  if (!result.success) {
+    logger.error('[onboarding] validation failed', { issues: result.error.issues, body: JSON.stringify(req.body).slice(0, 500) });
+    return res.status(400).json({ error: 'Invalid request', details: result.error.issues });
+  }
+  const { message, step, history } = result.data;
   const uid = req.userId;
 
   // Build messages for Claude
