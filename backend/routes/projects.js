@@ -44,13 +44,24 @@ router.post('/', validate(createProjectSchema), async (req, res) => {
   try {
     const userRow = await pool.query('SELECT plan FROM users WHERE id = $1', [req.userId]);
     const plan = userRow.rows[0]?.plan || 'free';
-    if (plan !== 'pro') {
-      const existingProjects = await db.all('SELECT id FROM projects WHERE user_id = ?', [req.userId]);
-      if (existingProjects.length >= FREE_PROJECT_LIMIT) {
-        return res.status(403).json({ error: 'free_limit_reached' });
-      }
-    }
     const { title = 'Untitled', document_type = 'essay' } = req.body;
+
+    if (plan !== 'pro') {
+      // Atomic insert: only succeeds if the user is under the project limit.
+      // Prevents race conditions where two simultaneous requests both pass a
+      // separate count check and each create a project, exceeding the limit.
+      const result = await pool.query(
+        `INSERT INTO projects (user_id, title, document_type)
+         SELECT $1, $2, $3
+         WHERE (SELECT COUNT(*) FROM projects WHERE user_id = $1 AND archived = FALSE) < $4
+         RETURNING id`,
+        [req.userId, title, document_type, FREE_PROJECT_LIMIT]
+      );
+      if (!result.rows[0]) return res.status(403).json({ error: 'free_limit_reached' });
+      const project = await getProjectById(result.rows[0].id, req.userId);
+      return res.status(201).json(project);
+    }
+
     const project = await createProject({ userId: req.userId, title, documentType: document_type });
     res.status(201).json(project);
   } catch (err) {
@@ -94,14 +105,18 @@ router.patch('/:id', validate(updateProjectSchema), async (req, res) => {
 // POST /api/projects/:id/share — generate or return existing share token
 router.post('/:id/share', async (req, res) => {
   try {
-    const project = await getProjectById(req.params.id, req.userId);
-    if (!project) return res.status(404).json({ error: 'Project not found' });
-    let token = project.share_token;
-    if (!token) {
-      token = require('crypto').randomBytes(32).toString('hex');
-      await updateProject(req.params.id, { share_token: token }, req.userId);
-    }
-    res.json({ token });
+    const candidate = require('crypto').randomBytes(32).toString('hex');
+    // COALESCE keeps the existing token if already set — atomic, no race condition.
+    // Both concurrent requests get back the same token regardless of order.
+    const { rows } = await pool.query(
+      `UPDATE projects
+       SET share_token = COALESCE(share_token, $1)
+       WHERE id = $2 AND user_id = $3
+       RETURNING share_token`,
+      [candidate, req.params.id, req.userId]
+    );
+    if (!rows[0]) return res.status(404).json({ error: 'Project not found' });
+    res.json({ token: rows[0].share_token });
   } catch (err) {
     console.error('[projects] share error', err);
     res.status(500).json({ error: 'Failed to share project' });
