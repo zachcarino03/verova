@@ -641,22 +641,17 @@ async function saveOnboardingProfile(userId, history) {
   }
 }
 
-const onboardingSchema = z.object({
-  message: z.string().max(20000).default(''),
-  step: z.coerce.number().int().min(0).max(3),
-  history: z.array(z.object({
-    role: z.enum(['user', 'assistant']),
-    content: z.string().max(20000),
-  })).max(30).default([]),
-});
-
 router.post('/onboarding', chatLimiter, async (req, res) => {
-  const result = onboardingSchema.safeParse(req.body);
-  if (!result.success) {
-    logger.error('[onboarding] validation failed', { issues: result.error.issues, step: req.body?.step, historyLen: req.body?.history?.length });
-    return res.status(400).json({ error: 'Invalid request', details: result.error.issues });
+  // Manual validation — avoids Zod v4 coercion quirks with number types
+  const message  = typeof req.body?.message === 'string' ? req.body.message.slice(0, 20000) : '';
+  const step     = Number(req.body?.step);
+  const history  = Array.isArray(req.body?.history) ? req.body.history.slice(0, 30) : [];
+
+  if (!Number.isInteger(step) || step < 0 || step > 3) {
+    logger.error('[onboarding] invalid step', { step: req.body?.step });
+    return res.status(400).json({ error: 'Invalid step' });
   }
-  const { message, step, history } = result.data;
+
   const uid = req.userId;
 
   // Build messages for Claude

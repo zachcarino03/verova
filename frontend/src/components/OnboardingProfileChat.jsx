@@ -23,6 +23,7 @@ export default function OnboardingProfileChat({ onComplete, storageKey }) {
   const [error, setError]             = useState(false);
   const hasInitialized  = useRef(false);
   const initRetries     = useRef(0);
+  const stepRetries     = useRef(0);
   const barFallTimer    = useRef(null);
   const inputRef  = useRef(null);
   const bottomRef = useRef(null);
@@ -54,6 +55,7 @@ export default function OnboardingProfileChat({ onComplete, storageKey }) {
         onDone: async ({ complete }) => {
           setStreaming(false);
           setStreamingText('');
+          stepRetries.current = 0;
 
           const aiMsg = { role: 'assistant', content: accumulated.replace('__ONBOARDING_COMPLETE__', '').trim() };
           const nextApiHistory = currentStep === 0
@@ -90,9 +92,15 @@ export default function OnboardingProfileChat({ onComplete, storageKey }) {
           setStreaming(false);
           setStreamingText('');
           if (currentStep === 0 && initRetries.current < 3) {
+            // Auto-retry init silently
             initRetries.current++;
             setTimeout(() => runAI('', 0, []), 2500);
+          } else if (currentStep > 0 && stepRetries.current < 2) {
+            // Auto-retry mid-conversation steps once before showing error
+            stepRetries.current++;
+            setTimeout(() => runAI(message, currentStep, currentApiHistory), 2000);
           } else {
+            stepRetries.current = 0;
             setError(true);
           }
         },
