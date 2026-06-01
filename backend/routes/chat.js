@@ -653,7 +653,7 @@ const onboardingSchema = z.object({
 router.post('/onboarding', chatLimiter, async (req, res) => {
   const result = onboardingSchema.safeParse(req.body);
   if (!result.success) {
-    logger.error('[onboarding] validation failed', { issues: result.error.issues, body: JSON.stringify(req.body).slice(0, 500) });
+    logger.error('[onboarding] validation failed', { issues: result.error.issues, step: req.body?.step, historyLen: req.body?.history?.length });
     return res.status(400).json({ error: 'Invalid request', details: result.error.issues });
   }
   const { message, step, history } = result.data;
