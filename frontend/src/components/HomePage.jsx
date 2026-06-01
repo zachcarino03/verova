@@ -4,11 +4,12 @@ import { useAppStore } from '../store';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UserButton, useUser } from '@clerk/clerk-react';
-import { fetchProjects, createProject, deleteProject, fetchSubscription, updateProjectFields, shareProject, fetchMe, dismissArchiveNotice } from '../api';
+import { fetchProjects, createProject, deleteProject, fetchSubscription, updateProjectFields, shareProject, fetchMe, dismissArchiveNotice, fetchProfile } from '../api';
 import ProjectCard from './ProjectCard';
 import NewProjectModal from './NewProjectModal';
 import OnboardingTour from './OnboardingTour';
 import OnboardingProfileChat from './OnboardingProfileChat';
+import ProfileSidebar from './ProfileSidebar';
 import Skeleton from './Skeleton';
 
 
@@ -53,6 +54,8 @@ export default function HomePage() {
   const [showTour, setShowTour] = useState(false);
   const [showProfileOnboarding, setShowProfileOnboarding] = useState(false);
   const [profilePulse, setProfilePulse] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [rawProfile, setRawProfile] = useState(null);
   const { isPro, isLight, subscription, setIsPro, setSubscription, toggleTheme } = useAppStore();
   const [deletingId, setDeletingId] = useState(null);
   const [pinLimitReached, setPinLimitReached] = useState(false);
@@ -201,6 +204,13 @@ export default function HomePage() {
       })
       .finally(() => setLoading(false));
   }, []);
+
+  const handleOpenProfile = async () => {
+    setIsProfileOpen(true);
+    if (!rawProfile) {
+      try { setRawProfile(await fetchProfile()); } catch {}
+    }
+  };
 
   const handleDismissArchiveBanner = async () => {
     setShowArchiveBanner(false);
@@ -427,6 +437,12 @@ export default function HomePage() {
       {/* Modals */}
       {showModal && <NewProjectModal onClose={() => setShowModal(false)} onCreate={handleCreate} />}
       {showTour && <OnboardingTour onComplete={() => { setShowTour(false); }} />}
+      <ProfileSidebar
+        profile={rawProfile || {}}
+        isOpen={isProfileOpen}
+        onClose={() => setIsProfileOpen(false)}
+        onProfileUpdate={(p) => setRawProfile(p)}
+      />}
       {showProfileOnboarding && !showTour && <OnboardingProfileChat storageKey={profileOnboardingKey} onComplete={async () => {
         setShowProfileOnboarding(false);
         try { const me = await fetchMe(); setProfileData(me); } catch {}
@@ -471,7 +487,7 @@ export default function HomePage() {
 
         {/* Voice profile card */}
         {user && (
-          <div style={{ margin: '8px 14px 12px', borderRadius: 20, background: 'var(--ds-surface)', border: '1px solid var(--ds-line)', padding: '18px' }}>
+          <div onClick={handleOpenProfile} style={{ margin: '8px 14px 12px', borderRadius: 20, background: 'var(--ds-surface)', border: '1px solid var(--ds-line)', padding: '18px', cursor: 'pointer' }}>
             <div style={{ display: 'flex', gap: 14, alignItems: 'center', marginBottom: 14 }}>
               <div style={{ width: 54, height: 54, borderRadius: 27, background: 'linear-gradient(135deg, #f5a623 0%, #9b5bf5 100%)', display: 'grid', placeItems: 'center', color: '#fff', fontSize: 22, fontFamily: 'Instrument Serif', flexShrink: 0 }}>
                 {(user?.firstName?.[0] || user?.emailAddresses?.[0]?.emailAddress?.[0] || 'V').toUpperCase()}
@@ -764,7 +780,7 @@ export default function HomePage() {
 
             {/* Profile strip */}
             {user && (
-              <div id="tour-home-profile" className={`ds-profile-strip${profilePulse ? ' profile-onboard-pulse' : ''}`}>
+              <div id="tour-home-profile" className={`ds-profile-strip${profilePulse ? ' profile-onboard-pulse' : ''}`} onClick={handleOpenProfile} style={{ cursor: 'pointer' }}>
                 <div className="ds-avatar">
                   {user.firstName?.[0]?.toUpperCase() ||
                     user.emailAddresses?.[0]?.emailAddress?.[0]?.toUpperCase() || 'V'}
@@ -919,6 +935,12 @@ export default function HomePage() {
       {upgradeModal}
 
       {showTour && <OnboardingTour onComplete={() => { setShowTour(false); }} />}
+      <ProfileSidebar
+        profile={rawProfile || {}}
+        isOpen={isProfileOpen}
+        onClose={() => setIsProfileOpen(false)}
+        onProfileUpdate={(p) => setRawProfile(p)}
+      />}
       {showProfileOnboarding && !showTour && <OnboardingProfileChat storageKey={profileOnboardingKey} onComplete={async () => {
         setShowProfileOnboarding(false);
         try { const me = await fetchMe(); setProfileData(me); } catch {}
