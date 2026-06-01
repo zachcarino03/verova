@@ -9,7 +9,7 @@ import ProjectCard from './ProjectCard';
 import NewProjectModal from './NewProjectModal';
 import OnboardingTour from './OnboardingTour';
 import OnboardingProfileChat from './OnboardingProfileChat';
-import ProfileSidebar from './ProfileSidebar';
+import ProfileModal from './ProfileModal';
 import Skeleton from './Skeleton';
 
 
@@ -437,7 +437,7 @@ export default function HomePage() {
       {/* Modals */}
       {showModal && <NewProjectModal onClose={() => setShowModal(false)} onCreate={handleCreate} />}
       {showTour && <OnboardingTour onComplete={() => { setShowTour(false); }} />}
-      <ProfileSidebar
+      <ProfileModal
         profile={rawProfile || {}}
         isOpen={isProfileOpen}
         onClose={() => setIsProfileOpen(false)}
@@ -935,7 +935,7 @@ export default function HomePage() {
       {upgradeModal}
 
       {showTour && <OnboardingTour onComplete={() => { setShowTour(false); }} />}
-      <ProfileSidebar
+      <ProfileModal
         profile={rawProfile || {}}
         isOpen={isProfileOpen}
         onClose={() => setIsProfileOpen(false)}

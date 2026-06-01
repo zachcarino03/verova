@@ -145,7 +145,7 @@ BIOGRAPHICAL KEYS:
 - "traits": personality traits or characteristics (max 3 new items)
 - "experiences": notable experiences, jobs, or life events (max 3 new items)
 - "values": things they clearly care about (max 3 new items)
-- "goals": long-term life goals, career aspirations, and meaningful ambitions — things that reveal who they're trying to become. NOT document tasks ("write an essay"), assignment requests, or anything that's just describing what they're working on right now. Think: "get into a top CS program", "work at a startup after graduation", "become a doctor" (max 3 new items)
+- "goals": REAL LIFE goals only — career aspirations, academic ambitions, personal milestones. NEVER include writing tasks, document requests, or anything mentioning Verova or essays. WRONG examples (never use): "write a college essay", "complete a resume", "use Verova to apply", "write 5000 words". RIGHT examples: "get into a top CS program", "launch a startup", "become a software engineer", "get into medical school", "move to NYC after graduation". If no genuine life goal is evident, omit this key entirely. (max 3 new items)
 - "tone": string describing their communication style — be specific and context-sensitive, e.g. "casual and blunt in everyday conversation, more reflective when talking about meaningful experiences" (update only if you have meaningfully new info)
 - "raw_quotes": verbatim memorable phrases they actually said — exact words, no paraphrase (max 3 new items)
 
