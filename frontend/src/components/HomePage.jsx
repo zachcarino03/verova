@@ -442,7 +442,7 @@ export default function HomePage() {
         isOpen={isProfileOpen}
         onClose={() => setIsProfileOpen(false)}
         onProfileUpdate={(p) => setRawProfile(p)}
-      />}
+      />
       {showProfileOnboarding && !showTour && <OnboardingProfileChat storageKey={profileOnboardingKey} onComplete={async () => {
         setShowProfileOnboarding(false);
         try { const me = await fetchMe(); setProfileData(me); } catch {}
@@ -940,7 +940,7 @@ export default function HomePage() {
         isOpen={isProfileOpen}
         onClose={() => setIsProfileOpen(false)}
         onProfileUpdate={(p) => setRawProfile(p)}
-      />}
+      />
       {showProfileOnboarding && !showTour && <OnboardingProfileChat storageKey={profileOnboardingKey} onComplete={async () => {
         setShowProfileOnboarding(false);
         try { const me = await fetchMe(); setProfileData(me); } catch {}
