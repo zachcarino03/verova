@@ -353,6 +353,12 @@ export default function OnboardingProfileChat({ onComplete, storageKey }) {
             )}
 
             <div className="mt-auto pt-6">
+              <p
+                className="font-body text-xs text-center leading-relaxed mb-4"
+                style={{ color: isLight ? 'rgba(28,23,20,0.35)' : 'rgba(255,255,255,0.28)' }}
+              >
+                heads up — 3 questions is a start, not the full picture. your first draft might not sound exactly like you yet. verova gets sharper the more you write and chat.
+              </p>
               <button
                 onClick={handleComplete}
                 className="w-full py-3 rounded-2xl font-body font-medium text-sm transition-all hover:opacity-90"
