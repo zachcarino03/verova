@@ -84,6 +84,16 @@ app.use('/api', generalLimiter);
 // ---------------------------------------------------------------------------
 app.use('/api', voiceRouter);          // /api/speak, /api/deepgram-token
 
+// Health check — public, before userSync so Railway/uptime probes don't auth
+app.get('/api/health', healthLimiter, async (_req, res) => {
+  try {
+    await pool.query('SELECT 1');
+    res.json({ ok: true, db: true, timestamp: new Date().toISOString() });
+  } catch {
+    res.status(503).json({ ok: false, db: false, timestamp: new Date().toISOString() });
+  }
+});
+
 // GET /api/shared/:token — public view of a shared project (no auth required)
 app.get('/api/shared/:token', sharedLimiter, async (req, res) => {
   try {
@@ -143,15 +153,6 @@ app.get('/api/conversation', validateQuery(conversationQuerySchema), async (req,
   }
 });
 
-// Health check (public) — rate-limited separately since it bypasses auth
-app.get('/api/health', healthLimiter, async (_req, res) => {
-  try {
-    await pool.query('SELECT 1');
-    res.json({ ok: true, db: true, timestamp: new Date().toISOString() });
-  } catch {
-    res.status(503).json({ ok: false, db: false, timestamp: new Date().toISOString() });
-  }
-});
 
 // ---------------------------------------------------------------------------
 // 404 + global error handler
@@ -292,24 +293,26 @@ if (missingOptional.length > 0) {
 }
 
 // ---------------------------------------------------------------------------
-// Start
+// Start — skipped in test mode (tests call init() directly via beforeAll)
 // ---------------------------------------------------------------------------
-init()
-  .then(() => {
-    server.listen(PORT, () => {
-      logger.info(`Verova backend running on http://localhost:${PORT}`);
-    });
+if (process.env.NODE_ENV !== 'test') {
+  init()
+    .then(() => {
+      server.listen(PORT, () => {
+        logger.info(`Verova backend running on http://localhost:${PORT}`);
+      });
 
-    // Run cleanup daily — only in PM2 instance 0 (or when not clustered) to avoid duplicate runs
-    if (!process.env.NODE_APP_INSTANCE || process.env.NODE_APP_INSTANCE === '0') {
-      const ONE_DAY = 24 * 60 * 60 * 1000;
-      setInterval(() => cleanOldData().catch(console.error), ONE_DAY);
-    }
-  })
-  .catch(err => {
-    logger.error('Failed to initialize database', { message: err.message, stack: err.stack });
-    process.exit(1);
-  });
+      // Run cleanup daily — only in PM2 instance 0 (or when not clustered) to avoid duplicate runs
+      if (!process.env.NODE_APP_INSTANCE || process.env.NODE_APP_INSTANCE === '0') {
+        const ONE_DAY = 24 * 60 * 60 * 1000;
+        setInterval(() => cleanOldData().catch(console.error), ONE_DAY);
+      }
+    })
+    .catch(err => {
+      logger.error('Failed to initialize database', { message: err.message, stack: err.stack });
+      process.exit(1);
+    });
+}
 
 // ---------------------------------------------------------------------------
 // Graceful shutdown — PM2 sends SIGTERM before reloading a worker.

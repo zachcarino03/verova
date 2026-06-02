@@ -126,7 +126,8 @@ router.post('/:id/share', async (req, res) => {
 // DELETE /api/projects/:id — delete project + its conversations
 router.delete('/:id', async (req, res) => {
   try {
-    await deleteProject(req.params.id, req.userId);
+    const result = await deleteProject(req.params.id, req.userId);
+    if (!result.rowCount) return res.status(404).json({ error: 'Project not found' });
     res.json({ ok: true });
   } catch (err) {
     console.error('[projects] delete error', err);
