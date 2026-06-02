@@ -96,12 +96,14 @@ export default function OnboardingProfileChat({ onComplete, storageKey }) {
             initRetries.current++;
             setTimeout(() => runAI('', 0, []), 2500);
           } else if (currentStep > 0 && stepRetries.current < 2) {
-            // Auto-retry mid-conversation steps once before showing error
+            // Auto-retry mid-conversation steps before giving up
             stepRetries.current++;
             setTimeout(() => runAI(message, currentStep, currentApiHistory), 2000);
           } else {
+            // All retries exhausted — skip setup gracefully instead of blocking
             stepRetries.current = 0;
-            setError(true);
+            setPhase('exit');
+            setTimeout(() => handleComplete(), 2000);
           }
         },
       });
@@ -292,6 +294,15 @@ export default function OnboardingProfileChat({ onComplete, storageKey }) {
           isLight={isLight}
           onDone={handleBarDone}
         />
+      )}
+
+      {/* ── Graceful exit (all retries exhausted) ── */}
+      {phase === 'exit' && (
+        <div className="relative z-10 flex flex-col items-center justify-center gap-3 text-center px-8 animate-fade-in">
+          <p className="font-body text-sm" style={{ color: isLight ? 'rgba(28,23,20,0.4)' : 'rgba(255,255,255,0.3)' }}>
+            having trouble connecting — skipping setup
+          </p>
+        </div>
       )}
 
       {/* ── Traits reveal ── */}
