@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 
 function formatTimeAgo(dateStr) {
   const date = new Date(dateStr.endsWith('Z') ? dateStr : dateStr + 'Z');
@@ -29,6 +29,8 @@ export default function ProjectCard({ project, onClick, onDelete, onRename, onPi
   const [renameValue, setRenameValue] = useState(project.title);
   const menuRef = useRef(null);
   const renameInputRef = useRef(null);
+  const longPressTimer = useRef(null);
+  const longPressActive = useRef(false);
   const isLight = document.documentElement.classList.contains('light');
 
   useEffect(() => {
@@ -37,8 +39,28 @@ export default function ProjectCard({ project, onClick, onDelete, onRename, onPi
       if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false);
     }
     document.addEventListener('mousedown', handle);
-    return () => document.removeEventListener('mousedown', handle);
+    document.addEventListener('touchstart', handle);
+    return () => {
+      document.removeEventListener('mousedown', handle);
+      document.removeEventListener('touchstart', handle);
+    };
   }, [menuOpen]);
+
+  const handleTouchStart = useCallback(() => {
+    longPressActive.current = false;
+    longPressTimer.current = setTimeout(() => {
+      longPressActive.current = true;
+      setMenuOpen(true);
+    }, 500);
+  }, []);
+
+  const handleTouchEnd = useCallback(() => {
+    clearTimeout(longPressTimer.current);
+  }, []);
+
+  const handleTouchMove = useCallback(() => {
+    clearTimeout(longPressTimer.current);
+  }, []);
 
   useEffect(() => {
     if (isRenaming) renameInputRef.current?.select();
@@ -53,7 +75,17 @@ export default function ProjectCard({ project, onClick, onDelete, onRename, onPi
   const tintClass = TINT_MAP[project.document_type] || '';
 
   return (
-    <div className={`ds-card ${tintClass}`} style={{ position: 'relative', cursor: 'pointer' }} onClick={isRenaming ? undefined : onClick}>
+    <div
+      className={`ds-card ${tintClass}`}
+      style={{ position: 'relative', cursor: 'pointer' }}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      onTouchMove={handleTouchMove}
+      onClick={isRenaming ? undefined : () => {
+        if (longPressActive.current) { longPressActive.current = false; return; }
+        onClick();
+      }}
+    >
       {/* Pinned amber left-edge accent */}
       {project.pinned && (
         <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '3px', background: 'var(--ds-amber)', borderRadius: 'var(--ds-r-lg) 0 0 var(--ds-r-lg)', opacity: 0.7 }} />
