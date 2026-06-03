@@ -422,7 +422,7 @@ export default function ProjectView() {
             autosaved
           </span>
           {/* Profile */}
-          <button onClick={handleOpenProfile} style={{ position: 'relative', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ds-ink-3)', display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, fontFamily: 'inherit', flexShrink: 0, padding: '4px 8px', borderRadius: 100, background: 'var(--ds-bg-elev)', border: '1px solid var(--ds-line)' }}>
+          <button onClick={handleOpenProfile} style={{ position: 'relative', background: 'var(--ds-bg-elev)', border: '1px solid var(--ds-line)', cursor: 'pointer', color: 'var(--ds-ink-3)', display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, fontFamily: 'inherit', flexShrink: 0, padding: '4px 8px', borderRadius: 100 }}>
             <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="4.5" r="2.5" stroke="currentColor" strokeWidth="1.3"/><path d="M1.5 12c0-2.485 2.462-4.5 5.5-4.5s5.5 2.015 5.5 4.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
             profile
             {showProfileBadge && (
@@ -430,7 +430,7 @@ export default function ProjectView() {
             )}
           </button>
           {/* Settings */}
-          <button onClick={() => setMobileSettingsOpen(true)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ds-ink-3)', display: 'grid', placeItems: 'center', padding: 6, borderRadius: 50, background: 'var(--ds-bg-elev)', border: '1px solid var(--ds-line)', flexShrink: 0 }}>
+          <button onClick={() => setMobileSettingsOpen(true)} style={{ background: 'var(--ds-bg-elev)', border: '1px solid var(--ds-line)', cursor: 'pointer', color: 'var(--ds-ink-3)', display: 'grid', placeItems: 'center', padding: 6, borderRadius: 50, flexShrink: 0 }}>
             <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="2.5" stroke="currentColor" strokeWidth="1.3"/><path d="M8 1.5v1M8 13.5v1M1.5 8h1M13.5 8h1M3.4 3.4l.7.7M11.9 11.9l.7.7M3.4 12.6l.7-.7M11.9 4.1l.7-.7" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
           </button>
         </div>
