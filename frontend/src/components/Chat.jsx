@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, Fragment } from 'react';
 import Message from './Message';
 import TypingIndicator from './TypingIndicator';
 import Tooltip from './Tooltip';
@@ -159,6 +159,8 @@ export default function Chat({
   const [isChatStreaming, setIsChatStreaming] = useState(false);
   const [attachment, setAttachment] = useState(null); // { type, name, size, preview?, base64?, content?, mediaType? }
   const [fileError, setFileError] = useState('');
+  const [pdfTruncatedMsgId, setPdfTruncatedMsgId] = useState(null);
+  const lastPdfMsgIdRef = useRef(null);
   const [isDragOver, setIsDragOver] = useState(false);
   const [pendingDocType, setPendingDocType] = useState(null); // approval-gate before auto-generate
   const [suggestion, setSuggestion] = useState(''); // inline chat completion
@@ -455,11 +457,14 @@ export default function Chat({
     setSuggestions([]);
     setChipInput('');
     setQuestionPicker(null);
+    setPdfTruncatedMsgId(null);
     // Interrupt any ongoing TTS so the old response stops before the new one starts
     stopSpeaking?.();
     const pendingAttachment = attachment;
     setAttachment(null);
-    onMessagesChange(prev => [...prev, { id: Date.now(), role: 'user', content: text, attachment: pendingAttachment || undefined, createdAt: Date.now() }]);
+    const userMsgId = Date.now();
+    if (pendingAttachment?.type === 'pdf') lastPdfMsgIdRef.current = userMsgId;
+    onMessagesChange(prev => [...prev, { id: userMsgId, role: 'user', content: text, attachment: pendingAttachment || undefined, createdAt: userMsgId }]);
     setIsTyping(true);
     onAITyping?.(true);
 
@@ -482,6 +487,7 @@ export default function Chat({
       await sendMessageStream(text, projectId, {
         attachment: pendingAttachment || undefined,
         originalEmail: originalEmail || undefined,
+        onPdfTruncated: () => setPdfTruncatedMsgId(lastPdfMsgIdRef.current),
         onToken: (token) => {
           if (firstToken) {
             firstToken = false;
@@ -755,21 +761,25 @@ export default function Chat({
             <rect x="1.5" y="3.5" width="11" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.3"/>
             <path d="M1.5 5l5.5 3.5L12.5 5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>
-          <p className="text-[11px] font-body text-amber-400/60">paste the email you're replying to on the right →</p>
+          <p className="text-[11px] font-body text-amber-400/60">paste the original email above to get started ↑</p>
         </div>
       )}
 
       {/* Messages */}
       <div id="tour-chat" ref={chatScrollRef} className="flex-1 overflow-y-auto py-4 scrollbar-hide" style={{ WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain' }}>
         {messages.map((msg, i) => (
-          <Message
-            key={msg.id ?? i}
-            role={msg.role}
-            content={msg.content}
-            attachment={msg.attachment}
-            createdAt={msg.createdAt}
-            animate={i >= messages.length - 2}
-          />
+          <Fragment key={msg.id ?? i}>
+            <Message
+              role={msg.role}
+              content={msg.content}
+              attachment={msg.attachment}
+              createdAt={msg.createdAt}
+              animate={i >= messages.length - 2}
+            />
+            {pdfTruncatedMsgId === (msg.id ?? i) && msg.attachment?.type === 'pdf' && (
+              <p className="text-[11px] font-body text-white/25 px-5 pb-2 ml-4">Large file — only the first portion was read</p>
+            )}
+          </Fragment>
         ))}
         {isTyping && <TypingIndicator />}
 

@@ -70,6 +70,7 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
     // ── Build what Claude will see (may be multimodal) ──────────────────────
     let claudeContent;   // string | array (multimodal)
     let dbContent;       // always plain text — never store raw binary in DB
+    let pdfWasTruncated = false;
 
     const userText = message.trim();
 
@@ -89,7 +90,8 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
       }
       const data = await pdfParse(buf);
       const MAX  = 50_000;
-      const text = data.text.length > MAX
+      pdfWasTruncated = data.text.length > MAX;
+      const text = pdfWasTruncated
         ? data.text.slice(0, MAX) + '\n\n[content truncated — showing first 50 000 chars]'
         : data.text;
       claudeContent = `[Attached PDF: ${attachment.name}]\n---\n${text}\n---\n\n${userText || 'Please read this and help me with my writing.'}`;
@@ -148,6 +150,10 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Connection', 'keep-alive');
     res.flushHeaders();
+
+    if (pdfWasTruncated) {
+      res.write(`data: ${JSON.stringify({ type: 'pdf_truncated' })}\n\n`);
+    }
 
     let fullText = '';
     let suppressingTail = false;
@@ -224,7 +230,7 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
     res.end();
 
     extractAndSaveProfile(uid, pid).catch(err =>
-      console.error('[profile extraction error]', err)
+      logger.error('[profile extraction error]', { message: err.message, stack: err.stack })
     );
   } catch (err) {
     clearTimeout(llmTimeout);

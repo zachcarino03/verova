@@ -254,12 +254,22 @@ wss.on('connection', (clientWs, req) => {
   clientWs.on('close', () => { try { dgWs.close(); } catch {} });
   dgWs.on('close', (code, reason) => {
     logger.info('[stt proxy] Deepgram closed', { code, reason: reason?.toString() });
-    try { clientWs.close(); } catch {}
+    if (clientWs.readyState === WS.OPEN) {
+      try {
+        clientWs.send(JSON.stringify({ type: 'error', message: 'Voice connection lost. Please try again.' }));
+        clientWs.close();
+      } catch {}
+    }
   });
   clientWs.on('error', () => { try { dgWs.close(); } catch {} });
   dgWs.on('error', (err) => {
     logger.error('[stt proxy] Deepgram error', { message: err.message });
-    try { clientWs.close(); } catch {}
+    if (clientWs.readyState === WS.OPEN) {
+      try {
+        clientWs.send(JSON.stringify({ type: 'error', message: 'Voice connection lost. Please try again.' }));
+        clientWs.close();
+      } catch {}
+    }
   });
 });
 

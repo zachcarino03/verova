@@ -27,13 +27,14 @@ export async function initChat(projectId = null) {
   return res.json();
 }
 
-export async function sendMessageStream(message, projectId = null, { onToken, onDone, onError, attachment, originalEmail } = {}) {
+export async function sendMessageStream(message, projectId = null, { onToken, onDone, onError, onPdfTruncated, attachment, originalEmail } = {}) {
   await _streamSSE({
     url: `${BASE_URL}/api/chat`,
     body: { message, projectId, ...(attachment ? { attachment } : {}), ...(originalEmail ? { originalEmail } : {}) },
     onToken,
     onDone,
     onError,
+    onMessage: (data) => { if (data.type === 'pdf_truncated') onPdfTruncated?.(); },
   });
 }
 
@@ -299,7 +300,7 @@ export async function fetchAdminUsage() {
 // Internal SSE reader
 // ---------------------------------------------------------------------------
 
-async function _streamSSE({ url, body, onToken, onStart, onDone, onError, signal }) {
+async function _streamSSE({ url, body, onToken, onStart, onDone, onError, onMessage, signal }) {
   let res;
   let lastFetchErr;
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -356,10 +357,11 @@ async function _streamSSE({ url, body, onToken, onStart, onDone, onError, signal
         try { data = JSON.parse(dataStr); } catch { continue; }
 
         switch (eventName) {
-          case 'start':  onStart?.(data);         break;
-          case 'token':  onToken?.(data.text);    break;
-          case 'done':   onDone?.(data);          break;
-          case 'error':  onError?.(data.message); break;
+          case 'start':   onStart?.(data);         break;
+          case 'token':   onToken?.(data.text);    break;
+          case 'done':    onDone?.(data);          break;
+          case 'error':   onError?.(data.message); break;
+          case 'message': onMessage?.(data);       break;
         }
       }
     }

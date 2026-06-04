@@ -70,6 +70,30 @@ router.post('/', validate(createProjectSchema), async (req, res) => {
   }
 });
 
+// GET /api/projects/archived — archived projects for user (must be before /:id)
+router.get('/archived', async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT id, title, document_type, document_content, status, pinned, archived, share_token, created_at, updated_at
+       FROM projects
+       WHERE user_id = $1 AND archived = TRUE
+       ORDER BY updated_at DESC`,
+      [req.userId]
+    );
+    const withPreview = rows.map(p => ({
+      ...p,
+      preview: p.document_content
+        ? p.document_content.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100)
+        : '',
+      document_content: undefined,
+    }));
+    res.json(withPreview);
+  } catch (err) {
+    console.error('[projects] archived list error', err);
+    res.status(500).json({ error: 'Failed to fetch archived projects' });
+  }
+});
+
 // GET /api/projects/:id — single project
 router.get('/:id', async (req, res) => {
   try {

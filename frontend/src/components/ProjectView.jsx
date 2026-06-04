@@ -534,6 +534,17 @@ export default function ProjectView() {
           >
             {/* Chat panel */}
             <div style={{ width: mobileW, height: '100%', flexShrink: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+              {documentType === 'email response' && (
+                <div style={{ padding: '10px 14px 0', flexShrink: 0 }}>
+                  <textarea
+                    value={originalEmail}
+                    onChange={e => setOriginalEmail(e.target.value)}
+                    placeholder="Paste the original email"
+                    rows={3}
+                    style={{ width: '100%', background: 'var(--ds-surface)', border: '1px solid var(--ds-line)', borderRadius: 10, padding: '8px 12px', fontSize: 12, fontFamily: 'inherit', color: 'var(--ds-ink)', resize: 'none', outline: 'none', lineHeight: 1.5 }}
+                  />
+                </div>
+              )}
               {documentType === 'rewrite' ? (
                 <RewritePanel onRewriteRequest={handleRewriteRequest} isStreaming={isStreaming} projectId={projectId} />
               ) : (
@@ -568,7 +579,7 @@ export default function ProjectView() {
                 onGenerateHandled={handleGenerateHandled} triggerRewrite={rewriteTrigger}
                 onRewriteHandled={() => setRewriteTrigger(null)} voiceInstruction={voiceDocInstruction}
                 onDocumentChange={setHasDocument} projectId={projectId} initialDocument={initialDocument}
-                onImproveRequest={handleImproveRequest} onOriginalEmailChange={setOriginalEmail}
+                onImproveRequest={handleImproveRequest} originalEmail={originalEmail} onOriginalEmailChange={setOriginalEmail}
                 onClearDocument={() => { setHasDocument(false); setMobileTab('chat'); }}
                 project={project} onPinToggle={handlePinToggle} onDelete={handleDelete}
                 showPhotoUpload={showPhotoUpload} onRequestPhotoUpload={() => setShowPhotoUpload(true)}
@@ -583,6 +594,17 @@ export default function ProjectView() {
         <div
           style={{ width: `${splitPx}px`, flexShrink: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
         >
+          {documentType === 'email response' && (
+            <div style={{ padding: '10px 16px 0', flexShrink: 0 }}>
+              <textarea
+                value={originalEmail}
+                onChange={e => setOriginalEmail(e.target.value)}
+                placeholder="Paste the original email"
+                rows={3}
+                style={{ width: '100%', background: 'var(--ds-surface)', border: '1px solid var(--ds-line)', borderRadius: 10, padding: '8px 12px', fontSize: 12, fontFamily: 'inherit', color: 'var(--ds-ink)', resize: 'none', outline: 'none', lineHeight: 1.5 }}
+              />
+            </div>
+          )}
           {documentType === 'rewrite' ? (
             <RewritePanel
               onRewriteRequest={handleRewriteRequest}

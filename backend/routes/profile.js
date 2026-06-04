@@ -1,6 +1,6 @@
 const express = require('express');
 const { z } = require('zod');
-const { getProfile, upsertProfileKey, clearProfile, VALID_PROFILE_KEYS } = require('../db');
+const { getProfile, upsertProfileKey, clearProfile, VALID_PROFILE_KEYS, pool } = require('../db');
 const { validate } = require('../middleware/validate');
 
 const router = express.Router();
@@ -53,6 +53,7 @@ router.patch('/', validate(profilePatchSchema), async (req, res) => {
 router.delete('/', async (req, res) => {
   try {
     await clearProfile(req.userId);
+    await pool.query('UPDATE users SET profile_onboarding_done = FALSE WHERE id = $1', [req.userId]);
     return res.json({ ok: true });
   } catch (err) {
     console.error('[profile delete error]', err);
