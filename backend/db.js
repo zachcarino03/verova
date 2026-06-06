@@ -163,6 +163,32 @@ async function getAllMessages(userId, projectId = null) {
   );
 }
 
+async function getFirstMessage(userId, projectId = null) {
+  const table = (await isMigrated()) ? 'messages' : 'conversations';
+  const rows = projectId != null
+    ? await all(`SELECT id, role, content, created_at FROM ${table} WHERE user_id = $1 AND project_id = $2 ORDER BY id ASC LIMIT 1`, [userId, projectId])
+    : await all(`SELECT id, role, content, created_at FROM ${table} WHERE user_id = $1 AND project_id IS NULL ORDER BY id ASC LIMIT 1`, [userId]);
+  return rows[0] ?? null;
+}
+
+async function getRecentMessages(userId, projectId = null, limit = 20) {
+  const table = (await isMigrated()) ? 'messages' : 'conversations';
+  if (projectId != null) {
+    const rows = await all(
+      `SELECT id, role, content, created_at FROM ${table}
+       WHERE user_id = $1 AND project_id = $2 ORDER BY id DESC LIMIT $3`,
+      [userId, projectId, limit]
+    );
+    return rows.reverse();
+  }
+  const rows = await all(
+    `SELECT id, role, content, created_at FROM ${table}
+     WHERE user_id = $1 AND project_id IS NULL ORDER BY id DESC LIMIT $2`,
+    [userId, limit]
+  );
+  return rows.reverse();
+}
+
 async function clearConversation(userId, projectId = null) {
   const table = (await isMigrated()) ? 'messages' : 'conversations';
   if (projectId != null) {
@@ -192,6 +218,26 @@ async function upsertProfileKey(key, value, userId) {
   );
 }
 
+async function upsertProfileBatch(entries, userId) {
+  const valid = entries.filter(({ key }) => VALID_PROFILE_KEYS.includes(key));
+  if (!valid.length) return;
+  const placeholders = valid.map((_, i) => `($1, $${i * 2 + 2}, $${i * 2 + 3}, NOW())`).join(', ');
+  const values = [userId];
+  for (const { key, value } of valid) {
+    values.push(key, typeof value === 'string' ? value : JSON.stringify(value));
+  }
+  invalidateProfileCache(userId);
+  return pool.query(
+    `INSERT INTO profile (user_id, key, value, updated_at)
+     VALUES ${placeholders}
+     ON CONFLICT(user_id, key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+    values
+  );
+}
+
+const _profileCache = new Map();
+const PROFILE_CACHE_TTL = 5 * 60 * 1000;
+
 async function getProfile(userId) {
   const rows = await all(`SELECT key, value FROM profile WHERE user_id = $1`, [userId]);
   const profile = {};
@@ -202,7 +248,21 @@ async function getProfile(userId) {
   return profile;
 }
 
+async function getProfileCached(userId) {
+  const key = String(userId);
+  const cached = _profileCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) return cached.profile;
+  const profile = await getProfile(userId);
+  _profileCache.set(key, { profile, expiresAt: Date.now() + PROFILE_CACHE_TTL });
+  return profile;
+}
+
+function invalidateProfileCache(userId) {
+  _profileCache.delete(String(userId));
+}
+
 async function clearProfile(userId) {
+  invalidateProfileCache(userId);
   return pool.query(`DELETE FROM profile WHERE user_id = $1`, [userId]);
 }
 
@@ -285,9 +345,14 @@ module.exports = {
   logUsage,
   insertMessage,
   getAllMessages,
+  getFirstMessage,
+  getRecentMessages,
   clearConversation,
   upsertProfileKey,
+  upsertProfileBatch,
   getProfile,
+  getProfileCached,
+  invalidateProfileCache,
   clearProfile,
   VALID_PROFILE_KEYS,
   createProject,

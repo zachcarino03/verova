@@ -2,6 +2,7 @@ const express = require('express');
 const crypto = require('crypto');
 const { pool } = require('../db');
 const { Resend } = require('resend');
+const logger = require('../logger');
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
@@ -13,7 +14,7 @@ const router = express.Router();
 router.post('/lemonsqueezy', express.raw({ type: '*/*' }), async (req, res) => {
   const secret = process.env.LEMON_SQUEEZY_WEBHOOK_SECRET;
   if (!secret) {
-    console.error('[webhook] LEMON_SQUEEZY_WEBHOOK_SECRET not set');
+    logger.error('[webhook] LEMON_SQUEEZY_WEBHOOK_SECRET not set');
     return res.status(503).json({ error: 'Webhook not configured' });
   }
 
@@ -32,7 +33,7 @@ router.post('/lemonsqueezy', express.raw({ type: '*/*' }), async (req, res) => {
     valid = false;
   }
   if (!valid) {
-    console.warn('[webhook] Invalid signature');
+    logger.warn('[webhook] Invalid signature');
     return res.status(401).json({ error: 'Invalid signature' });
   }
 
@@ -48,13 +49,13 @@ router.post('/lemonsqueezy', express.raw({ type: '*/*' }), async (req, res) => {
   const customData = payload.meta?.custom_data;
   const lemonId = `${event}:${payload.data?.id}`;
 
-  console.log('[webhook] Lemon Squeezy event:', event);
+  logger.info('[webhook] Lemon Squeezy event', { event });
 
   // Deduplicate — LemonSqueezy retries on failure; ignore already-processed events
   try {
     await pool.query('INSERT INTO webhook_events (lemon_id) VALUES ($1)', [lemonId]);
   } catch {
-    console.log('[webhook] Duplicate event ignored:', lemonId);
+    logger.info('[webhook] Duplicate event ignored', { lemonId });
     return res.json({ ok: true });
   }
 
@@ -93,12 +94,12 @@ router.post('/lemonsqueezy', express.raw({ type: '*/*' }), async (req, res) => {
         client.release();
       }
     } else {
-      console.log('[webhook] Unhandled event, ignoring:', event);
+      logger.info('[webhook] Unhandled event, ignoring', { event });
     }
 
     res.json({ ok: true });
   } catch (err) {
-    console.error('[webhook] Processing error:', err.message);
+    logger.error('[webhook] Processing error', { message: err.message, stack: err.stack });
     res.status(500).json({ error: 'Webhook processing failed' });
   }
 });
@@ -118,7 +119,7 @@ async function upsertSubscription({ clerkUserId, customerEmail, subscriptionId, 
   }
 
   if (!user) {
-    console.warn('[webhook] No matching user found for clerk_id:', clerkUserId, 'email:', customerEmail);
+    logger.warn('[webhook] No matching user found', { clerkUserId, customerEmail });
     return;
   }
 
@@ -129,7 +130,7 @@ async function upsertSubscription({ clerkUserId, customerEmail, subscriptionId, 
     [plan, subscriptionId, customerId, currentPeriodEndsAt, user.id]
   );
 
-  console.log('[webhook] User', user.id, '→ plan:', plan);
+  logger.info('[webhook] User plan updated', { userId: user.id, plan });
   return user.id;
 }
 
@@ -150,7 +151,7 @@ async function archiveExcessProjects(userId, db = pool) {
   const count = result.rowCount ?? 0;
   if (count === 0) return;
 
-  console.log('[webhook] Archived', count, 'excess project(s) for user', userId);
+  logger.info('[webhook] Archived excess projects', { count, userId });
 
   // Set in-app notice flag (uses same db handle so it's inside the transaction if one is active)
   await db.query(`UPDATE users SET show_archive_notice = TRUE WHERE id = $1`, [userId]);
@@ -187,9 +188,9 @@ async function archiveExcessProjects(userId, db = pool) {
         </div>
       `,
     });
-    console.log('[webhook] Archive notice email sent to', email);
+    logger.info('[webhook] Archive notice email sent', { email });
   } catch (err) {
-    console.error('[webhook] Failed to send archive email:', err.message);
+    logger.error('[webhook] Failed to send archive email', { message: err.message });
   }
 }
 

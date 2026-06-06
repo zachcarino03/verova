@@ -2,8 +2,15 @@ const express = require('express');
 const { pool } = require('../db');
 const adminOnly = require('../middleware/adminOnly');
 const { adminLimiter } = require('../middleware/rateLimiter');
+const logger = require('../logger');
 
 const router = express.Router();
+
+const ADMIN_CACHE_TTL = 5 * 60 * 1000;
+let _usageCache = null;
+let _usageCacheExpiry = 0;
+let _statsCache = null;
+let _statsCacheExpiry = 0;
 
 // All admin routes require adminOnly middleware + rate limit
 router.use(adminOnly, adminLimiter);
@@ -46,6 +53,7 @@ function calcCost(rows) {
 
 // GET /api/admin/stats
 router.get('/stats', async (req, res) => {
+  if (_statsCache && Date.now() < _statsCacheExpiry) return res.json(_statsCache);
   try {
     const usersResult = await pool.query(`
       SELECT
@@ -65,18 +73,19 @@ router.get('/stats', async (req, res) => {
       WHERE metadata IS NOT NULL
     `);
 
-    return res.json({
-      users: usersResult.rows[0],
-      allTime: allTimeResult.rows[0],
-    });
+    const result = { users: usersResult.rows[0], allTime: allTimeResult.rows[0] };
+    _statsCache = result;
+    _statsCacheExpiry = Date.now() + ADMIN_CACHE_TTL;
+    return res.json(result);
   } catch (err) {
-    console.error('[admin stats error]', err);
+    logger.error('[admin stats error]', { message: err.message });
     return res.status(500).json({ error: 'Failed to fetch stats' });
   }
 });
 
 // GET /api/admin/usage
 router.get('/usage', async (req, res) => {
+  if (_usageCache && Date.now() < _usageCacheExpiry) return res.json(_usageCache);
   try {
     const periods = {
       today:   '1 day',
@@ -122,9 +131,11 @@ router.get('/usage', async (req, res) => {
 
     results.allTime = calcCost(allRows);
 
+    _usageCache = results;
+    _usageCacheExpiry = Date.now() + ADMIN_CACHE_TTL;
     return res.json(results);
   } catch (err) {
-    console.error('[admin usage error]', err);
+    logger.error('[admin usage error]', { message: err.message });
     return res.status(500).json({ error: 'Failed to fetch usage' });
   }
 });

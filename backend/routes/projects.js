@@ -5,6 +5,7 @@ const router = express.Router();
 const { db, pool, createProject, getAllProjects, getProjectById, updateProject, deleteProject } = require('../db');
 const { validate } = require('../middleware/validate');
 const { FREE_PROJECT_LIMIT } = require('../config/limits');
+const logger = require('../logger');
 
 const createProjectSchema = z.object({
   title: z.string().min(1).max(200).optional(),
@@ -34,7 +35,7 @@ router.get('/', async (req, res) => {
     }));
     res.json(withPreview);
   } catch (err) {
-    console.error('[projects] list error', err);
+    logger.error('[projects] list error', { message: err.message });
     res.status(500).json({ error: 'Failed to fetch projects' });
   }
 });
@@ -65,7 +66,7 @@ router.post('/', validate(createProjectSchema), async (req, res) => {
     const project = await createProject({ userId: req.userId, title, documentType: document_type });
     res.status(201).json(project);
   } catch (err) {
-    console.error('[projects] create error', err);
+    logger.error('[projects] create error', { message: err.message });
     res.status(500).json({ error: 'Failed to create project' });
   }
 });
@@ -89,7 +90,7 @@ router.get('/archived', async (req, res) => {
     }));
     res.json(withPreview);
   } catch (err) {
-    console.error('[projects] archived list error', err);
+    logger.error('[projects] archived list error', { message: err.message });
     res.status(500).json({ error: 'Failed to fetch archived projects' });
   }
 });
@@ -101,7 +102,7 @@ router.get('/:id', async (req, res) => {
     if (!project) return res.status(404).json({ error: 'Project not found' });
     res.json(project);
   } catch (err) {
-    console.error('[projects] get error', err);
+    logger.error('[projects] get error', { message: err.message });
     res.status(500).json({ error: 'Failed to fetch project' });
   }
 });
@@ -121,7 +122,7 @@ router.patch('/:id', validate(updateProjectSchema), async (req, res) => {
     const updated = await getProjectById(req.params.id, req.userId);
     res.json(updated);
   } catch (err) {
-    console.error('[projects] update error', err);
+    logger.error('[projects] update error', { message: err.message });
     res.status(500).json({ error: 'Failed to update project' });
   }
 });
@@ -142,7 +143,7 @@ router.post('/:id/share', async (req, res) => {
     if (!rows[0]) return res.status(404).json({ error: 'Project not found' });
     res.json({ token: rows[0].share_token });
   } catch (err) {
-    console.error('[projects] share error', err);
+    logger.error('[projects] share error', { message: err.message });
     res.status(500).json({ error: 'Failed to share project' });
   }
 });
@@ -154,7 +155,7 @@ router.delete('/:id', async (req, res) => {
     if (!result.rowCount) return res.status(404).json({ error: 'Project not found' });
     res.json({ ok: true });
   } catch (err) {
-    console.error('[projects] delete error', err);
+    logger.error('[projects] delete error', { message: err.message });
     res.status(500).json({ error: 'Failed to delete project' });
   }
 });

@@ -6,6 +6,8 @@ const { buildGeneratorPrompt, buildRewritePrompt } = require('../prompts/generat
 const { docLimiter, docDailyLimiter } = require('../middleware/rateLimiter');
 const { validate } = require('../middleware/validate');
 
+const logger = require('../logger');
+
 const router = express.Router();
 
 // ---------------------------------------------------------------------------
@@ -114,13 +116,13 @@ router.post('/stream-document', docLimiter, docDailyLimiter, validate(streamDocS
       input_tokens: finalMessage.usage.input_tokens,
       output_tokens: finalMessage.usage.output_tokens,
       model: MODEL,
-    }).catch(e => console.error('[stream-document usage log error]', e));
+    }).catch(e => logger.error('[stream-document usage log error]', { message: e.message }));
 
     // Persist the completed document to the database
     if (pid && finalMessage.content?.[0]?.text) {
       const savedText = enforceGrammar(finalMessage.content[0].text);
       await updateProject(pid, { document_content: savedText }, req.userId).catch(err =>
-        console.error('[stream-document save error]', err)
+        logger.error('[stream-document save error]', { message: err.message })
       );
     }
 
@@ -130,7 +132,7 @@ router.post('/stream-document', docLimiter, docDailyLimiter, validate(streamDocS
     });
   } catch (err) {
     const timedOut = streamController?.signal.aborted;
-    console.error('[stream-document error]', timedOut ? 'LLM request timed out after 60s' : err);
+    logger.error('[stream-document error]', { message: timedOut ? 'LLM request timed out after 60s' : err.message, stack: err.stack });
     sendSSE(res, 'error', { message: timedOut ? 'Request timed out — try again' : 'Streaming failed' });
   } finally {
     res.end();
@@ -166,9 +168,11 @@ router.post('/update-document', docLimiter, docDailyLimiter, validate(updateDocS
 
     // Detect client disconnect and abort the stream early
     let aborted = false;
-    res.on('close', () => { aborted = true; });
-
     updateController = new AbortController();
+    res.on('close', () => {
+      aborted = true;
+      updateController.abort();
+    });
     const updateTimeout = setTimeout(() => updateController.abort(), 60_000);
 
     const stream = anthropic.messages.stream({
@@ -198,7 +202,7 @@ router.post('/update-document', docLimiter, docDailyLimiter, validate(updateDocS
         input_tokens: finalMessage.usage.input_tokens,
         output_tokens: finalMessage.usage.output_tokens,
         model: FAST_MODEL,
-      }).catch(e => console.error('[update-document usage log error]', e));
+      }).catch(e => logger.error('[update-document usage log error]', { message: e.message }));
       sendSSE(res, 'done', {
         usage: finalMessage.usage,
         stopReason: finalMessage.stop_reason,
@@ -206,7 +210,7 @@ router.post('/update-document', docLimiter, docDailyLimiter, validate(updateDocS
     }
   } catch (err) {
     const timedOut = updateController?.signal.aborted;
-    console.error('[update-document error]', timedOut ? 'LLM request timed out after 60s' : err);
+    logger.error('[update-document error]', { message: timedOut ? 'LLM request timed out after 60s' : err.message, stack: err.stack });
     sendSSE(res, 'error', { message: timedOut ? 'Request timed out — try again' : 'Streaming failed' });
   } finally {
     res.end();
@@ -293,7 +297,7 @@ Return ONLY the JSON. No explanation, no markdown fences.`,
       input_tokens: response.usage.input_tokens,
       output_tokens: response.usage.output_tokens,
       model: FAST_MODEL,
-    }).catch(e => console.error('[critique-document usage log error]', e));
+    }).catch(e => logger.error('[critique-document usage log error]', { message: e.message }));
 
     const raw = response.content[0].text.trim();
     const jsonText = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
@@ -308,7 +312,7 @@ Return ONLY the JSON. No explanation, no markdown fences.`,
     return res.json(critique);
   } catch (err) {
     const timedOut = critiqueController.signal.aborted;
-    console.error('[critique-document error]', timedOut ? 'LLM request timed out after 60s' : err);
+    logger.error('[critique-document error]', { message: timedOut ? 'LLM request timed out after 60s' : err.message, stack: err.stack });
     return res.status(timedOut ? 503 : 500).json({ error: timedOut ? 'Request timed out — try again' : 'Failed to generate critique' });
   } finally {
     clearTimeout(critiqueTimeout);
@@ -361,7 +365,7 @@ router.post('/rewrite-in-voice', docLimiter, docDailyLimiter, validate(rewriteVo
       input_tokens: finalMessage.usage.input_tokens,
       output_tokens: finalMessage.usage.output_tokens,
       model: MODEL,
-    }).catch(e => console.error('[rewrite-in-voice usage log error]', e));
+    }).catch(e => logger.error('[rewrite-in-voice usage log error]', { message: e.message }));
 
     sendSSE(res, 'done', {
       usage: finalMessage.usage,
@@ -370,7 +374,7 @@ router.post('/rewrite-in-voice', docLimiter, docDailyLimiter, validate(rewriteVo
     });
   } catch (err) {
     const timedOut = rewriteController?.signal.aborted;
-    console.error('[rewrite-in-voice error]', timedOut ? 'LLM timed out after 60s' : err);
+    logger.error('[rewrite-in-voice error]', { message: timedOut ? 'LLM timed out after 60s' : err.message, stack: err.stack });
     sendSSE(res, 'error', { message: timedOut ? 'Request timed out — try again' : 'Rewrite failed' });
   } finally {
     res.end();

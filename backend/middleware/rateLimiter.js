@@ -19,6 +19,7 @@ const { default: rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const { RedisStore } = require('rate-limit-redis');
 const Redis = require('ioredis');
 const { RATE } = require('../config/limits');
+const logger = require('../logger');
 
 const isTest = process.env.NODE_ENV === 'test';
 
@@ -34,8 +35,7 @@ if (process.env.REDIS_URL) {
     lazyConnect: true,
   });
   redisClient.on('error', (err) => {
-    // Log but don't crash — in-memory fallback kicks in if Redis is unreachable
-    console.error('[rate-limit redis error]', err.message);
+    logger.error('[rate-limit redis error]', { message: err.message });
   });
 }
 

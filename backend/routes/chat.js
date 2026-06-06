@@ -1,11 +1,23 @@
 const express = require('express');
 const { z } = require('zod');
 const Anthropic = require('@anthropic-ai/sdk');
-const { insertMessage, getAllMessages, getProfile, upsertProfileKey, clearConversation, clearProfile, logUsage, getProjectById, VALID_PROFILE_KEYS } = require('../db');
+const { insertMessage, getAllMessages, getFirstMessage, getRecentMessages, getProfile, getProfileCached, invalidateProfileCache, upsertProfileKey, upsertProfileBatch, clearConversation, clearProfile, logUsage, getProjectById, VALID_PROFILE_KEYS } = require('../db');
 const { INTERVIEWER_SYSTEM_PROMPT } = require('../prompts/interviewer');
 const { buildProfileExtractionPrompt } = require('../prompts/generator');
 const { chatLimiter, chatDailyLimiter } = require('../middleware/rateLimiter');
 const { validate } = require('../middleware/validate');
+const {
+  CHAT_CONTEXT_WINDOW,
+  CHAT_MAX_TOKENS,
+  CHAT_MAX_TOKENS_ATTACHMENT,
+  CHAT_SUGGEST_MAX_TOKENS,
+  CHAT_INIT_MAX_TOKENS,
+  ONBOARDING_MAX_TOKENS,
+  PROFILE_EXTRACT_MAX_TOKENS,
+  PDF_TEXT_LIMIT,
+  ATTACHMENT_TEXT_LIMIT,
+  PROFILE_MAX_ITEM_LENGTH,
+} = require('../config/limits');
 
 const Sentry = require('@sentry/node');
 const logger = require('../logger');
@@ -89,19 +101,17 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
         return res.status(400).json({ error: 'Invalid file: not a PDF' });
       }
       const data = await pdfParse(buf);
-      const MAX  = 50_000;
-      pdfWasTruncated = data.text.length > MAX;
+      pdfWasTruncated = data.text.length > PDF_TEXT_LIMIT;
       const text = pdfWasTruncated
-        ? data.text.slice(0, MAX) + '\n\n[content truncated — showing first 50 000 chars]'
+        ? data.text.slice(0, PDF_TEXT_LIMIT) + '\n\n[content truncated — showing first 50 000 chars]'
         : data.text;
       claudeContent = `[Attached PDF: ${attachment.name}]\n---\n${text}\n---\n\n${userText || 'Please read this and help me with my writing.'}`;
       dbContent     = claudeContent;
 
     } else if (attachment?.type === 'text') {
       // Plain text / CSV / JSON — already extracted client-side
-      const MAX  = 50_000;
-      const text = (attachment.content || '').length > MAX
-        ? attachment.content.slice(0, MAX) + '\n\n[content truncated]'
+      const text = (attachment.content || '').length > ATTACHMENT_TEXT_LIMIT
+        ? attachment.content.slice(0, ATTACHMENT_TEXT_LIMIT) + '\n\n[content truncated]'
         : attachment.content || '';
       claudeContent = `[Attached file: ${attachment.name}]\n---\n${text}\n---\n\n${userText || 'Please read this and help me with my writing.'}`;
       dbContent     = claudeContent;
@@ -113,13 +123,11 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
 
     await insertMessage('user', dbContent, uid, pid);
 
-    const [history, profile, project] = await Promise.all([
-      getAllMessages(uid, pid),
-      getProfile(uid),
+    const [recentMessages, profile, project] = await Promise.all([
+      getRecentMessages(uid, pid, CHAT_CONTEXT_WINDOW),
+      getProfileCached(uid),
       pid ? getProjectById(pid, uid) : Promise.resolve(null),
     ]);
-
-    const recentMessages = history.slice(-20);
     // Replace the last message's content with the (possibly multimodal) claudeContent
     const messages = recentMessages.map((m, i) => {
       if (i === recentMessages.length - 1 && m.role === 'user') {
@@ -157,13 +165,17 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
 
     let fullText = '';
     let suppressingTail = false;
+    let pendingBuffer = '';
+    const START_MARKER = '__START_DOCUMENT__';
+    const SUPPRESS_MARKER = '__SUGGESTIONS__';
+    const MARKER_GUARD = START_MARKER.length - 1;
 
     llmController = new AbortController();
     llmTimeout = setTimeout(() => llmController.abort(), 60_000);
 
     const stream = anthropic.messages.stream({
       model: MODEL,
-      max_tokens: attachment ? 800 : 300,
+      max_tokens: attachment ? CHAT_MAX_TOKENS_ATTACHMENT : CHAT_MAX_TOKENS,
       system: systemPrompt,
       messages,
     }, { signal: llmController.signal });
@@ -173,16 +185,32 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
         const token = event.delta.text;
         fullText += token;
         if (!suppressingTail) {
-          if (fullText.includes('__SUGGESTIONS__')) {
+          if (fullText.includes(SUPPRESS_MARKER)) {
             suppressingTail = true;
+            pendingBuffer = '';
           } else {
-            const streamToken = token.replace('__START_DOCUMENT__', '');
-            if (streamToken) {
-              res.write(`event: token\ndata: ${JSON.stringify({ text: streamToken })}\n\n`);
+            pendingBuffer += token;
+            if (pendingBuffer.includes(START_MARKER)) {
+              // Strip the marker and flush whatever came before it
+              const safe = pendingBuffer.slice(0, pendingBuffer.indexOf(START_MARKER));
+              if (safe) res.write(`event: token\ndata: ${JSON.stringify({ text: safe })}\n\n`);
+              pendingBuffer = '';
+              suppressingTail = true;
+            } else {
+              // Flush everything except the last MARKER_GUARD chars (can't be a partial marker)
+              const safeLen = Math.max(0, pendingBuffer.length - MARKER_GUARD);
+              if (safeLen > 0) {
+                res.write(`event: token\ndata: ${JSON.stringify({ text: pendingBuffer.slice(0, safeLen) })}\n\n`);
+                pendingBuffer = pendingBuffer.slice(safeLen);
+              }
             }
           }
         }
       }
+    }
+    // Flush any remainder that wasn't a marker
+    if (!suppressingTail && pendingBuffer) {
+      res.write(`event: token\ndata: ${JSON.stringify({ text: pendingBuffer })}\n\n`);
     }
 
     try {
@@ -193,7 +221,7 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
         model: MODEL,
       });
     } catch (e) {
-      console.error('[chat usage log error]', e);
+      logger.error('[chat usage log error]', { message: e.message });
     }
 
     // Safety filter: if the AI accidentally wrote a full document in chat,
@@ -235,7 +263,7 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
   } catch (err) {
     clearTimeout(llmTimeout);
     const timedOut = llmController?.signal.aborted;
-    console.error('[chat error]', timedOut ? 'LLM request timed out after 60s' : err);
+    logger.error('[chat error]', { message: timedOut ? 'LLM request timed out after 60s' : err.message, stack: err.stack });
     if (!res.headersSent) {
       return res.status(timedOut ? 503 : 500).json({ error: timedOut ? 'Request timed out' : 'Failed to get AI response' });
     }
@@ -256,14 +284,14 @@ router.post('/init', chatLimiter, chatDailyLimiter, validate(projectOnlySchema),
   const uid = req.userId;
 
   try {
-    const [history, profile, project] = await Promise.all([
-      getAllMessages(uid, pid),
-      getProfile(uid),
+    const [firstMessage, profile, project] = await Promise.all([
+      getFirstMessage(uid, pid),
+      getProfileCached(uid),
       pid ? getProjectById(pid, uid) : Promise.resolve(null),
     ]);
 
-    if (history.length > 0) {
-      return res.json({ message: history[0].content, shouldStartDocument: false });
+    if (firstMessage) {
+      return res.json({ message: firstMessage.content, shouldStartDocument: false });
     }
 
     const currentDocument = project?.document_content || null;
@@ -292,7 +320,7 @@ router.post('/init', chatLimiter, chatDailyLimiter, validate(projectOnlySchema),
     try {
       response = await anthropic.messages.create({
         model: MODEL,
-        max_tokens: 256,
+        max_tokens: CHAT_INIT_MAX_TOKENS,
         system: systemPrompt,
         messages: [{ role: 'user', content: userPrompt }],
       }, { signal: initController.signal });
@@ -307,11 +335,11 @@ router.post('/init', chatLimiter, chatDailyLimiter, validate(projectOnlySchema),
       input_tokens: response.usage.input_tokens,
       output_tokens: response.usage.output_tokens,
       model: MODEL,
-    }).catch(e => console.error('[chat init usage log error]', e));
+    }).catch(e => logger.error('[chat init usage log error]', { message: e.message }));
 
     return res.json({ message: aiText, shouldStartDocument: false });
   } catch (err) {
-    console.error('[chat init error]', err);
+    logger.error('[chat init error]', { message: err.message, stack: err.stack });
     return res.status(err.name === 'AbortError' ? 503 : 500).json({ error: 'Failed to initialize conversation' });
   }
 });
@@ -329,7 +357,7 @@ router.post('/suggest', chatLimiter, chatDailyLimiter, validate(suggestSchema), 
 
   try {
     const [profile, project] = await Promise.all([
-      getProfile(uid),
+      getProfileCached(uid),
       pid ? getProjectById(pid, uid) : Promise.resolve(null),
     ]);
 
@@ -342,7 +370,7 @@ router.post('/suggest', chatLimiter, chatDailyLimiter, validate(suggestSchema), 
     try {
       response = await anthropic.messages.create({
         model: MODEL,
-        max_tokens: 40,
+        max_tokens: CHAT_SUGGEST_MAX_TOKENS,
         system: `You are a smart autocomplete assistant for a writing chat app. The user is typing a message to their AI writing partner who helps them write ${docType}s.${profileStr}
 Complete the user's partial message naturally in their voice — just the completion text, no prefix, no quotes. Keep it concise (under 10 words). Only complete if the input clearly trails off; otherwise return nothing.`,
         messages: [{ role: 'user', content: `Complete this partial chat message (output only the completion, nothing else): "${input}"` }],
@@ -356,7 +384,7 @@ Complete the user's partial message naturally in their voice — just the comple
     const cleaned = suggestion.startsWith(input) ? suggestion.slice(input.length) : suggestion;
     return res.json({ suggestion: cleaned });
   } catch (err) {
-    console.error('[suggest error]', err);
+    logger.error('[suggest error]', { message: err.message });
     return res.status(500).json({ suggestion: '' });
   }
 });
@@ -371,7 +399,7 @@ router.post('/reset', validate(projectOnlySchema), async (req, res) => {
     await clearProfile(uid, pid);
     return res.json({ ok: true });
   } catch (err) {
-    console.error('[reset error]', err);
+    logger.error('[reset error]', { message: err.message });
     return res.status(500).json({ error: 'Failed to reset' });
   }
 });
@@ -499,7 +527,7 @@ async function inferSuggestions(messageText) {
   try {
     response = await anthropic.messages.create({
       model: MODEL,
-      max_tokens: 60,
+      max_tokens: CHAT_SUGGEST_MAX_TOKENS,
       system: `You generate 2 quick-reply suggestion chips for a writing app chat. Given the last message from the AI, output a JSON array of exactly 2 short strings the user could tap to reply (under 6 words each, lowercase, casual, natural-sounding). For yes/no questions give the obvious choices. For open-ended questions give 2 short example answer starters that would make sense. Output ONLY the JSON array — nothing else.`,
       messages: [{ role: 'user', content: trimmed }],
     }, { signal: controller.signal });
@@ -529,7 +557,7 @@ async function extractAndSaveProfile(userId, projectId = null) {
   try {
     response = await anthropic.messages.create({
       model: MODEL,
-      max_tokens: 1500,
+      max_tokens: PROFILE_EXTRACT_MAX_TOKENS,
       messages: [{ role: 'user', content: prompt }],
     }, { signal: profileController.signal });
   } finally {
@@ -540,7 +568,7 @@ async function extractAndSaveProfile(userId, projectId = null) {
     input_tokens: response.usage.input_tokens,
     output_tokens: response.usage.output_tokens,
     model: MODEL,
-  }).catch(e => console.error('[profile extraction usage log error]', e));
+  }).catch(e => logger.error('[profile extraction usage log error]', { message: e.message, userId }));
 
   const raw = response.content[0].text.trim();
   const jsonText = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
@@ -549,15 +577,13 @@ async function extractAndSaveProfile(userId, projectId = null) {
   try {
     extracted = JSON.parse(jsonText);
   } catch (err) {
-    console.warn('[profile extraction] could not parse JSON — response may have been truncated');
+    logger.warn('[profile extraction] could not parse JSON — response may have been truncated', { userId });
     Sentry.captureException(err, { extra: { rawResponse: jsonText } });
     return;
   }
 
-  // Hard caps per section — prevent runaway accumulation of near-duplicate entries
   const SECTION_CAPS = { traits: 25, experiences: 30, values: 20, goals: 25, raw_quotes: 20, style_markers: 10 };
-
-  const MAX_ITEM_LENGTH = 500;
+  const batch = [];
 
   for (const [key, value] of Object.entries(extracted)) {
     if (!VALID_PROFILE_KEYS.includes(key)) continue;
@@ -566,7 +592,7 @@ async function extractAndSaveProfile(userId, projectId = null) {
       const cap = SECTION_CAPS[key];
       const sanitized = value
         .filter(v => typeof v === 'string')
-        .map(v => v.slice(0, MAX_ITEM_LENGTH));
+        .map(v => v.slice(0, PROFILE_MAX_ITEM_LENGTH));
       const final = key === 'style_markers'
         ? sanitized.slice(0, cap)
         : (() => {
@@ -576,11 +602,13 @@ async function extractAndSaveProfile(userId, projectId = null) {
               : sanitized;
             return cap ? merged.slice(0, cap) : merged;
           })();
-      await upsertProfileKey(key, final, userId, projectId);
+      batch.push({ key, value: final });
     } else if (typeof value === 'string') {
-      await upsertProfileKey(key, value.slice(0, MAX_ITEM_LENGTH), userId, projectId);
+      batch.push({ key, value: value.slice(0, PROFILE_MAX_ITEM_LENGTH) });
     }
   }
+
+  if (batch.length) await upsertProfileBatch(batch, userId);
 }
 
 // ---------------------------------------------------------------------------
@@ -602,7 +630,6 @@ Rules:
 - Be casual and warm — you're a writing app, not a form wizard.`;
 
 const ONBOARDING_SECTION_CAPS = { traits: 25, experiences: 30, values: 20, goals: 25, raw_quotes: 20, style_markers: 10 };
-const ONBOARDING_MAX_ITEM = 500;
 
 async function saveOnboardingProfile(userId, history) {
   const currentProfile = await getProfile(userId);
@@ -614,7 +641,7 @@ async function saveOnboardingProfile(userId, history) {
   try {
     response = await anthropic.messages.create({
       model: MODEL,
-      max_tokens: 1500,
+      max_tokens: PROFILE_EXTRACT_MAX_TOKENS,
       messages: [{ role: 'user', content: prompt }],
     }, { signal: controller.signal });
   } finally {
@@ -632,19 +659,21 @@ async function saveOnboardingProfile(userId, history) {
   let extracted;
   try { extracted = JSON.parse(jsonText); } catch { return; }
 
+  const batch = [];
   for (const [key, value] of Object.entries(extracted)) {
     if (!VALID_PROFILE_KEYS.includes(key)) continue;
     if (!value || (Array.isArray(value) && value.length === 0)) continue;
     if (Array.isArray(value)) {
       const cap = ONBOARDING_SECTION_CAPS[key];
-      const sanitized = value.filter(v => typeof v === 'string').map(v => v.slice(0, ONBOARDING_MAX_ITEM));
+      const sanitized = value.filter(v => typeof v === 'string').map(v => v.slice(0, PROFILE_MAX_ITEM_LENGTH));
       const existing = currentProfile[key];
       const merged = Array.isArray(existing) ? [...new Set([...existing, ...sanitized])] : sanitized;
-      await upsertProfileKey(key, cap ? merged.slice(0, cap) : merged, userId);
+      batch.push({ key, value: cap ? merged.slice(0, cap) : merged });
     } else if (typeof value === 'string') {
-      await upsertProfileKey(key, value.slice(0, ONBOARDING_MAX_ITEM), userId);
+      batch.push({ key, value: value.slice(0, PROFILE_MAX_ITEM_LENGTH) });
     }
   }
+  if (batch.length) await upsertProfileBatch(batch, userId);
 }
 
 router.post('/onboarding', chatLimiter, async (req, res) => {
@@ -677,7 +706,7 @@ router.post('/onboarding', chatLimiter, async (req, res) => {
   try {
     const stream = anthropic.messages.stream({
       model: MODEL,
-      max_tokens: 200,
+      max_tokens: ONBOARDING_MAX_TOKENS,
       system: ONBOARDING_SYSTEM,
       messages,
     }, { signal: controller.signal });
@@ -706,7 +735,7 @@ router.post('/onboarding', chatLimiter, async (req, res) => {
         await insertMessage(msg.role, msg.content, uid, null);
       }
 
-      saveOnboardingProfile(uid, fullHistory).catch(console.error);
+      saveOnboardingProfile(uid, fullHistory).catch(err => logger.error('[onboarding profile error]', { message: err.message, userId: uid }));
     }
 
     res.write(`event: done\ndata: ${JSON.stringify({ complete })}\n\n`);

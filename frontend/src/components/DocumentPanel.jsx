@@ -2,6 +2,8 @@ import { STORAGE } from '../constants/storage';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { streamDocument, updateDocument, rewriteInVoice, updateProjectFields, critiqueDocument, shareProject, deleteProject } from '../api';
 import { useGoogleDrive } from '../hooks/useGoogleDrive';
+import { useDocumentVersions } from '../hooks/useDocumentVersions';
+import { useProfilePhoto } from '../hooks/useProfilePhoto';
 import { Document, Packer, Paragraph, TextRun, ImageRun, AlignmentType, HorizontalPositionRelativeFrom, HorizontalPositionAlign, VerticalPositionRelativeFrom, TextWrappingType, TextWrappingSide } from 'docx';
 import { saveAs } from 'file-saver';
 import Tooltip from './Tooltip';
@@ -67,14 +69,17 @@ export default function DocumentPanel({
   const [critiqueOpen, setCritiqueOpen] = useState(true);
   const [critiqueDocSnapshot, setCritiqueDocSnapshot] = useState(''); // doc when critique was last generated
   const [copied, setCopied] = useState(false);
-  const [versions, setVersions] = useState([]);
-  const [showHistory, setShowHistory] = useState(false);
-  const [previewVersion, setPreviewVersion] = useState(null);
-  const [versionMenuOpen, setVersionMenuOpen] = useState(null); // version id
-  const [renamingVersionId, setRenamingVersionId] = useState(null);
-  const [renameLabel, setRenameLabel] = useState('');
-  const [versionToast, setVersionToast] = useState(false);
-  const versionToastTimerRef = useRef(null);
+  const {
+    versions,
+    showHistory, setShowHistory,
+    previewVersion, setPreviewVersion,
+    versionMenuOpen, setVersionMenuOpen,
+    renamingVersionId, setRenamingVersionId,
+    renameLabel, setRenameLabel,
+    versionToast, setVersionToast,
+    versionToastTimerRef,
+    saveVersion, renameVersion, deleteVersion, copyVersion,
+  } = useDocumentVersions(projectId);
   const [showSharePanel, setShowSharePanel] = useState(false);
   const [shareLinkCopied, setShareLinkCopied] = useState(false);
   const [shareLinkLoading, setShareLinkLoading] = useState(false);
@@ -85,14 +90,17 @@ export default function DocumentPanel({
   const driveToastTimerRef = useRef(null);
   const { saveToDrive, saving: driveSaving, saved: driveSaved, driveError } = useGoogleDrive();
 
-  // Profile photo — resume only
-  const [profilePhoto, setProfilePhoto] = useState(null); // base64 data URL | null
-  const [photoPosition, setPhotoPosition] = useState({ x: null, y: 0 }); // null x = top-right
-  const [photoSide, setPhotoSide] = useState('right'); // for export alignment
-  const photoInputRef = useRef(null);
-  const docContentRef = useRef(null); // ref to the max-w-2xl container
-  const isDraggingPhotoRef = useRef(false);
-  const dragOffsetRef = useRef({ x: 0, y: 0 });
+  const {
+    profilePhoto, setProfilePhoto,
+    photoPosition, setPhotoPosition,
+    photoSide, setPhotoSide,
+    photoInputRef,
+    docContentRef,
+    isDraggingPhotoRef,
+    handlePhotoUpload,
+    handlePhotoDragStart,
+    handlePhotoTouchStart,
+  } = useProfilePhoto(projectId, documentType);
 
   // Formatting toolbar state
   const [fontSize, setFontSize] = useState(15);
@@ -132,28 +140,6 @@ export default function DocumentPanel({
     } catch {}
   }, [projectId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Load version history from localStorage
-  useEffect(() => {
-    if (!projectId) return;
-    try {
-      const saved = localStorage.getItem(STORAGE.versions(projectId));
-      if (saved) setVersions(JSON.parse(saved));
-    } catch {}
-  }, [projectId]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Load profile photo from localStorage on mount
-  useEffect(() => {
-    if (!projectId || documentType !== 'resume') { setProfilePhoto(null); return; }
-    try {
-      const saved = localStorage.getItem(STORAGE.photo(projectId));
-      if (saved) {
-        const { src, pos, side } = JSON.parse(saved);
-        setProfilePhoto(src || null);
-        if (pos) setPhotoPosition(pos);
-        if (side) setPhotoSide(side);
-      }
-    } catch {}
-  }, [projectId, documentType]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Persist originalEmail to localStorage when it changes + notify parent
   const handleOriginalEmailChange = useCallback((val) => {
@@ -189,20 +175,6 @@ export default function DocumentPanel({
       window.removeEventListener('touchend', onUp);
     };
   }, []);
-
-  const saveVersion = useCallback((text, label) => {
-    if (!text?.trim() || !projectId) return;
-    const snapshot = { id: Date.now(), label: label || 'version', content: text, savedAt: new Date().toISOString() };
-    setVersions(prev => {
-      const next = [snapshot, ...prev].slice(0, 20); // keep latest 20
-      localStorage.setItem(STORAGE.versions(projectId), JSON.stringify(next));
-      return next;
-    });
-    // Show version-saved toast for 3 seconds
-    clearTimeout(versionToastTimerRef.current);
-    setVersionToast(true);
-    versionToastTimerRef.current = setTimeout(() => setVersionToast(false), 3000);
-  }, [projectId]);
 
   const bottomRef = useRef(null);
   const docScrollRef = useRef(null);
@@ -532,80 +504,6 @@ export default function DocumentPanel({
     const title = project?.title || `verova — ${documentType}`;
     saveToDrive(html, title);
   }, [editor, project, documentType, profilePhoto, photoSide, saveToDrive]);
-
-  const handlePhotoUpload = useCallback((e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!['image/jpeg', 'image/png'].includes(file.type)) return;
-    if (file.size > 4 * 1024 * 1024) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const src = ev.target.result;
-      setProfilePhoto(src);
-      setPhotoPosition({ x: null, y: 0 });
-      setPhotoSide('right');
-      if (projectId) {
-        try { localStorage.setItem(STORAGE.photo(projectId), JSON.stringify({ src, pos: { x: null, y: 0 }, side: 'right' })); } catch {}
-      }
-    };
-    reader.readAsDataURL(file);
-    e.target.value = '';
-  }, [projectId]);
-
-  const handlePhotoDragStart = useCallback((e) => {
-    e.preventDefault();
-    isDraggingPhotoRef.current = true;
-    const rect = e.currentTarget.getBoundingClientRect();
-    dragOffsetRef.current = { x: e.clientX - rect.left, y: e.clientY - rect.top };
-  }, []);
-
-  const handlePhotoTouchStart = useCallback((e) => {
-    const touch = e.touches[0];
-    isDraggingPhotoRef.current = true;
-    const rect = e.currentTarget.getBoundingClientRect();
-    dragOffsetRef.current = { x: touch.clientX - rect.left, y: touch.clientY - rect.top };
-  }, []);
-
-  // Drag listeners for photo repositioning
-  useEffect(() => {
-    const move = (clientX, clientY) => {
-      if (!isDraggingPhotoRef.current || !docContentRef.current) return;
-      const r = docContentRef.current.getBoundingClientRect();
-      const x = Math.max(0, Math.min(clientX - r.left - dragOffsetRef.current.x, r.width - 80));
-      const y = Math.max(0, Math.min(clientY - r.top - dragOffsetRef.current.y, r.height - 80));
-      setPhotoPosition({ x, y });
-    };
-    const end = (clientX) => {
-      if (!isDraggingPhotoRef.current) return;
-      isDraggingPhotoRef.current = false;
-      if (docContentRef.current) {
-        const r = docContentRef.current.getBoundingClientRect();
-        const x = clientX - r.left - dragOffsetRef.current.x;
-        const side = x < r.width / 2 ? 'left' : 'right';
-        setPhotoSide(side);
-        setPhotoPosition(prev => {
-          if (projectId) {
-            try { localStorage.setItem(STORAGE.photo(projectId), JSON.stringify({ src: profilePhoto, pos: prev, side })); } catch {}
-          }
-          return prev;
-        });
-      }
-    };
-    const onMouseMove = (e) => move(e.clientX, e.clientY);
-    const onMouseUp = (e) => end(e.clientX);
-    const onTouchMove = (e) => { const t = e.touches[0]; move(t.clientX, t.clientY); };
-    const onTouchEnd = (e) => { const t = e.changedTouches[0]; end(t.clientX); };
-    window.addEventListener('mousemove', onMouseMove);
-    window.addEventListener('mouseup', onMouseUp);
-    window.addEventListener('touchmove', onTouchMove, { passive: true });
-    window.addEventListener('touchend', onTouchEnd);
-    return () => {
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('mouseup', onMouseUp);
-      window.removeEventListener('touchmove', onTouchMove);
-      window.removeEventListener('touchend', onTouchEnd);
-    };
-  }, [projectId, profilePhoto]);
 
   const dataUrlToBuffer = (dataUrl) => {
     const base64 = dataUrl.split(',')[1];
@@ -1106,14 +1004,8 @@ export default function DocumentPanel({
                           value={renameLabel}
                           onChange={e => setRenameLabel(e.target.value)}
                           onBlur={() => {
-                            if (renameLabel.trim()) {
-                              setVersions(prev => {
-                                const next = prev.map(ver => ver.id === v.id ? { ...ver, label: renameLabel.trim() } : ver);
-                                localStorage.setItem(STORAGE.versions(projectId), JSON.stringify(next));
-                                return next;
-                              });
-                            }
-                            setRenamingVersionId(null);
+                            if (renameLabel.trim()) renameVersion(v.id, renameLabel.trim());
+                            else setRenamingVersionId(null);
                           }}
                           onKeyDown={e => {
                             if (e.key === 'Enter') e.target.blur();
@@ -1174,18 +1066,7 @@ export default function DocumentPanel({
                               <button
                                 onClick={e => {
                                   e.stopPropagation();
-                                  const copy = {
-                                    id: Date.now(),
-                                    label: `copy of ${i === 0 ? 'latest version' : v.label}`,
-                                    content: v.content,
-                                    savedAt: new Date().toISOString(),
-                                  };
-                                  setVersions(prev => {
-                                    const next = [prev[0], copy, ...prev.slice(1)].slice(0, 20);
-                                    localStorage.setItem(STORAGE.versions(projectId), JSON.stringify(next));
-                                    return next;
-                                  });
-                                  setVersionMenuOpen(null);
+                                  copyVersion(v, i === 0 ? 'latest version' : v.label);
                                 }}
                                 className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-body text-white/50 hover:bg-white/[0.04] hover:text-white/70 transition-colors text-left"
                               >
