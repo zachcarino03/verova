@@ -9,6 +9,7 @@ const Sentry = require('@sentry/node');
 const { WebSocketServer, WebSocket: WS } = require('ws');
 const { getAllMessages, init, cleanOldData, pool } = require('./db');
 const { userSync } = require('./middleware/userSync');
+const { verifyToken } = require('@clerk/backend');
 const { generalLimiter, healthLimiter, sharedLimiter } = require('./middleware/rateLimiter');
 const { validateQuery } = require('./middleware/validate');
 const { z } = require('zod');
@@ -79,11 +80,6 @@ app.options('*', cors());
 // ---------------------------------------------------------------------------
 app.use('/api', generalLimiter);
 
-// ---------------------------------------------------------------------------
-// Routes — voice endpoints are public (no userId needed, short-lived tokens)
-// ---------------------------------------------------------------------------
-app.use('/api', voiceRouter);          // /api/speak, /api/deepgram-token
-
 // Health check — public, before userSync so Railway/uptime probes don't auth
 app.get('/api/health', healthLimiter, async (_req, res) => {
   try {
@@ -131,6 +127,7 @@ app.get('/api/subscription', async (req, res) => {
   }
 });
 
+app.use('/api', voiceRouter);          // /api/speak
 app.use('/api/chat', chatRouter);
 app.use('/api', documentRouter);       // /api/stream-document, /api/update-document
 app.use('/api/profile', profileRouter);
@@ -197,7 +194,7 @@ let wsConnections = 0;
 
 const wss = new WebSocketServer({ server, path: '/api/stt' });
 
-wss.on('connection', (clientWs, req) => {
+wss.on('connection', async (clientWs, req) => {
   if (wsConnections >= MAX_WS_CONNECTIONS) {
     clientWs.close(1013, 'Too many connections');
     return;
@@ -211,16 +208,36 @@ wss.on('connection', (clientWs, req) => {
     return;
   }
 
+  // Verify Clerk JWT — origin headers are spoofable by non-browser clients
+  const incoming = new URL(req.url, 'https://x');
+  const token = incoming.searchParams.get('token');
+  if (!token) {
+    clientWs.close(1008, 'Unauthorized');
+    return;
+  }
+  try {
+    const result = await verifyToken(token, { secretKey: process.env.CLERK_SECRET_KEY });
+    const payload = result?.data ?? result;
+    if (result?.errors?.length || !payload?.sub) {
+      clientWs.close(1008, 'Unauthorized');
+      return;
+    }
+  } catch {
+    clientWs.close(1008, 'Unauthorized');
+    return;
+  }
+
   const dgKey = process.env.DEEPGRAM_API_KEY;
   if (!dgKey) {
     clientWs.close(1011, 'STT not configured');
     return;
   }
 
-  // Forward all query params (model, language, endpointing, etc.) to Deepgram
-  const incoming = new URL(req.url, 'https://x');
+  // Forward audio params to Deepgram — never forward the auth token
   const dgParams = new URLSearchParams();
-  for (const [k, v] of incoming.searchParams) dgParams.set(k, v);
+  for (const [k, v] of incoming.searchParams) {
+    if (k !== 'token') dgParams.set(k, v);
+  }
 
   const dgWs = new WS(
     `wss://api.deepgram.com/v1/listen?${dgParams}`,

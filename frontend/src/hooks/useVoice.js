@@ -116,12 +116,20 @@ export function useVoice({ onSpeakStart, onSpeakEnd } = {}) {
         }
       } catch { /* ignore — non-fatal, MediaRecorder still runs */ }
 
+      const sttToken = await _getToken();
+      if (!sttToken) {
+        setMicError('unavailable');
+        startingRef.current = false;
+        return;
+      }
+
       const params = new URLSearchParams({
         model: 'nova-2',
         language: 'en-US',
         interim_results: 'true',
         smart_format: 'true',
         endpointing: String(silenceMs),
+        token: sttToken,
       });
 
       const ws = new WebSocket(`${WS_URL}/api/stt?${params}`);
