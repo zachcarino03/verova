@@ -1,11 +1,13 @@
 import { STORAGE } from '../constants/storage';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useAppStore } from '../store';
 import Chat from './Chat';
 import RewritePanel from './RewritePanel';
 import DocumentPanel from './DocumentPanel';
 import ProfileSidebar from './ProfileSidebar';
 import ProjectTour from './ProjectTour';
+import OnboardingTutorial from './OnboardingTutorial';
 import Skeleton from './Skeleton';
 import { fetchConversation, fetchProfile, fetchProject, resetChat, updateProjectFields, deleteProject } from '../api';
 import { useVoice } from '../hooks/useVoice';
@@ -62,7 +64,8 @@ export default function ProjectView() {
   const [splitPx, setSplitPx] = useState(560);
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
   const [mobileW, setMobileW] = useState(() => window.innerWidth);
-  const [showEntryTour, setShowEntryTour] = useState(() => !localStorage.getItem(STORAGE.TOUR_PROJECT_DONE));
+  const { tutorial } = useAppStore();
+  const [showEntryTour, setShowEntryTour] = useState(() => !localStorage.getItem(STORAGE.TOUR_PROJECT_DONE) && !useAppStore.getState().tutorial.active);
   const [showDocTour, setShowDocTour] = useState(false);
   const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
   const [showPhotoUpload, setShowPhotoUpload] = useState(false);
@@ -213,11 +216,18 @@ export default function ProjectView() {
   }, [profile, projectId]);
 
   useEffect(() => {
-    if (hasDocument && !isStreaming && !localStorage.getItem(STORAGE.TOUR_DOC_DONE)) {
+    if (hasDocument && !isStreaming && !tutorial.active && !localStorage.getItem(STORAGE.TOUR_DOC_DONE)) {
       const t = setTimeout(() => setShowDocTour(true), 800);
       return () => clearTimeout(t);
     }
-  }, [hasDocument, isStreaming]);
+  }, [hasDocument, isStreaming, tutorial.active]);
+
+  // Keep the right mobile panel in view for whichever tutorial step is active
+  useEffect(() => {
+    if (!tutorial.active) return;
+    if (tutorial.step === 'project-doc') setMobileTab('document');
+    else if (['project-chat', 'project-voice', 'project-profile'].includes(tutorial.step)) setMobileTab('chat');
+  }, [tutorial.active, tutorial.step]);
 
   const handleOpenProfile = useCallback(() => {
     setSidebarOpen(v => !v);
@@ -796,6 +806,9 @@ export default function ProjectView() {
         onProfileUpdate={(updated) => setProfile(updated)}
       />
 
+      {tutorial.active && ['project-chat', 'project-doc', 'project-voice', 'project-profile', 'summary'].includes(tutorial.step) && (
+        <OnboardingTutorial step={tutorial.step} />
+      )}
       {showEntryTour && (
         <ProjectTour
           phase="entry"

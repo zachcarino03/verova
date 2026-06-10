@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useAppStore } from '../store';
+import OnboardingTutorial from './OnboardingTutorial';
 
 const DOC_TYPES = ['essay', 'cover letter', 'resume', 'bio', 'email response', 'rewrite', 'other'];
 
@@ -7,6 +9,7 @@ export default function NewProjectModal({ onClose, onCreate }) {
   const [docType, setDocType] = useState('essay');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const { tutorial } = useAppStore();
 
   const handleCreate = async () => {
     if (loading) return;
@@ -74,6 +77,7 @@ export default function NewProjectModal({ onClose, onCreate }) {
                 cancel
               </button>
               <button
+                id="tour-modal-start"
                 onClick={handleCreate}
                 disabled={loading}
                 className="px-6 py-2.5 rounded-full text-sm font-body bg-amber-400 text-[#0a0a0f] font-medium hover:bg-amber-300 disabled:opacity-40 transition-all duration-200 shadow-[0_0_24px_rgba(245,166,35,0.18)]"
@@ -83,6 +87,7 @@ export default function NewProjectModal({ onClose, onCreate }) {
             </div>
           </div>
         </div>
+        {tutorial.active && tutorial.step === 'modal-setup' && <OnboardingTutorial step="modal-setup" />}
       </div>
   );
 }

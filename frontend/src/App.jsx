@@ -8,6 +8,7 @@ import SharedProjectView from './components/SharedProjectView';
 import SignInPage from './components/SignInPage';
 import AdminDashboard from './components/AdminDashboard';
 import TermsModal from './components/TermsModal';
+import UpgradeModal from './components/UpgradeModal';
 import PageTransition from './components/PageTransition';
 import { setGetToken, fetchMe } from './api';
 import { setVoiceGetToken } from './hooks/useVoice';
@@ -108,6 +109,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <AnimatedRoutes />
+      <UpgradeModal />
     </BrowserRouter>
   );
 }

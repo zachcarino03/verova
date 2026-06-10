@@ -22,6 +22,24 @@ export const useAppStore = create((set) => ({
 
   setSubscription: (subscription) => set({ subscription }),
 
+  // Guided "first project" tutorial shown to brand-new users right after
+  // profile onboarding. step: 'home-create' | 'modal-setup' | 'project-chat'
+  // | 'project-doc' | 'project-voice' | 'project-profile' | 'summary'
+  tutorial: { active: false, step: null },
+  startTutorial: () => set({ tutorial: { active: true, step: 'home-create' } }),
+  setTutorialStep: (step) => set({ tutorial: { active: true, step } }),
+  finishTutorial: () => {
+    localStorage.setItem(STORAGE.TOUR_HOME_DONE, 'true');
+    localStorage.setItem(STORAGE.TOUR_PROJECT_DONE, 'true');
+    localStorage.setItem(STORAGE.TOUR_DOC_DONE, 'true');
+    // Let the "you're set" moment land before the upgrade ask appears.
+    set({ tutorial: { active: false, step: null } });
+    setTimeout(() => set({ showUpgradeModal: true }), 400);
+  },
+
+  showUpgradeModal: false,
+  setShowUpgradeModal: (showUpgradeModal) => set({ showUpgradeModal }),
+
   toggleTheme: () => {
     const doc = document.documentElement;
     const next = !doc.classList.contains('light');
