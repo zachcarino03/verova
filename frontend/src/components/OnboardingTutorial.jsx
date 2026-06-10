@@ -148,8 +148,9 @@ export default function OnboardingTutorial({ step }) {
   const stepIndex = STEP_ORDER.indexOf(step);
 
   return (
-    <div className="fixed inset-0 z-[9999]">
-      {/* Spotlight cutout around the highlighted element */}
+    <div className="fixed inset-0 z-[9999] pointer-events-none">
+      {/* Spotlight cutout around the highlighted element — purely visual (box-shadow),
+          so the wrapper stays click-through and the real target underneath is tappable. */}
       {targetRect && (
         <div
           className="pointer-events-none absolute"
@@ -168,13 +169,13 @@ export default function OnboardingTutorial({ step }) {
       {/* Full backdrop for the summary card / no-target fallback */}
       {!targetRect && (
         <div
-          className="absolute inset-0 backdrop-blur-sm"
+          className="absolute inset-0 backdrop-blur-sm pointer-events-auto"
           style={{ background: isLight ? 'rgba(245,241,234,0.75)' : 'rgba(0,0,0,0.65)' }}
         />
       )}
 
       {/* Verova's card */}
-      <div className="animate-fade-in" style={cardStyle} onClick={e => e.stopPropagation()}>
+      <div className="animate-fade-in pointer-events-auto" style={cardStyle} onClick={e => e.stopPropagation()}>
         <div className="rounded-[20px] overflow-hidden animate-tour-card" style={containerStyle}>
           {/* Header */}
           <div className="flex items-center gap-2.5 px-4 py-3" style={{ borderBottom: headerBorder }}>
