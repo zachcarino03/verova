@@ -2,16 +2,17 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { updateProfileKey } from '../api';
 
 const SECTIONS = [
-  { key: 'tone',          label: 'tone',          icon: '🗣️' },
-  { key: 'style_markers', label: 'writing style', icon: '✒️' },
-  { key: 'raw_quotes',    label: 'their words',   icon: '✍️' },
-  { key: 'traits',        label: 'traits',        icon: '🧠' },
-  { key: 'experiences',   label: 'experiences',   icon: '💡' },
-  { key: 'values',        label: 'values',        icon: '❤️' },
-  { key: 'goals',         label: 'goals',         icon: '🎯' },
+  { key: 'style_overrides', label: 'style rules',   icon: '📌' },
+  { key: 'tone',            label: 'tone',          icon: '🗣️' },
+  { key: 'style_markers',   label: 'writing style', icon: '✒️' },
+  { key: 'raw_quotes',      label: 'their words',   icon: '✍️' },
+  { key: 'traits',          label: 'traits',        icon: '🧠' },
+  { key: 'experiences',     label: 'experiences',   icon: '💡' },
+  { key: 'values',          label: 'values',        icon: '❤️' },
+  { key: 'goals',           label: 'goals',         icon: '🎯' },
 ];
 
-const DISPLAY_LIMITS = { style_markers: 6, traits: 10, experiences: 8, values: 8, goals: 8, raw_quotes: 6 };
+const DISPLAY_LIMITS = { style_overrides: 8, style_markers: 6, traits: 10, experiences: 8, values: 8, goals: 8, raw_quotes: 6 };
 
 export default function ProfileModal({ profile, isOpen, onClose, onProfileUpdate }) {
   const [editMode, setEditMode]         = useState(false);

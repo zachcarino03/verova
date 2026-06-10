@@ -20,6 +20,11 @@ const FORMAT_INSTRUCTIONS = {
 function formatProfileForGenerator(profile) {
   const lines = ['=== VOICE FINGERPRINT (highest priority — use this to shape every sentence) ==='];
 
+  if (profile.style_overrides?.length) {
+    lines.push("Hard constraints this person has explicitly set — these OVERRIDE any conflicting pattern below or in their natural voice:");
+    for (const r of profile.style_overrides) lines.push(`  • ${r}`);
+  }
+
   if (profile.tone) {
     lines.push(`Tone: ${profile.tone}`);
   }
@@ -184,6 +189,79 @@ ${conversationBlock}
 Return ONLY the JSON object. No explanation. If nothing genuinely new was found, return {}.`;
 }
 
+const STYLE_OVERRIDE_CAP = 8;
+
+/**
+ * Builds a prompt that classifies a "Refine" instruction as either a lasting
+ * voice/style preference (persist it so future generations honor it without
+ * being asked again) or a one-off content edit specific to this document version.
+ *
+ * @param {string} instruction      - the refine instruction the user just gave
+ * @param {string[]} currentOverrides - existing persisted style rules for this person
+ * @returns {string} prompt string
+ */
+function buildStyleOverrideExtractionPrompt(instruction, currentOverrides) {
+  return `You're tracking a writer's lasting style preferences so they never have to repeat themselves.
+
+A user just gave this instruction while editing a document:
+"${instruction}"
+
+Decide: is this a LASTING STYLE PREFERENCE that should apply to everything written for them from now on — or a ONE-OFF CONTENT EDIT specific to this particular document/version?
+
+LASTING (style, formatting, tone, or word-choice rules — apply forever, until contradicted):
+- "remove the em dashes" / "stop using em dashes"
+- "make this less formal"
+- "use shorter sentences"
+- "no bullet points"
+- "stop saying 'leverage'"
+- "write in first person"
+- "tone it down, less salesy"
+
+ONE-OFF (specific to this document's content — do NOT persist):
+- "add more about my design work"
+- "mention my internship at Google"
+- "make the second paragraph longer"
+- "change the closing line"
+- "fix the company name to Acme Corp"
+- "shorten this to one page"
+
+Existing lasting style rules for this person:
+${JSON.stringify(currentOverrides)}
+
+If LASTING: return {"persistent": true, "rules": [...]} — the FULL UPDATED list of rules, merging the new one in:
+- If the new instruction contradicts an existing rule (e.g. new says "more casual", old says "more formal"), the NEW instruction wins — drop or rewrite the old one.
+- Merge near-duplicates into one rule.
+- Each rule must be short, concrete, and actionable (under 12 words) — e.g. "Never use em dashes — use commas or periods instead."
+- Max ${STYLE_OVERRIDE_CAP} rules. If over, drop the least important.
+
+If ONE-OFF, vague, or you're not confident it should apply forever: return {"persistent": false}
+
+Return ONLY the JSON object, nothing else.`;
+}
+
+/**
+ * Parses the classification model's raw response to buildStyleOverrideExtractionPrompt.
+ *
+ * @param {string} raw - the model's raw text output (may be wrapped in ```json fences)
+ * @returns {string[]|null} the new style_overrides array to persist, or null if the
+ *   instruction wasn't a lasting preference (or the response was unusable)
+ */
+function parseStyleOverrideResponse(raw) {
+  const jsonText = raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+
+  let parsed;
+  try {
+    parsed = JSON.parse(jsonText);
+  } catch {
+    return null;
+  }
+
+  if (!parsed?.persistent || !Array.isArray(parsed.rules)) return null;
+
+  const rules = parsed.rules.filter(r => typeof r === 'string' && r.trim()).slice(0, STYLE_OVERRIDE_CAP);
+  return rules.length ? rules : null;
+}
+
 function buildRewritePrompt({ pastedText, context, profile }) {
   const hasProfile = Object.keys(profile).length > 0;
   const profileBlock = hasProfile
@@ -215,4 +293,4 @@ Rewrite this in the user's voice. Keep all facts and meaning intact.`;
   return { system, user };
 }
 
-module.exports = { buildGeneratorPrompt, buildProfileExtractionPrompt, buildRewritePrompt };
+module.exports = { buildGeneratorPrompt, buildProfileExtractionPrompt, buildRewritePrompt, buildStyleOverrideExtractionPrompt, parseStyleOverrideResponse, STYLE_OVERRIDE_CAP };

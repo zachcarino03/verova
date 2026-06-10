@@ -2,17 +2,18 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { updateProfileKey } from '../api';
 
 const SECTIONS = [
-  { key: 'style_markers', label: 'Writing style', icon: '✒️' },
-  { key: 'tone',          label: 'Tone',          icon: '🗣️' },
-  { key: 'raw_quotes',    label: 'Their words',   icon: '✍️' },
-  { key: 'traits',        label: 'Traits',        icon: '🧠' },
-  { key: 'experiences',   label: 'Experiences',   icon: '💡' },
-  { key: 'values',        label: 'Values',        icon: '❤️' },
-  { key: 'goals',         label: 'Goals',         icon: '🎯' },
+  { key: 'style_overrides', label: 'Style rules',   icon: '📌' },
+  { key: 'style_markers',   label: 'Writing style', icon: '✒️' },
+  { key: 'tone',            label: 'Tone',          icon: '🗣️' },
+  { key: 'raw_quotes',      label: 'Their words',   icon: '✍️' },
+  { key: 'traits',          label: 'Traits',        icon: '🧠' },
+  { key: 'experiences',     label: 'Experiences',   icon: '💡' },
+  { key: 'values',          label: 'Values',        icon: '❤️' },
+  { key: 'goals',           label: 'Goals',         icon: '🎯' },
 ];
 
 // How many items to show before "show more"
-const DISPLAY_LIMITS = { style_markers: 6, traits: 10, experiences: 8, values: 8, goals: 8, raw_quotes: 6 };
+const DISPLAY_LIMITS = { style_overrides: 8, style_markers: 6, traits: 10, experiences: 8, values: 8, goals: 8, raw_quotes: 6 };
 
 /**
  * Collapsible profile sidebar showing what Verova knows about the user.

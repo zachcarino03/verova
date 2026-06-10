@@ -1,8 +1,8 @@
 const express = require('express');
 const { z } = require('zod');
 const Anthropic = require('@anthropic-ai/sdk');
-const { getAllMessages, getProfile, updateProject, logUsage } = require('../db');
-const { buildGeneratorPrompt, buildRewritePrompt } = require('../prompts/generator');
+const { getAllMessages, getProfile, updateProject, logUsage, upsertProfileKey, invalidateProfileCache } = require('../db');
+const { buildGeneratorPrompt, buildRewritePrompt, buildStyleOverrideExtractionPrompt, parseStyleOverrideResponse } = require('../prompts/generator');
 const { docLimiter, docDailyLimiter } = require('../middleware/rateLimiter');
 const { validate } = require('../middleware/validate');
 
@@ -47,6 +47,38 @@ const FAST_MODEL = 'claude-haiku-4-5-20251001'; // used for live voice updates
 
 function sendSSE(res, event, data) {
   res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+}
+
+// After a Refine instruction, check whether it represents a lasting voice/style
+// preference (e.g. "remove the em dashes") rather than a one-off content edit
+// (e.g. "add more about my design work"). If lasting, persist it to the user's
+// profile so future generations — refines AND full regenerations — honor it
+// without being asked again. Runs fire-and-forget; never blocks the refine response.
+async function extractStyleOverride(userId, instruction, currentOverrides) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20_000);
+  let response;
+  try {
+    response = await anthropic.messages.create({
+      model: FAST_MODEL,
+      max_tokens: 300,
+      messages: [{ role: 'user', content: buildStyleOverrideExtractionPrompt(instruction, currentOverrides) }],
+    }, { signal: controller.signal });
+  } finally {
+    clearTimeout(timeout);
+  }
+
+  logUsage(userId, 'style_override_extraction', {
+    input_tokens: response.usage.input_tokens,
+    output_tokens: response.usage.output_tokens,
+    model: FAST_MODEL,
+  }).catch(e => logger.error('[style override usage log error]', { message: e.message }));
+
+  const rules = parseStyleOverrideResponse(response.content[0].text);
+  if (!rules) return;
+
+  await upsertProfileKey('style_overrides', rules, userId);
+  invalidateProfileCache(userId);
 }
 
 // Enforce baseline grammar rules that are non-negotiable regardless of user typing style
@@ -154,6 +186,10 @@ router.post('/update-document', docLimiter, docDailyLimiter, validate(updateDocS
   try {
     const profile = await getProfile(req.userId, pid);
     const conversation = await getAllMessages(req.userId, pid);
+
+    extractStyleOverride(req.userId, instruction.trim(), profile.style_overrides || []).catch(err =>
+      logger.error('[style override extraction error]', { message: err.message, stack: err.stack })
+    );
 
     const { system, user } = buildGeneratorPrompt({
       documentType,
