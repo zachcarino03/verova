@@ -617,6 +617,8 @@ async function extractAndSaveProfile(userId, projectId = null) {
 // they contribute to ongoing profile extraction naturally.
 // ---------------------------------------------------------------------------
 
+const ONBOARDING_MARKER = '__ONBOARDING_COMPLETE__';
+
 const ONBOARDING_SYSTEM = `You are Verova doing a quick voice setup with a brand new user.
 Ask exactly 3 questions (one per exchange) to learn how they write:
 1. Their name and what they do or study
@@ -625,7 +627,7 @@ Ask exactly 3 questions (one per exchange) to learn how they write:
 
 Rules:
 - Each of your messages: 1-2 sentences MAX. No elaborating, no follow-ups.
-- After they answer question 3: one brief warm sentence, then output exactly: __ONBOARDING_COMPLETE__
+- After they answer question 3: react warmly to what they shared, like a friend texting back — never use the words "onboarding", "setup", "done", "complete", or "finished". Then on a new line, output exactly this code and nothing else after it: ${ONBOARDING_MARKER}
 - Do not exceed 3 questions under any circumstances.
 - Be casual and warm — you're a writing app, not a form wizard.`;
 
@@ -702,6 +704,10 @@ router.post('/onboarding', chatLimiter, async (req, res) => {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 60_000);
   let fullText = '';
+  // Holds the tail of the stream so the __ONBOARDING_COMPLETE__ marker (always
+  // emitted last) can be stripped before it ever reaches the client, even if
+  // it arrives split across multiple stream tokens.
+  let pending = '';
 
   try {
     const stream = anthropic.messages.stream({
@@ -715,20 +721,30 @@ router.post('/onboarding', chatLimiter, async (req, res) => {
       if (event.type === 'content_block_delta' && event.delta?.type === 'text_delta') {
         const token = event.delta.text;
         fullText += token;
-        const clean = token.replace('__ONBOARDING_COMPLETE__', '');
-        if (clean) res.write(`event: token\ndata: ${JSON.stringify({ text: clean })}\n\n`);
+        pending += token;
+
+        if (pending.length > ONBOARDING_MARKER.length) {
+          const sendLen = pending.length - ONBOARDING_MARKER.length;
+          const toSend = pending.slice(0, sendLen);
+          pending = pending.slice(sendLen);
+          if (toSend) res.write(`event: token\ndata: ${JSON.stringify({ text: toSend })}\n\n`);
+        }
       }
     }
 
+    // Flush whatever's left, stripping the marker (and trailing whitespace) if present
+    const trailing = pending.replace(ONBOARDING_MARKER, '').replace(/\s+$/, '');
+    if (trailing) res.write(`event: token\ndata: ${JSON.stringify({ text: trailing })}\n\n`);
+
     // Force complete on step 3 — prevents stuck state if AI omits the signal
-    const complete = fullText.includes('__ONBOARDING_COMPLETE__') || step === 3;
+    const complete = fullText.includes(ONBOARDING_MARKER) || step === 3;
 
     // On final step: persist the conversation and extract profile
     if (step === 3 && message) {
       const fullHistory = [
         ...history,
         { role: 'user', content: message },
-        { role: 'assistant', content: fullText.replace('__ONBOARDING_COMPLETE__', '').trim() },
+        { role: 'assistant', content: fullText.replace(ONBOARDING_MARKER, '').trim() },
       ].filter(m => m.content !== 'hi');
 
       for (const msg of fullHistory) {

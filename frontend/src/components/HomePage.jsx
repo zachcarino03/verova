@@ -79,8 +79,11 @@ export default function HomePage() {
     ? `verova_profile_onboarding_done_${user.id}`
     : STORAGE.PROFILE_ONBOARDING_DONE;
 
+  const onboardingCheckedRef = useRef(false);
+
   useEffect(() => {
-    if (!user?.id || profileData === null) return; // wait for both user + profile data
+    if (!user?.id || profileData === null || onboardingCheckedRef.current) return; // wait for both user + profile data
+    onboardingCheckedRef.current = true; // only make this decision once — re-fetches of profileData (e.g. after onboarding chat completes) shouldn't re-trigger it
 
     const localDone  = !!localStorage.getItem(profileOnboardingKey);
     const serverDone = !!profileData?.profile_onboarding_done;
