@@ -92,7 +92,6 @@ export default function ChatInput({
 
         {/* Send button */}
         <button
-          id="tour-send"
           onClick={onSend}
           disabled={disabled || (!input.trim() && !attachment)}
           className={[

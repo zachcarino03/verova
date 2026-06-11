@@ -23,7 +23,6 @@ const STEPS = {
   },
   'project-chat': {
     target: 'tour-chat',
-    advance: { clickIds: ['tour-send'], enterOnTextarea: true },
     next: 'project-doc',
     message: "this is us. tell me what you're working on — i'll ask what i need as we go.",
   },
@@ -147,10 +146,14 @@ export default function OnboardingTutorial({ step }) {
   const skipColor = isLight ? 'rgba(28,23,20,0.3)' : 'rgba(255,255,255,0.25)';
   const stepIndex = STEP_ORDER.indexOf(step);
 
+  // Action-gated steps (home-create, modal-setup) need the real element underneath
+  // tappable, so the wrapper stays click-through. Everything else is a "next →"
+  // tour step — block interaction with the page until the user clicks through.
+  const blocking = !config?.advance;
+
   return (
-    <div className="fixed inset-0 z-[9999] pointer-events-none">
-      {/* Spotlight cutout around the highlighted element — purely visual (box-shadow),
-          so the wrapper stays click-through and the real target underneath is tappable. */}
+    <div className={`fixed inset-0 z-[9999] ${blocking ? 'pointer-events-auto' : 'pointer-events-none'}`}>
+      {/* Spotlight cutout around the highlighted element — purely visual (box-shadow). */}
       {targetRect && (
         <div
           className="pointer-events-none absolute"
