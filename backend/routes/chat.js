@@ -706,7 +706,10 @@ router.post('/onboarding', chatLimiter, async (req, res) => {
   let fullText = '';
   // Holds the tail of the stream so the __ONBOARDING_COMPLETE__ marker (always
   // emitted last) can be stripped before it ever reaches the client, even if
-  // it arrives split across multiple stream tokens.
+  // it arrives split across multiple stream tokens. The +8 cushion covers any
+  // trailing whitespace/newline the model emits after the marker — without it,
+  // a fragment of the marker can slip past the buffer and leak into the chat.
+  const MARKER_FLUSH_BUFFER = ONBOARDING_MARKER.length + 8;
   let pending = '';
 
   try {
@@ -723,8 +726,8 @@ router.post('/onboarding', chatLimiter, async (req, res) => {
         fullText += token;
         pending += token;
 
-        if (pending.length > ONBOARDING_MARKER.length) {
-          const sendLen = pending.length - ONBOARDING_MARKER.length;
+        if (pending.length > MARKER_FLUSH_BUFFER) {
+          const sendLen = pending.length - MARKER_FLUSH_BUFFER;
           const toSend = pending.slice(0, sendLen);
           pending = pending.slice(sendLen);
           if (toSend) res.write(`event: token\ndata: ${JSON.stringify({ text: toSend })}\n\n`);

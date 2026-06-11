@@ -17,7 +17,10 @@ const STEPS = {
   },
   'modal-setup': {
     target: 'tour-modal-start',
-    advance: { clickIds: ['tour-modal-start'] },
+    // Project creation is async and can fail (e.g. free-plan project limit), so
+    // don't blindly advance on click — ProjectView advances this step once the
+    // user actually lands in the new project.
+    advance: { clickIds: ['tour-modal-start'], advanceOnClick: false },
     next: 'project-chat',
     message: "give it a name if you want, pick what you're writing, then hit **start writing**.",
   },
@@ -95,7 +98,8 @@ export default function OnboardingTutorial({ step }) {
   // Action-gated advancement: let the real click/Enter through, then move on.
   useEffect(() => {
     if (isSummary || !config?.advance) return;
-    const { clickIds = [], enterOnTextarea } = config.advance;
+    const { clickIds = [], advanceOnClick = true } = config.advance;
+    if (!advanceOnClick) return;
     const advance = () => setTimeout(() => setTutorialStep(config.next), 300);
     const onClick = (e) => {
       for (const id of clickIds) {
@@ -103,15 +107,8 @@ export default function OnboardingTutorial({ step }) {
         if (el && (el === e.target || el.contains(e.target))) { advance(); return; }
       }
     };
-    const onKeyDown = (e) => {
-      if (e.key === 'Enter' && !e.shiftKey && e.target?.tagName === 'TEXTAREA' && e.target.value?.trim()) advance();
-    };
     document.addEventListener('click', onClick, true);
-    if (enterOnTextarea) document.addEventListener('keydown', onKeyDown, true);
-    return () => {
-      document.removeEventListener('click', onClick, true);
-      if (enterOnTextarea) document.removeEventListener('keydown', onKeyDown, true);
-    };
+    return () => document.removeEventListener('click', onClick, true);
   }, [step, isSummary, config, setTutorialStep]);
 
   let cardStyle;

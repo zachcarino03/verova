@@ -64,7 +64,7 @@ export default function ProjectView() {
   const [splitPx, setSplitPx] = useState(560);
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
   const [mobileW, setMobileW] = useState(() => window.innerWidth);
-  const { tutorial } = useAppStore();
+  const { tutorial, setTutorialStep } = useAppStore();
   const [showEntryTour, setShowEntryTour] = useState(() => !localStorage.getItem(STORAGE.TOUR_PROJECT_DONE) && !useAppStore.getState().tutorial.active);
   const [showDocTour, setShowDocTour] = useState(false);
   const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
@@ -221,6 +221,13 @@ export default function ProjectView() {
       return () => clearTimeout(t);
     }
   }, [hasDocument, isStreaming, tutorial.active]);
+
+  // Landing here mid-tutorial means project creation succeeded — advance past
+  // modal-setup now (rather than on click) so a failed creation doesn't strand
+  // the tutorial on a step whose UI has already closed.
+  useEffect(() => {
+    if (tutorial.active && tutorial.step === 'modal-setup') setTutorialStep('project-chat');
+  }, []);
 
   // Keep the right mobile panel in view for whichever tutorial step is active
   useEffect(() => {

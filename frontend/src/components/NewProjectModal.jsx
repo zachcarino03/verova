@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useAppStore } from '../store';
 import OnboardingTutorial from './OnboardingTutorial';
 
@@ -10,6 +10,14 @@ export default function NewProjectModal({ onClose, onCreate }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const { tutorial } = useAppStore();
+
+  // If the user hits "skip" on the tutorial while this modal is open, close
+  // it too — otherwise it's left stranded behind the upgrade modal.
+  const tutorialWasActive = useRef(tutorial.active);
+  useEffect(() => {
+    if (tutorialWasActive.current && !tutorial.active) onClose();
+    tutorialWasActive.current = tutorial.active;
+  }, [tutorial.active, onClose]);
 
   const handleCreate = async () => {
     if (loading) return;
