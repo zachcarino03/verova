@@ -16,9 +16,9 @@ export default function UpgradeModal() {
 
   return (
     <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowUpgradeModal(false)}>
-      <div className="bg-[#0f0f1a] border border-white/[0.07] rounded-2xl max-w-2xl w-full overflow-hidden animate-slide-up shadow-[0_32px_80px_rgba(0,0,0,0.6)]" onClick={e => e.stopPropagation()}>
+      <div className="bg-[#0f0f1a] border border-white/[0.07] rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto animate-slide-up shadow-[0_32px_80px_rgba(0,0,0,0.6)]" onClick={e => e.stopPropagation()}>
         <div className="h-px bg-gradient-to-r from-transparent via-amber-400/40 to-transparent" />
-        <div className="p-8">
+        <div className="p-5 sm:p-8">
           {isPro ? (
             <>
               <div className="text-center mb-8">
@@ -26,7 +26,7 @@ export default function UpgradeModal() {
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shadow-[0_0_6px_rgba(245,166,35,0.6)]" />
                   <span className="text-amber-400 text-xs font-body font-medium tracking-wide">active subscription</span>
                 </div>
-                <h2 className="font-heading text-3xl text-[#f0ece4] tracking-[-0.025em] mb-2">you're on Pro</h2>
+                <h2 className="font-heading text-2xl sm:text-3xl text-[#f0ece4] tracking-[-0.025em] mb-2">you're on Pro</h2>
                 <p className="text-white/35 text-sm font-body">
                   {subscription.current_period_ends_at
                     ? `renews ${new Date(subscription.current_period_ends_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}`
@@ -51,10 +51,10 @@ export default function UpgradeModal() {
             </>
           ) : (
             <>
-              <h2 className="font-heading text-3xl text-[#f0ece4] text-center tracking-[-0.025em] mb-2">plans that grow with you</h2>
+              <h2 className="font-heading text-2xl sm:text-3xl text-[#f0ece4] text-center tracking-[-0.025em] mb-2">plans that grow with you</h2>
               <p className="text-white/30 text-sm text-center font-body mb-8">start free. upgrade when you're ready.</p>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="bg-white/[0.025] border border-white/[0.06] rounded-xl p-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="bg-white/[0.025] border border-white/[0.06] rounded-xl p-5 sm:p-6">
                   <div className="text-white/35 text-[10px] font-body uppercase tracking-widest mb-3">Free</div>
                   <div className="font-heading text-4xl text-[#f0ece4] mb-1">$0</div>
                   <div className="text-white/25 text-xs font-body mb-6">forever</div>
@@ -68,7 +68,7 @@ export default function UpgradeModal() {
                   </ul>
                   <button onClick={() => setShowUpgradeModal(false)} className="w-full py-2.5 rounded-full border border-white/[0.07] text-white/35 text-sm font-body hover:border-white/15 hover:text-white/55 transition-all">stay on free</button>
                 </div>
-                <div className="bg-white/[0.02] border border-amber-400/28 rounded-xl p-6 relative overflow-hidden">
+                <div className="bg-white/[0.02] border border-amber-400/28 rounded-xl p-5 sm:p-6 relative overflow-hidden">
                   <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-amber-400 to-transparent" />
                   <div className="text-amber-400 text-[10px] font-body uppercase tracking-widest mb-3">Pro</div>
                   <div className="font-heading text-4xl text-[#f0ece4] mb-1">{getLocalPrice().split('/')[0]}</div>
