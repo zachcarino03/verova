@@ -148,6 +148,12 @@ export async function fetchSubscription() {
   }
 }
 
+export async function fetchBillingPortalUrl() {
+  const res = await fetch(`${BASE_URL}/api/subscription/portal`, { headers: await authHeaders() });
+  if (!res.ok) throw new Error(`Fetch billing portal failed: ${res.status}`);
+  return res.json();
+}
+
 export async function deleteProject(id) {
   const res = await fetch(`${BASE_URL}/api/projects/${id}`, {
     method: 'DELETE',

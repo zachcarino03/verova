@@ -195,3 +195,4 @@ async function archiveExcessProjects(userId, db = pool) {
 }
 
 module.exports = router;
+module.exports.archiveExcessProjects = archiveExcessProjects;

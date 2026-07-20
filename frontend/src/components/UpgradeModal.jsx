@@ -1,18 +1,42 @@
+import { useState } from 'react';
 import { useUser } from '@clerk/clerk-react';
 import { useAppStore } from '../store';
-
-function getLocalPrice() {
-  const locale = navigator.language;
-  if (locale.startsWith('vi')) return '299.000 ₫/tháng';
-  if (locale.startsWith('ph') || locale === 'en-PH') return '₱680/month';
-  return '$10/month';
-}
+import { fetchSubscription, fetchBillingPortalUrl } from '../api';
+import { openProCheckout } from '../lib/paddle';
 
 export default function UpgradeModal() {
   const { user } = useUser();
-  const { isPro, subscription, showUpgradeModal, setShowUpgradeModal } = useAppStore();
+  const { isPro, subscription, showUpgradeModal, setShowUpgradeModal, setIsPro, setSubscription } = useAppStore();
+  const [portalLoading, setPortalLoading] = useState(false);
 
   if (!showUpgradeModal) return null;
+
+  async function handleUpgradeClick() {
+    await openProCheckout({
+      email: user?.primaryEmailAddress?.emailAddress,
+      clerkUserId: user?.id,
+      onCompleted: async () => {
+        // Plan actually changes via Paddle webhook — poll once shortly after
+        // checkout completes rather than trusting client-side checkout state.
+        const sub = await fetchSubscription();
+        setIsPro(sub.plan === 'pro');
+        setSubscription(sub);
+      },
+    });
+  }
+
+  async function handleManageBillingClick() {
+    setPortalLoading(true);
+    try {
+      const { url } = await fetchBillingPortalUrl();
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } catch {
+      // No Paddle customer on this account yet (e.g. still on a legacy
+      // subscription) — nothing to open.
+    } finally {
+      setPortalLoading(false);
+    }
+  }
 
   return (
     <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowUpgradeModal(false)}>
@@ -46,7 +70,9 @@ export default function UpgradeModal() {
               </div>
               <div className="flex gap-2.5">
                 <button onClick={() => setShowUpgradeModal(false)} className="flex-1 py-2.5 rounded-full bg-amber-400 text-[#0a0a0f] text-sm font-body font-medium hover:bg-amber-300 transition-all">looks good</button>
-                <a href="https://app.lemonsqueezy.com/my-orders" target="_blank" rel="noopener noreferrer" className="px-5 py-2.5 rounded-full border border-white/[0.08] text-white/35 text-sm font-body hover:text-white/55 hover:border-white/15 transition-all">manage billing</a>
+                <button onClick={handleManageBillingClick} disabled={portalLoading} className="px-5 py-2.5 rounded-full border border-white/[0.08] text-white/35 text-sm font-body hover:text-white/55 hover:border-white/15 transition-all disabled:opacity-50">
+                  {portalLoading ? 'loading...' : 'manage billing'}
+                </button>
               </div>
             </>
           ) : (
@@ -71,8 +97,8 @@ export default function UpgradeModal() {
                 <div className="bg-white/[0.02] border border-amber-400/28 rounded-xl p-5 sm:p-6 relative overflow-hidden">
                   <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-amber-400 to-transparent" />
                   <div className="text-amber-400 text-[10px] font-body uppercase tracking-widest mb-3">Pro</div>
-                  <div className="font-heading text-4xl text-[#f0ece4] mb-1">{getLocalPrice().split('/')[0]}</div>
-                  <div className="text-white/25 text-xs font-body mb-6">{'/' + getLocalPrice().split('/').slice(1).join('/')}</div>
+                  <div className="font-heading text-4xl text-[#f0ece4] mb-1">$10</div>
+                  <div className="text-white/25 text-xs font-body mb-6">/month</div>
                   <ul className="space-y-3 mb-6">
                     {['unlimited projects', 'full voice on everything', 'verova remembers you always', 'priority responses', 'all future pro features'].map(f => (
                       <li key={f} className="flex items-center gap-2 text-sm text-white/65 font-body">
@@ -81,14 +107,12 @@ export default function UpgradeModal() {
                       </li>
                     ))}
                   </ul>
-                  <a
-                    href={`https://verovaapp.lemonsqueezy.com/checkout/buy/ecd03f98-4fd5-4866-958c-f641f61408f2?checkout[custom][user_id]=${user?.id || ''}&checkout[email]=${encodeURIComponent(user?.primaryEmailAddress?.emailAddress || '')}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <button
+                    onClick={handleUpgradeClick}
                     className="block w-full py-2.5 rounded-full bg-amber-400 text-[#0a0a0f] text-sm font-body font-medium text-center hover:bg-amber-300 transition-all shadow-[0_0_24px_rgba(245,166,35,0.2)]"
                   >
                     upgrade to Pro
-                  </a>
+                  </button>
                 </div>
               </div>
               <p className="text-center text-white/18 text-xs font-body mt-5">no credit card required for free tier · cancel anytime</p>
