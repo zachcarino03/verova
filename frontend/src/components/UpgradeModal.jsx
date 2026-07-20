@@ -52,11 +52,21 @@ export default function UpgradeModal() {
                 </div>
                 <h2 className="font-heading text-2xl sm:text-3xl text-[#f0ece4] tracking-[-0.025em] mb-2">you're on Pro</h2>
                 <p className="text-white/35 text-sm font-body">
-                  {subscription.current_period_ends_at
-                    ? `renews ${new Date(subscription.current_period_ends_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}`
-                    : 'your plan is active'}
+                  {subscription.legacy
+                    ? "we've switched payment providers"
+                    : subscription.current_period_ends_at
+                      ? `renews ${new Date(subscription.current_period_ends_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}`
+                      : 'your plan is active'}
                 </p>
               </div>
+              {subscription.legacy && (
+                <div className="bg-amber-400/[0.06] border border-amber-400/20 rounded-xl p-5 mb-6">
+                  <p className="text-white/60 text-sm font-body leading-relaxed">
+                    verova moved to a new payment provider, so your old subscription is no longer being billed.
+                    enjoy Verova Pro on us in the meantime — sorry for the inconvenience, and thank you for being an early supporter.
+                  </p>
+                </div>
+              )}
               <div className="bg-white/[0.025] border border-white/[0.06] rounded-xl p-5 mb-6">
                 <div className="text-[10px] text-white/30 font-body uppercase tracking-widest mb-4">what's included</div>
                 <ul className="space-y-3">
@@ -70,9 +80,11 @@ export default function UpgradeModal() {
               </div>
               <div className="flex gap-2.5">
                 <button onClick={() => setShowUpgradeModal(false)} className="flex-1 py-2.5 rounded-full bg-amber-400 text-[#0a0a0f] text-sm font-body font-medium hover:bg-amber-300 transition-all">looks good</button>
-                <button onClick={handleManageBillingClick} disabled={portalLoading} className="px-5 py-2.5 rounded-full border border-white/[0.08] text-white/35 text-sm font-body hover:text-white/55 hover:border-white/15 transition-all disabled:opacity-50">
-                  {portalLoading ? 'loading...' : 'manage billing'}
-                </button>
+                {!subscription.legacy && (
+                  <button onClick={handleManageBillingClick} disabled={portalLoading} className="px-5 py-2.5 rounded-full border border-white/[0.08] text-white/35 text-sm font-body hover:text-white/55 hover:border-white/15 transition-all disabled:opacity-50">
+                    {portalLoading ? 'loading...' : 'manage billing'}
+                  </button>
+                )}
               </div>
             </>
           ) : (

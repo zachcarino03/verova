@@ -119,11 +119,14 @@ app.use('/api', userSync);
 app.get('/api/subscription', async (req, res) => {
   try {
     const r = await pool.query(
-      'SELECT plan, current_period_ends_at FROM users WHERE id = $1',
+      'SELECT plan, current_period_ends_at, ls_subscription_id, paddle_customer_id FROM users WHERE id = $1',
       [req.userId]
     );
     const row = r.rows[0];
-    res.json({ plan: row?.plan || 'free', current_period_ends_at: row?.current_period_ends_at || null });
+    // Pro via the old LemonSqueezy subscription, never migrated to a real
+    // Paddle customer — grandfathered in for free after the processor switch.
+    const legacy = row?.plan === 'pro' && !!row?.ls_subscription_id && !row?.paddle_customer_id;
+    res.json({ plan: row?.plan || 'free', current_period_ends_at: row?.current_period_ends_at || null, legacy });
   } catch (err) {
     logger.error('[subscription]', { message: err.message });
     res.status(500).json({ error: 'Failed to fetch subscription' });
