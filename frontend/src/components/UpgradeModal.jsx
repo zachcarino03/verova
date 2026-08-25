@@ -1,27 +1,20 @@
 import { useState } from 'react';
 import { useUser } from '@clerk/clerk-react';
 import { useAppStore } from '../store';
-import { fetchSubscription, fetchBillingPortalUrl } from '../api';
+import { fetchBillingPortalUrl } from '../api';
 import { openProCheckout } from '../lib/fungies';
 
 export default function UpgradeModal() {
   const { user } = useUser();
-  const { isPro, subscription, showUpgradeModal, setShowUpgradeModal, setIsPro, setSubscription } = useAppStore();
+  const { isPro, subscription, showUpgradeModal, setShowUpgradeModal } = useAppStore();
   const [portalLoading, setPortalLoading] = useState(false);
 
   if (!showUpgradeModal) return null;
 
-  async function handleUpgradeClick() {
-    await openProCheckout({
-      clerkUserId: user?.id,
-      onCompleted: async () => {
-        // Plan actually changes via Fungies webhook — poll once shortly after
-        // checkout completes rather than trusting client-side checkout state.
-        const sub = await fetchSubscription();
-        setIsPro(sub.plan === 'pro');
-        setSubscription(sub);
-      },
-    });
+  function handleUpgradeClick() {
+    // Leaves the app entirely — Fungies redirects back to app.verova.co after
+    // purchase, and HomePage refetches subscription state on mount.
+    openProCheckout({ clerkUserId: user?.id });
   }
 
   async function handleManageBillingClick() {

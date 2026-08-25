@@ -1,27 +1,14 @@
-import { Fungies } from '@fungies/fungies-js';
-
-let initialized = false;
-
-function getFungies() {
-  if (!initialized) {
-    Fungies.Initialize({});
-    initialized = true;
-  }
-  return Fungies;
-}
-
-// Opens the Pro plan checkout as an overlay — onSuccess fires once Fungies
-// reports the checkout finished. The caller is responsible for refetching
-// subscription state, since the real plan change happens via webhook.
-export async function openProCheckout({ clerkUserId, onCompleted }) {
+// Redirects to Fungies' hosted checkout page for the Pro plan — a full page
+// navigation rather than an embedded overlay, since the overlay JS
+// integration failed to load reliably in testing. Fungies redirects back to
+// app.verova.co after purchase (configured in the Fungies dashboard under
+// Settings -> Store -> Checkout), and HomePage refetches subscription state
+// on mount, so no client-side completion callback is needed here.
+export function openProCheckout({ clerkUserId }) {
   const checkoutUrl = import.meta.env.VITE_FUNGIES_PRO_CHECKOUT_URL;
   if (!checkoutUrl) throw new Error('VITE_FUNGIES_PRO_CHECKOUT_URL is not set');
 
-  const fungies = getFungies();
-  fungies.Checkout.open({
-    checkoutUrl,
-    customFields: { clerk_user_id: clerkUserId },
-    settings: { mode: 'overlay' },
-    onSuccess: () => onCompleted?.(),
-  });
+  const url = new URL(checkoutUrl);
+  if (clerkUserId) url.searchParams.set('clerk_user_id', clerkUserId);
+  window.location.href = url.toString();
 }
