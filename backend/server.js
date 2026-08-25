@@ -8,7 +8,6 @@ const morgan = require('morgan');
 const Sentry = require('@sentry/node');
 const { WebSocketServer, WebSocket: WS } = require('ws');
 const { getAllMessages, init, cleanOldData, pool } = require('./db');
-const { createPortalSessionUrl } = require('./paddle');
 const { userSync } = require('./middleware/userSync');
 const { verifyToken } = require('@clerk/backend');
 const { generalLimiter, healthLimiter, sharedLimiter } = require('./middleware/rateLimiter');
@@ -22,7 +21,7 @@ const profileRouter = require('./routes/profile');
 const voiceRouter = require('./routes/voice');
 const projectsRouter = require('./routes/projects');
 const webhooksRouter = require('./routes/webhooks');
-const paddleWebhooksRouter = require('./routes/paddleWebhooks');
+const fungiesWebhooksRouter = require('./routes/fungiesWebhooks');
 const adminRouter = require('./routes/admin');
 const userRouter = require('./routes/user');
 
@@ -71,7 +70,7 @@ app.use(cors({
 
 // Webhook routes — raw body needed for HMAC verification, must come BEFORE express.json()
 app.use('/api/webhooks', webhooksRouter);
-app.use('/api/webhooks', paddleWebhooksRouter);
+app.use('/api/webhooks', fungiesWebhooksRouter);
 
 // Limit request body size — raised to 15mb to support base64-encoded file attachments
 // (10MB PDF → ~13.3MB base64; images cap at 5MB → ~6.7MB base64)
@@ -119,13 +118,13 @@ app.use('/api', userSync);
 app.get('/api/subscription', async (req, res) => {
   try {
     const r = await pool.query(
-      'SELECT plan, current_period_ends_at, ls_subscription_id, paddle_customer_id FROM users WHERE id = $1',
+      'SELECT plan, current_period_ends_at, ls_subscription_id, fungies_user_id FROM users WHERE id = $1',
       [req.userId]
     );
     const row = r.rows[0];
     // Pro via the old LemonSqueezy subscription, never migrated to a real
-    // Paddle customer — grandfathered in for free after the processor switch.
-    const legacy = row?.plan === 'pro' && !!row?.ls_subscription_id && !row?.paddle_customer_id;
+    // Fungies account — grandfathered in for free after the processor switch.
+    const legacy = row?.plan === 'pro' && !!row?.ls_subscription_id && !row?.fungies_user_id;
     res.json({ plan: row?.plan || 'free', current_period_ends_at: row?.current_period_ends_at || null, legacy });
   } catch (err) {
     logger.error('[subscription]', { message: err.message });
@@ -133,16 +132,21 @@ app.get('/api/subscription', async (req, res) => {
   }
 });
 
-// GET /api/subscription/portal — Paddle customer portal URL for "manage billing"
+// GET /api/subscription/portal — Fungies self-service portal URL for "manage billing".
+// Unlike Paddle/FastSpring, Fungies has no per-customer portal-session API — it's a
+// fixed store URL where the customer authenticates themselves via emailed magic link.
 app.get('/api/subscription/portal', async (req, res) => {
   try {
-    const r = await pool.query('SELECT paddle_customer_id FROM users WHERE id = $1', [req.userId]);
-    const paddleCustomerId = r.rows[0]?.paddle_customer_id;
-    if (!paddleCustomerId) {
-      return res.status(404).json({ error: 'No Paddle subscription on this account' });
+    const r = await pool.query('SELECT fungies_user_id FROM users WHERE id = $1', [req.userId]);
+    if (!r.rows[0]?.fungies_user_id) {
+      return res.status(404).json({ error: 'No Fungies subscription on this account' });
     }
-    const url = await createPortalSessionUrl(paddleCustomerId);
-    res.json({ url });
+    const storeUrl = process.env.FUNGIES_STORE_URL;
+    if (!storeUrl) {
+      logger.error('[subscription/portal] FUNGIES_STORE_URL not set');
+      return res.status(503).json({ error: 'Billing portal not configured' });
+    }
+    res.json({ url: `${storeUrl}/portal` });
   } catch (err) {
     logger.error('[subscription/portal]', { message: err.message });
     res.status(500).json({ error: 'Failed to create billing portal session' });
@@ -321,10 +325,9 @@ const REQUIRED_ENV_VARS = [
   'CLERK_SECRET_KEY',
   'DATABASE_URL',
   'DEEPGRAM_API_KEY',
-  'PADDLE_ENVIRONMENT',
   // SENTRY_DSN is optional — Sentry init is already guarded by if (process.env.SENTRY_DSN)
-  // PADDLE_WEBHOOK_SECRET / PADDLE_SANDBOX_API_KEY / PADDLE_LIVE_API_KEY are guarded inline
-  // at point of use (routes/paddleWebhooks.js, paddle.js), same pattern as LEMON_SQUEEZY_WEBHOOK_SECRET
+  // FUNGIES_WEBHOOK_SECRET / FUNGIES_STORE_URL are guarded inline at point of use
+  // (routes/fungiesWebhooks.js, server.js), same pattern as LEMON_SQUEEZY_WEBHOOK_SECRET
 ];
 
 const missingVars = REQUIRED_ENV_VARS.filter((v) => !process.env[v]);

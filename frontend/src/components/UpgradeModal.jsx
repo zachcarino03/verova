@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useUser } from '@clerk/clerk-react';
 import { useAppStore } from '../store';
 import { fetchSubscription, fetchBillingPortalUrl } from '../api';
-import { openProCheckout } from '../lib/paddle';
+import { openProCheckout } from '../lib/fungies';
 
 export default function UpgradeModal() {
   const { user } = useUser();
@@ -13,10 +13,9 @@ export default function UpgradeModal() {
 
   async function handleUpgradeClick() {
     await openProCheckout({
-      email: user?.primaryEmailAddress?.emailAddress,
       clerkUserId: user?.id,
       onCompleted: async () => {
-        // Plan actually changes via Paddle webhook — poll once shortly after
+        // Plan actually changes via Fungies webhook — poll once shortly after
         // checkout completes rather than trusting client-side checkout state.
         const sub = await fetchSubscription();
         setIsPro(sub.plan === 'pro');
@@ -31,7 +30,7 @@ export default function UpgradeModal() {
       const { url } = await fetchBillingPortalUrl();
       window.open(url, '_blank', 'noopener,noreferrer');
     } catch {
-      // No Paddle customer on this account yet (e.g. still on a legacy
+      // No Fungies account on this record yet (e.g. still on a legacy
       // subscription) — nothing to open.
     } finally {
       setPortalLoading(false);

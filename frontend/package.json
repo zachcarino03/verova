@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@clerk/clerk-react": "^5.61.3",
-    "@paddle/paddle-js": "^1.6.4",
+    "@fungies/fungies-js": "^0.7.3",
     "@sentry/react": "^10.46.0",
     "@tiptap/extension-text-align": "^3.20.5",
     "@tiptap/pm": "^3.20.5",

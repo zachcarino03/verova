@@ -24,13 +24,12 @@ function makeWebhook(payload) {
   return { body, sig };
 }
 
-// Build a raw body + Paddle-Signature header ("ts=...;h1=...") for a Paddle webhook payload.
-function makePaddleWebhook(payload) {
-  const secret = process.env.PADDLE_WEBHOOK_SECRET;
+// Build a raw body + X-Fngs-Signature header ("sha256_<hex>") for a Fungies webhook payload.
+function makeFungiesWebhook(payload) {
+  const secret = process.env.FUNGIES_WEBHOOK_SECRET;
   const body = JSON.stringify(payload);
-  const ts = Math.floor(Date.now() / 1000);
-  const h1 = crypto.createHmac('sha256', secret).update(`${ts}:${body}`).digest('hex');
-  return { body, sig: `ts=${ts};h1=${h1}` };
+  const sig = `sha256_${crypto.createHmac('sha256', secret).update(body).digest('hex')}`;
+  return { body, sig };
 }
 
-module.exports = { createUser, deleteUser, makeWebhook, makePaddleWebhook };
+module.exports = { createUser, deleteUser, makeWebhook, makeFungiesWebhook };

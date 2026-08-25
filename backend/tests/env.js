@@ -13,5 +13,5 @@ process.env.OPENAI_API_KEY    ??= 'test-key';
 process.env.CLERK_SECRET_KEY  ??= 'test-clerk-key';
 process.env.DEEPGRAM_API_KEY  ??= 'test-deepgram-key';
 process.env.LEMON_SQUEEZY_WEBHOOK_SECRET ??= 'test-webhook-secret';
-process.env.PADDLE_ENVIRONMENT ??= 'sandbox';
-process.env.PADDLE_WEBHOOK_SECRET ??= 'test-paddle-webhook-secret';
+process.env.FUNGIES_WEBHOOK_SECRET ??= 'test-fungies-webhook-secret';
+process.env.FUNGIES_STORE_URL ??= 'https://verova-test.fungies.store';
