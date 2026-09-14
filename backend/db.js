@@ -1,7 +1,23 @@
 const { Pool } = require('pg');
 const { runMigrations } = require('./migrations/runner');
 
-const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 25 });
+// max is PER PROCESS and we run under PM2 cluster mode, so the real ceiling is
+// max * instances. Keep the product comfortably under the Postgres connection
+// limit (Supabase's transaction pooler on :6543 is the right target for this).
+// connectionTimeoutMillis matters as much as max: without it a saturated pool
+// makes a request hang indefinitely instead of failing fast.
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  max: Number(process.env.PG_POOL_MAX) || 10,
+  idleTimeoutMillis: 30_000,
+  connectionTimeoutMillis: 10_000,
+});
+
+// An idle client dying (pooler timeout, network blip) emits 'error' on the pool.
+// Without a listener that is an unhandled event and takes the process down.
+pool.on('error', (err) => {
+  console.error('[db] idle client error', err.message);
+});
 
 // ---------------------------------------------------------------------------
 // Promise wrappers (same interface as before)

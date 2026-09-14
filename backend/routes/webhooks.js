@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const { pool } = require('../db');
 const { Resend } = require('resend');
 const logger = require('../logger');
+const { invalidateUser } = require('../middleware/userSync');
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
@@ -109,12 +110,12 @@ async function upsertSubscription({ clerkUserId, customerEmail, subscriptionId, 
   let user = null;
 
   if (clerkUserId) {
-    const r = await db.query('SELECT id FROM users WHERE clerk_user_id = $1', [clerkUserId]);
+    const r = await db.query('SELECT id, clerk_user_id FROM users WHERE clerk_user_id = $1', [clerkUserId]);
     user = r.rows[0] ?? null;
   }
 
   if (!user && customerEmail) {
-    const r = await db.query('SELECT id FROM users WHERE email = $1', [customerEmail]);
+    const r = await db.query('SELECT id, clerk_user_id FROM users WHERE email = $1', [customerEmail]);
     user = r.rows[0] ?? null;
   }
 
@@ -129,6 +130,9 @@ async function upsertSubscription({ clerkUserId, customerEmail, subscriptionId, 
      WHERE id = $5`,
     [plan, subscriptionId, customerId, currentPeriodEndsAt, user.id]
   );
+
+  // The plan just changed under userSync's cached copy of this row.
+  invalidateUser(user.clerk_user_id);
 
   logger.info('[webhook] User plan updated', { userId: user.id, plan });
   return user.id;

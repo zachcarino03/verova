@@ -1,17 +1,20 @@
 import { useState, useRef } from 'react';
-import mammoth from 'mammoth';
-import JSZip from 'jszip';
+
+// mammoth and jszip are ~300KB of parser that only matters once someone actually
+// drops a .docx/.pptx in, so they load on demand instead of in the entry chunk.
 
 const MAX_CHARS = 100000;
 
 async function extractDocxText(file) {
   const arrayBuffer = await file.arrayBuffer();
+  const { default: mammoth } = await import('mammoth');
   const result = await mammoth.extractRawText({ arrayBuffer });
   return result.value.trim();
 }
 
 async function extractPptxText(file) {
   const arrayBuffer = await file.arrayBuffer();
+  const { default: JSZip } = await import('jszip');
   const zip = await JSZip.loadAsync(arrayBuffer);
   const slideFiles = Object.keys(zip.files)
     .filter(name => /^ppt\/slides\/slide\d+\.xml$/.test(name))

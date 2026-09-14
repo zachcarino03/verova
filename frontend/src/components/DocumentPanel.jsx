@@ -4,8 +4,8 @@ import { streamDocument, updateDocument, rewriteInVoice, updateProjectFields, cr
 import { useGoogleDrive } from '../hooks/useGoogleDrive';
 import { useDocumentVersions } from '../hooks/useDocumentVersions';
 import { useProfilePhoto } from '../hooks/useProfilePhoto';
-import { Document, Packer, Paragraph, TextRun, ImageRun, AlignmentType, HorizontalPositionRelativeFrom, HorizontalPositionAlign, VerticalPositionRelativeFrom, TextWrappingType, TextWrappingSide } from 'docx';
-import { saveAs } from 'file-saver';
+// docx is ~500KB and only runs on an explicit .docx download, so it and
+// file-saver are imported inside handleDownloadDocx rather than at the top.
 import Tooltip from './Tooltip';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
@@ -515,6 +515,10 @@ export default function DocumentPanel({
 
   const handleDownloadDocx = async (filename) => {
     if (!editor) return;
+    const [
+      { Document, Packer, Paragraph, TextRun, ImageRun, AlignmentType, HorizontalPositionRelativeFrom, HorizontalPositionAlign, VerticalPositionRelativeFrom, TextWrappingType, TextWrappingSide },
+      { saveAs },
+    ] = await Promise.all([import('docx'), import('file-saver')]);
     const html = editor.getHTML();
     const parsed = new DOMParser().parseFromString(html, 'text/html');
 

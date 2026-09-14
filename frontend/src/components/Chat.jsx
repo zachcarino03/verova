@@ -553,6 +553,9 @@ export default function Chat({
             onPhotoIntentDetected?.();
           }
         },
+        onSuggestions: (newSuggestions) => {
+          setSuggestions(newSuggestions ?? []);
+        },
         onError: (msg) => {
           console.error('[chat stream error]', msg);
         },

@@ -213,16 +213,15 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
       res.write(`event: token\ndata: ${JSON.stringify({ text: pendingBuffer })}\n\n`);
     }
 
-    try {
-      const finalMessage = await stream.finalMessage();
-      await logUsage(uid, 'chat', {
+    // Usage logging is a DB round trip and the client is sitting on a typing
+    // indicator until `done`, so kick it off and let it finish on its own.
+    stream.finalMessage()
+      .then(finalMessage => logUsage(uid, 'chat', {
         input_tokens: finalMessage.usage.input_tokens,
         output_tokens: finalMessage.usage.output_tokens,
         model: MODEL,
-      });
-    } catch (e) {
-      logger.error('[chat usage log error]', { message: e.message });
-    }
+      }))
+      .catch(e => logger.error('[chat usage log error]', { message: e.message }));
 
     // Safety filter: if the AI accidentally wrote a full document in chat,
     // intercept it — replace with a short trigger message instead.
@@ -243,23 +242,31 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
     const userTextLower = userText.toLowerCase();
     const shouldShowPhoto = currentDocType === 'resume' && PHOTO_KEYWORDS.some(kw => userTextLower.includes(kw));
 
-    await insertMessage('assistant', cleanedText, uid, pid);
+    // Everything below here used to run BEFORE `done` was sent, so after the last
+    // visible token the client still waited on two DB round trips and a second
+    // Claude call — seconds of a typing indicator with nothing arriving. Send
+    // `done` first and let the rest finish behind it.
+    const persisted = insertMessage('assistant', cleanedText, uid, pid);
 
-    // Generate quick-reply suggestions via a dedicated lightweight call instead of
-    // relying on the main response to append __SUGGESTIONS__ — the main stream's
-    // 300-token limit often cuts them off before they finish.
-    // Skip suggestions if we're about to generate the document or if the message
-    // is purely reactive (no trailing question mark).
+    res.write(`event: done\ndata: ${JSON.stringify({ shouldStartDocument, shouldShowPhoto, message: cleanedText })}\n\n`);
+
+    // Quick-reply suggestions come from a dedicated lightweight call rather than
+    // the main response appending __SUGGESTIONS__ — the main stream's token limit
+    // often cut them off. They now arrive as their own event after `done`, so the
+    // chips fill in a beat later instead of holding up the whole turn.
     const suggestions = shouldStartDocument
       ? []
       : await inferSuggestions(cleanedText).catch(() => []);
-
-    res.write(`event: done\ndata: ${JSON.stringify({ shouldStartDocument, shouldShowPhoto, message: cleanedText, suggestions })}\n\n`);
+    if (suggestions.length && !res.writableEnded) {
+      res.write(`event: suggestions\ndata: ${JSON.stringify({ suggestions })}\n\n`);
+    }
     res.end();
 
-    extractAndSaveProfile(uid, pid).catch(err =>
-      logger.error('[profile extraction error]', { message: err.message, stack: err.stack })
-    );
+    // Profile extraction reads the conversation back out of the DB, so it has to
+    // wait for the assistant turn to actually land.
+    persisted
+      .then(() => extractAndSaveProfile(uid, pid))
+      .catch(err => logger.error('[profile extraction error]', { message: err.message, stack: err.stack }));
   } catch (err) {
     clearTimeout(llmTimeout);
     const timedOut = llmController?.signal.aborted;

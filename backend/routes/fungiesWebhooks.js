@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const { pool } = require('../db');
 const { archiveExcessProjects } = require('./webhooks');
 const logger = require('../logger');
+const { invalidateUser } = require('../middleware/userSync');
 
 const router = express.Router();
 
@@ -114,11 +115,11 @@ function msToIso(ms) {
 async function upsertFungiesSubscription({ fungiesUserId, clerkUserId, subscriptionId, plan, currentPeriodEndsAt }, db = pool) {
   let user;
   if (fungiesUserId) {
-    const r = await db.query('SELECT id FROM users WHERE fungies_user_id = $1', [fungiesUserId]);
+    const r = await db.query('SELECT id, clerk_user_id FROM users WHERE fungies_user_id = $1', [fungiesUserId]);
     user = r.rows[0];
   }
   if (!user && clerkUserId) {
-    const r = await db.query('SELECT id FROM users WHERE clerk_user_id = $1', [clerkUserId]);
+    const r = await db.query('SELECT id, clerk_user_id FROM users WHERE clerk_user_id = $1', [clerkUserId]);
     user = r.rows[0];
   }
   if (!user) {
@@ -132,6 +133,9 @@ async function upsertFungiesSubscription({ fungiesUserId, clerkUserId, subscript
      WHERE id = $5`,
     [plan, subscriptionId, fungiesUserId, currentPeriodEndsAt, user.id]
   );
+
+  // The plan just changed under userSync's cached copy of this row.
+  invalidateUser(user.clerk_user_id);
 
   logger.info('[fungies webhook] User plan updated', { userId: user.id, plan });
   return user.id;

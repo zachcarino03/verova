@@ -27,12 +27,13 @@ export async function initChat(projectId = null) {
   return res.json();
 }
 
-export async function sendMessageStream(message, projectId = null, { onToken, onDone, onError, onPdfTruncated, attachment, originalEmail } = {}) {
+export async function sendMessageStream(message, projectId = null, { onToken, onDone, onSuggestions, onError, onPdfTruncated, attachment, originalEmail } = {}) {
   await _streamSSE({
     url: `${BASE_URL}/api/chat`,
     body: { message, projectId, ...(attachment ? { attachment } : {}), ...(originalEmail ? { originalEmail } : {}) },
     onToken,
     onDone,
+    onSuggestions,
     onError,
     onMessage: (data) => { if (data.type === 'pdf_truncated') onPdfTruncated?.(); },
   });
@@ -306,7 +307,7 @@ export async function fetchAdminUsage() {
 // Internal SSE reader
 // ---------------------------------------------------------------------------
 
-async function _streamSSE({ url, body, onToken, onStart, onDone, onError, onMessage, signal }) {
+async function _streamSSE({ url, body, onToken, onStart, onDone, onSuggestions, onError, onMessage, signal }) {
   let res;
   let lastFetchErr;
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -366,6 +367,8 @@ async function _streamSSE({ url, body, onToken, onStart, onDone, onError, onMess
           case 'start':   onStart?.(data);         break;
           case 'token':   onToken?.(data.text);    break;
           case 'done':    onDone?.(data);          break;
+          // Arrives after 'done' — the server no longer holds the turn open for it.
+          case 'suggestions': onSuggestions?.(data.suggestions ?? []); break;
           case 'error':   onError?.(data.message); break;
           case 'message': onMessage?.(data);       break;
         }
