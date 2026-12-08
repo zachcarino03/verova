@@ -28,16 +28,34 @@ const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 const { Worker } = require('worker_threads');
 const path = require('path');
 
+const PDF_PARSE_TIMEOUT_MS = 20_000;
+
+// Parse in a worker so a huge or malformed PDF can't block the event loop.
+// The worker is always terminated, and a hard timeout guarantees the request
+// can't hang forever on a pathological file.
 function pdfParse(buf) {
   return new Promise((resolve, reject) => {
     const worker = new Worker(path.join(__dirname, '../workers/pdfWorker.js'), {
       workerData: { buffer: buf },
     });
+    let settled = false;
+    const finish = (fn, val) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      worker.terminate().catch(() => {});
+      fn(val);
+    };
+    const timer = setTimeout(
+      () => finish(reject, Object.assign(new Error('PDF parsing timed out'), { code: 'PDF_TIMEOUT' })),
+      PDF_PARSE_TIMEOUT_MS
+    );
     worker.on('message', (msg) => {
-      if (msg.error) reject(new Error(msg.error));
-      else resolve(msg);
+      if (msg.error) finish(reject, new Error(msg.error));
+      else finish(resolve, msg);
     });
-    worker.on('error', reject);
+    worker.on('error', (err) => finish(reject, err));
+    worker.on('exit', (code) => finish(reject, new Error(`PDF worker exited early (code ${code})`)));
   });
 }
 
@@ -67,7 +85,7 @@ const projectOnlySchema = z.object({
   projectId: projectIdField,
 });
 
-const MODEL = 'claude-haiku-4-5-20251001';
+const { CHAT_MODEL: MODEL, CHAT_PARAMS, textOf } = require('../config/models');
 
 // POST /api/chat
 router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req, res) => {
@@ -100,7 +118,17 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
       if (!buf.slice(0, 5).toString('ascii').startsWith('%PDF')) {
         return res.status(400).json({ error: 'Invalid file: not a PDF' });
       }
-      const data = await pdfParse(buf);
+      let data;
+      try {
+        data = await pdfParse(buf);
+      } catch (e) {
+        logger.warn('[pdf parse failed]', { message: e.message });
+        return res.status(422).json({
+          error: e.code === 'PDF_TIMEOUT'
+            ? 'That PDF took too long to read. Try a smaller file or paste the text instead.'
+            : "Couldn't read that PDF. Try exporting it again or paste the text instead.",
+        });
+      }
       pdfWasTruncated = data.text.length > PDF_TEXT_LIMIT;
       const text = pdfWasTruncated
         ? data.text.slice(0, PDF_TEXT_LIMIT) + '\n\n[content truncated — showing first 50 000 chars]'
@@ -175,6 +203,7 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
 
     const stream = anthropic.messages.stream({
       model: MODEL,
+      ...CHAT_PARAMS,
       max_tokens: attachment ? CHAT_MAX_TOKENS_ATTACHMENT : CHAT_MAX_TOKENS,
       system: systemPrompt,
       messages,
@@ -225,8 +254,11 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
 
     // Safety filter: if the AI accidentally wrote a full document in chat,
     // intercept it — replace with a short trigger message instead.
+    // Attachment turns are exempt: they get a bigger token budget precisely so
+    // the AI can give real feedback on an uploaded file, and that feedback
+    // routinely runs past 200 words. Hijacking it into a generation was a bug.
     const wordCount = fullText.trim().split(/\s+/).length;
-    const isAccidentalDocument = wordCount > 200 && !fullText.includes('__START_DOCUMENT__');
+    const isAccidentalDocument = !attachment && wordCount > 200 && !fullText.includes('__START_DOCUMENT__');
 
     const shouldStartDocument = fullText.includes('__START_DOCUMENT__') || isAccidentalDocument;
     let cleanedText = fullText
@@ -235,6 +267,10 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
       .trimEnd();
     if (isAccidentalDocument) {
       cleanedText = "got it — generating your document now";
+    }
+    // An empty turn (e.g. a safety decline) would leave a blank chat bubble.
+    if (!cleanedText && !shouldStartDocument) {
+      cleanedText = "hmm, I can't help with that one — want to come at it from a different angle?";
     }
 
     // Detect if user is asking to add a profile photo to their resume
@@ -285,8 +321,14 @@ router.post('/', chatLimiter, chatDailyLimiter, validate(chatSchema), async (req
 });
 
 // POST /api/chat/init
-router.post('/init', chatLimiter, chatDailyLimiter, validate(projectOnlySchema), async (req, res) => {
-  const { projectId } = req.body;
+const initSchema = z.object({
+  projectId: projectIdField,
+  // Prompt preset picked in the new-project modal (see frontend constants/starters.js).
+  starter: z.string().trim().max(600).optional(),
+});
+
+router.post('/init', chatLimiter, chatDailyLimiter, validate(initSchema), async (req, res) => {
+  const { projectId, starter } = req.body;
   const pid = projectId ? Number(projectId) : null;
   const uid = req.userId;
 
@@ -321,12 +363,21 @@ router.post('/init', chatLimiter, chatDailyLimiter, validate(projectOnlySchema),
       systemPrompt = INTERVIEWER_SYSTEM_PROMPT + buildDocumentContext(currentDocument, currentDocType);
     }
 
+    // A prompt preset means they already told us what they're writing — skip the
+    // small talk and open on it.
+    if (starter) {
+      userPrompt = `(they just started a new project and picked this: "${starter.replace(/"/g, "'")}". ` +
+        `${hasProfile ? 'you already know them — ' : ''}acknowledge what they're writing in a few casual words, ` +
+        `then ask ONE first question that gets them telling a real, specific story for it. keep it short.)`;
+    }
+
     const initController = new AbortController();
     const initTimeout = setTimeout(() => initController.abort(), 60_000);
     let response;
     try {
       response = await anthropic.messages.create({
         model: MODEL,
+        ...CHAT_PARAMS,
         max_tokens: CHAT_INIT_MAX_TOKENS,
         system: systemPrompt,
         messages: [{ role: 'user', content: userPrompt }],
@@ -335,7 +386,7 @@ router.post('/init', chatLimiter, chatDailyLimiter, validate(projectOnlySchema),
       clearTimeout(initTimeout);
     }
 
-    const aiText = response.content[0].text;
+    const aiText = textOf(response);
     await insertMessage('assistant', aiText, uid, pid);
 
     logUsage(uid, 'chat', {
@@ -377,6 +428,7 @@ router.post('/suggest', chatLimiter, chatDailyLimiter, validate(suggestSchema), 
     try {
       response = await anthropic.messages.create({
         model: MODEL,
+        ...CHAT_PARAMS,
         max_tokens: CHAT_SUGGEST_MAX_TOKENS,
         system: `You are a smart autocomplete assistant for a writing chat app. The user is typing a message to their AI writing partner who helps them write ${docType}s.${profileStr}
 Complete the user's partial message naturally in their voice — just the completion text, no prefix, no quotes. Keep it concise (under 10 words). Only complete if the input clearly trails off; otherwise return nothing.`,
@@ -386,7 +438,7 @@ Complete the user's partial message naturally in their voice — just the comple
       clearTimeout(suggestTimeout);
     }
 
-    const suggestion = response.content[0].text.trim();
+    const suggestion = textOf(response).trim();
     // Don't echo back the input — only return new text
     const cleaned = suggestion.startsWith(input) ? suggestion.slice(input.length) : suggestion;
     return res.json({ suggestion: cleaned });
@@ -403,7 +455,11 @@ router.post('/reset', validate(projectOnlySchema), async (req, res) => {
   const uid = req.userId;
   try {
     await clearConversation(uid, pid);
-    await clearProfile(uid, pid);
+    // The voice profile is account-wide and shared by every project. Clearing one
+    // project's chat must never wipe it — that silently erased everything Verova
+    // had learned about the user. Only the pre-project (onboarding) chat reset
+    // starts the profile over; explicit profile deletion lives at DELETE /api/profile.
+    if (pid == null) await clearProfile(uid);
     return res.json({ ok: true });
   } catch (err) {
     logger.error('[reset error]', { message: err.message });
@@ -534,6 +590,7 @@ async function inferSuggestions(messageText) {
   try {
     response = await anthropic.messages.create({
       model: MODEL,
+      ...CHAT_PARAMS,
       max_tokens: CHAT_SUGGEST_MAX_TOKENS,
       system: `You generate 2 quick-reply suggestion chips for a writing app chat. Given the last message from the AI, output a JSON array of exactly 2 short strings the user could tap to reply (under 6 words each, lowercase, casual, natural-sounding). For yes/no questions give the obvious choices. For open-ended questions give 2 short example answer starters that would make sense. Output ONLY the JSON array — nothing else.`,
       messages: [{ role: 'user', content: trimmed }],
@@ -542,7 +599,7 @@ async function inferSuggestions(messageText) {
     clearTimeout(timeout);
   }
 
-  const raw = response.content[0].text.trim();
+  const raw = textOf(response).trim();
   try {
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed) && parsed.length === 2) return parsed;
@@ -564,6 +621,7 @@ async function extractAndSaveProfile(userId, projectId = null) {
   try {
     response = await anthropic.messages.create({
       model: MODEL,
+      ...CHAT_PARAMS,
       max_tokens: PROFILE_EXTRACT_MAX_TOKENS,
       messages: [{ role: 'user', content: prompt }],
     }, { signal: profileController.signal });
@@ -577,7 +635,7 @@ async function extractAndSaveProfile(userId, projectId = null) {
     model: MODEL,
   }).catch(e => logger.error('[profile extraction usage log error]', { message: e.message, userId }));
 
-  const raw = response.content[0].text.trim();
+  const raw = textOf(response).trim();
   const jsonText = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
 
   let extracted;
@@ -650,6 +708,7 @@ async function saveOnboardingProfile(userId, history) {
   try {
     response = await anthropic.messages.create({
       model: MODEL,
+      ...CHAT_PARAMS,
       max_tokens: PROFILE_EXTRACT_MAX_TOKENS,
       messages: [{ role: 'user', content: prompt }],
     }, { signal: controller.signal });
@@ -663,7 +722,7 @@ async function saveOnboardingProfile(userId, history) {
     model: MODEL,
   }).catch(() => {});
 
-  const raw = response.content[0].text.trim();
+  const raw = textOf(response).trim();
   const jsonText = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
   let extracted;
   try { extracted = JSON.parse(jsonText); } catch { return; }
@@ -722,6 +781,7 @@ router.post('/onboarding', chatLimiter, async (req, res) => {
   try {
     const stream = anthropic.messages.stream({
       model: MODEL,
+      ...CHAT_PARAMS,
       max_tokens: ONBOARDING_MAX_TOKENS,
       system: ONBOARDING_SYSTEM,
       messages,

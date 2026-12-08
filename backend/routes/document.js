@@ -2,6 +2,7 @@ const express = require('express');
 const { z } = require('zod');
 const Anthropic = require('@anthropic-ai/sdk');
 const { getAllMessages, getProfile, updateProject, logUsage, upsertProfileKey, invalidateProfileCache } = require('../db');
+const { buildVoiceCheckPrompt, sanitizeVoiceCheck, VOICE_CHECK_SCHEMA } = require('../prompts/voiceCheck');
 const { buildGeneratorPrompt, buildRewritePrompt, buildStyleOverrideExtractionPrompt, parseStyleOverrideResponse } = require('../prompts/generator');
 const { docLimiter, docDailyLimiter } = require('../middleware/rateLimiter');
 const { validate } = require('../middleware/validate');
@@ -40,10 +41,23 @@ const rewriteVoiceSchema = z.object({
   context:    z.string().max(500).optional(),
   projectId:  projectIdField,
 });
+const voiceCheckSchema = z.object({
+  documentContent: z.string().min(1, 'documentContent is required').max(100000, 'documentContent too long'),
+  documentType: docTypeField,
+  projectId: projectIdField,
+});
+
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
-const MODEL = 'claude-sonnet-4-6';
-const FAST_MODEL = 'claude-haiku-4-5-20251001'; // used for live voice updates
+const {
+  WRITER_MODEL: MODEL,
+  WRITER_PARAMS,
+  WRITER_THINKING_HEADROOM,
+  CHAT_MODEL: FAST_MODEL, // used for live voice updates, critique, and quick extractions
+  CHAT_PARAMS,
+  textOf,
+  isRefusal,
+} = require('../config/models');
 
 function sendSSE(res, event, data) {
   res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
@@ -61,6 +75,7 @@ async function extractStyleOverride(userId, instruction, currentOverrides) {
   try {
     response = await anthropic.messages.create({
       model: FAST_MODEL,
+      ...CHAT_PARAMS,
       max_tokens: 300,
       messages: [{ role: 'user', content: buildStyleOverrideExtractionPrompt(instruction, currentOverrides) }],
     }, { signal: controller.signal });
@@ -74,7 +89,7 @@ async function extractStyleOverride(userId, instruction, currentOverrides) {
     model: FAST_MODEL,
   }).catch(e => logger.error('[style override usage log error]', { message: e.message }));
 
-  const rules = parseStyleOverrideResponse(response.content[0].text);
+  const rules = parseStyleOverrideResponse(textOf(response));
   if (!rules) return;
 
   await upsertProfileKey('style_overrides', rules, userId);
@@ -120,11 +135,12 @@ router.post('/stream-document', docLimiter, docDailyLimiter, validate(streamDocS
     sendSSE(res, 'start', { documentType });
 
     streamController = new AbortController();
-    const streamTimeout = setTimeout(() => streamController.abort(), 60_000);
+    const streamTimeout = setTimeout(() => streamController.abort(), 90_000 /* writer model thinks briefly first */);
 
-    const stream = anthropic.messages.stream({
+    const stream = anthropic.beta.messages.stream({
       model: MODEL,
-      max_tokens: 2048,
+      ...WRITER_PARAMS,
+      max_tokens: 2048 + WRITER_THINKING_HEADROOM,
       system,
       messages: [{ role: 'user', content: user }],
     }, { signal: streamController.signal });
@@ -147,12 +163,19 @@ router.post('/stream-document', docLimiter, docDailyLimiter, validate(streamDocS
     logUsage(req.userId, 'document_stream', {
       input_tokens: finalMessage.usage.input_tokens,
       output_tokens: finalMessage.usage.output_tokens,
-      model: MODEL,
+      model: finalMessage.model || MODEL, // fallback may have served it
     }).catch(e => logger.error('[stream-document usage log error]', { message: e.message }));
 
+    // A safety-classifier decline that the fallback model also declined. Don't
+    // save an empty/partial document over the user's existing one.
+    if (isRefusal(finalMessage)) {
+      sendSSE(res, 'error', { message: "Verova couldn't write this one. Try rephrasing what you're going for." });
+      return;
+    }
+
     // Persist the completed document to the database
-    if (pid && finalMessage.content?.[0]?.text) {
-      const savedText = enforceGrammar(finalMessage.content[0].text);
+    if (pid && textOf(finalMessage)) {
+      const savedText = enforceGrammar(textOf(finalMessage));
       await updateProject(pid, { document_content: savedText }, req.userId).catch(err =>
         logger.error('[stream-document save error]', { message: err.message })
       );
@@ -213,6 +236,7 @@ router.post('/update-document', docLimiter, docDailyLimiter, validate(updateDocS
 
     const stream = anthropic.messages.stream({
       model: FAST_MODEL,
+      ...CHAT_PARAMS,
       max_tokens: 2048,
       system,
       messages: [{ role: 'user', content: user }],
@@ -309,6 +333,7 @@ router.post('/critique-document', docLimiter, docDailyLimiter, validate(critique
   try {
     const response = await anthropic.messages.create({
       model: FAST_MODEL,
+      ...CHAT_PARAMS,
       max_tokens: 512,
       system: `You are an encouraging but honest writing coach. Recognise genuine quality — don't invent problems to seem rigorous.
 
@@ -335,7 +360,7 @@ Return ONLY the JSON. No explanation, no markdown fences.`,
       model: FAST_MODEL,
     }).catch(e => logger.error('[critique-document usage log error]', { message: e.message }));
 
-    const raw = response.content[0].text.trim();
+    const raw = textOf(response).trim();
     const jsonText = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
 
     let critique;
@@ -376,11 +401,12 @@ router.post('/rewrite-in-voice', docLimiter, docDailyLimiter, validate(rewriteVo
     sendSSE(res, 'start', {});
 
     rewriteController = new AbortController();
-    const rewriteTimeout = setTimeout(() => rewriteController.abort(), 60_000);
+    const rewriteTimeout = setTimeout(() => rewriteController.abort(), 90_000 /* writer model thinks briefly first */);
 
-    const stream = anthropic.messages.stream({
+    const stream = anthropic.beta.messages.stream({
       model: MODEL,
-      max_tokens: 4096,
+      ...WRITER_PARAMS,
+      max_tokens: 4096 + WRITER_THINKING_HEADROOM,
       system,
       messages: [{ role: 'user', content: user }],
     }, { signal: rewriteController.signal });
@@ -400,7 +426,7 @@ router.post('/rewrite-in-voice', docLimiter, docDailyLimiter, validate(rewriteVo
     logUsage(req.userId, 'rewrite_in_voice', {
       input_tokens: finalMessage.usage.input_tokens,
       output_tokens: finalMessage.usage.output_tokens,
-      model: MODEL,
+      model: finalMessage.model || MODEL, // fallback may have served it
     }).catch(e => logger.error('[rewrite-in-voice usage log error]', { message: e.message }));
 
     sendSSE(res, 'done', {
@@ -414,6 +440,61 @@ router.post('/rewrite-in-voice', docLimiter, docDailyLimiter, validate(rewriteVo
     sendSSE(res, 'error', { message: timedOut ? 'Request timed out — try again' : 'Rewrite failed' });
   } finally {
     res.end();
+  }
+});
+
+// POST /api/voice-check — "does this sound like me?"
+// Scores the draft against the user's own interview answers + voice profile and
+// flags the lines that read as generic, each with a question to fix it.
+router.post('/voice-check', docLimiter, docDailyLimiter, validate(voiceCheckSchema), async (req, res) => {
+  const { documentContent, documentType = 'essay', projectId = null } = req.body;
+  const pid = projectId ? Number(projectId) : null;
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 90_000);
+
+  try {
+    const [profile, conversation] = await Promise.all([
+      getProfile(req.userId, pid),
+      getAllMessages(req.userId, pid),
+    ]);
+    const { system, user } = buildVoiceCheckPrompt({ documentContent, documentType, profile, conversation });
+
+    const response = await anthropic.beta.messages.create({
+      model: MODEL,
+      ...WRITER_PARAMS,
+      output_config: {
+        ...WRITER_PARAMS.output_config,
+        format: { type: 'json_schema', schema: VOICE_CHECK_SCHEMA },
+      },
+      max_tokens: 2000 + WRITER_THINKING_HEADROOM,
+      system,
+      messages: [{ role: 'user', content: user }],
+    }, { signal: controller.signal });
+
+    logUsage(req.userId, 'voice_check', {
+      input_tokens: response.usage.input_tokens,
+      output_tokens: response.usage.output_tokens,
+      model: response.model || MODEL,
+    }).catch(e => logger.error('[voice-check usage log error]', { message: e.message }));
+
+    if (isRefusal(response)) {
+      return res.status(422).json({ error: "Couldn't check this one — try again after an edit." });
+    }
+
+    let parsed;
+    try {
+      parsed = JSON.parse(textOf(response));
+    } catch {
+      return res.status(502).json({ error: 'Voice check came back garbled — try again.' });
+    }
+    return res.json(sanitizeVoiceCheck(parsed, documentContent));
+  } catch (err) {
+    const timedOut = controller.signal.aborted;
+    logger.error('[voice-check error]', { message: timedOut ? 'timed out' : err.message, stack: err.stack });
+    return res.status(timedOut ? 503 : 500).json({ error: timedOut ? 'Voice check timed out — try again' : 'Voice check failed' });
+  } finally {
+    clearTimeout(timeout);
   }
 });
 

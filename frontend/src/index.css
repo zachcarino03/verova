@@ -882,3 +882,13 @@ html.light .ds-chip-green  { color: #1f3d24; }
 .ds-voice-btn { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; border: 0; background: transparent; cursor: pointer; color: var(--ds-ink-4); transition: color 0.15s, background 0.15s; flex-shrink: 0; }
 .ds-voice-btn:hover { color: var(--ds-ink-2); background: var(--ds-surface); }
 .ds-voice-btn.active { color: var(--ds-amber); animation: pulse-mic 1.2s ease-in-out infinite; }
+
+/* ── Voice check + proof of authorship (light mode) ──────────────────────── */
+html.light .text-amber-400\/80,
+html.light .text-amber-400\/90,
+html.light .hover\:text-amber-400:hover     { color: #92400e !important; }
+html.light .text-amber-400\/60              { color: #a16207 !important; }
+html.light .bg-amber-400\/\[0\.06\]         { background-color: rgba(217, 119, 6, 0.08) !important; }
+html.light .hover\:bg-amber-400\/\[0\.12\]:hover { background-color: rgba(217, 119, 6, 0.14) !important; }
+html.light .border-amber-400\/25,
+html.light .border-amber-400\/20            { border-color: rgba(180, 83, 9, 0.30) !important; }

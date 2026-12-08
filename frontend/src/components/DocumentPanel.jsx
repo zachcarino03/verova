@@ -1,6 +1,8 @@
 import { STORAGE } from '../constants/storage';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { streamDocument, updateDocument, rewriteInVoice, updateProjectFields, critiqueDocument, shareProject, deleteProject } from '../api';
+import VoiceCheckSection from './document/VoiceCheckSection';
+import { openAuthorshipReport } from '../lib/authorshipReport';
+import { streamDocument, updateDocument, rewriteInVoice, updateProjectFields, critiqueDocument, shareProject, deleteProject, fetchAuthorship } from '../api';
 import { useGoogleDrive } from '../hooks/useGoogleDrive';
 import { useDocumentVersions } from '../hooks/useDocumentVersions';
 import { useProfilePhoto } from '../hooks/useProfilePhoto';
@@ -40,6 +42,7 @@ export default function DocumentPanel({
   projectId,
   initialDocument,
   onImproveRequest,
+  onAskInChat,
   onOriginalEmailChange,
   onClearDocument,
   project,
@@ -652,6 +655,22 @@ export default function DocumentPanel({
     if (projectId && project?.status !== 'completed') updateProjectFields(projectId, { status: 'completed' }).catch(() => {});
   };
 
+  // Proof of authorship — opens a printable record of the interview the draft
+  // came from, the version history, and the final draft.
+  const [authorshipError, setAuthorshipError] = useState('');
+  const handleAuthorshipRecord = () => {
+    if (!projectId) return;
+    setAuthorshipError('');
+    openAuthorshipReport(async () => ({
+      record: await fetchAuthorship(projectId),
+      versions,
+      documentText: editor?.getText({ blockSeparator: '\n\n' }) || document,
+    })).catch(err => {
+      console.error('[authorship record error]', err);
+      setAuthorshipError(err.userFacing ? err.message : "couldn't build the record — try again");
+    });
+  };
+
   const handleDownloadPdf = (filename) => {
     if (!editor) return;
     const html = editor.getHTML();
@@ -962,6 +981,8 @@ export default function DocumentPanel({
         saving={driveSaving}
         saved={driveSaved}
         driveError={driveError}
+        handleAuthorshipRecord={projectId ? handleAuthorshipRecord : null}
+        authorshipError={authorshipError}
         onPinToggle={onPinToggle}
         onDelete={onDelete}
         projectId={projectId}
@@ -1432,6 +1453,16 @@ export default function DocumentPanel({
                   </div>
                 )}
               </div>
+            )}
+
+            {/* "Sounds like you" check */}
+            {!isStreaming && !!document.trim() && (
+              <VoiceCheckSection
+                document={document}
+                documentType={documentType}
+                projectId={projectId}
+                onAskInChat={onAskInChat}
+              />
             )}
 
             <div ref={bottomRef} className="h-16" />

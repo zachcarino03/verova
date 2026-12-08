@@ -227,10 +227,12 @@ export default function HomePage() {
     }, 1800);
   };
 
-  const handleCreate = async ({ title, document_type }) => {
+  const handleCreate = async ({ title, document_type, starter, startVoice }) => {
     try {
       const project = await createProject({ title, document_type });
-      navigate(`/project/${project.id}`);
+      // starter/startVoice ride along in route state: they only apply to the
+      // very first visit, so a refresh or a later visit won't re-trigger them.
+      navigate(`/project/${project.id}`, { state: { starter, startVoice } });
     } catch (err) {
       if (err?.message?.includes('403')) {
         setShowModal(false);

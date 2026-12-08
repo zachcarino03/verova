@@ -136,6 +136,7 @@ export default function Chat({
   onReset,
   onTour,
   voiceMode,
+  starter,
   onRegisterAutoListen,
   onEnterVoiceMode,
   onExitVoiceMode,
@@ -415,7 +416,7 @@ export default function Chat({
     if (messages.length === 0) {
       setIsTyping(true);
       onAITyping?.(true);
-      initChat(projectId)
+      initChat(projectId, starter)
         .then(({ message }) => {
           onMessagesChange(prev => [...prev, { id: Date.now(), role: 'assistant', content: message }]);
           onAIResponse?.(message);
@@ -563,9 +564,11 @@ export default function Chat({
     } catch (err) {
       console.error('[chat send error]', err);
       const isNetworkErr = err instanceof TypeError && !err.status;
+      // Server-provided messages (e.g. an unreadable PDF) are actionable — show them.
+      const serverMsg = err?.userFacing ? err.message : null;
       const errMsg = isNetworkErr
         ? "having trouble connecting — give it a second and try again?"
-        : "sorry, something went wrong on my end — want to try that again?";
+        : serverMsg || "sorry, something went wrong on my end — want to try that again?";
       onMessagesChange(prev => [...prev, { id: aiMsgId, role: 'assistant', content: errMsg }]);
       onAIResponse?.(errMsg);
     } finally {
