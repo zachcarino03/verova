@@ -15,11 +15,7 @@ let _statsCacheExpiry = 0;
 // All admin routes require adminOnly middleware + rate limit
 router.use(adminOnly, adminLimiter);
 
-const PRICING = {
-  'claude-haiku-4-5-20251001': { input: 0.80 / 1e6, output: 4.00 / 1e6 },
-  'claude-sonnet-4-20250514':  { input: 3.00 / 1e6, output: 15.00 / 1e6 },
-  'claude-sonnet-4-6':         { input: 3.00 / 1e6, output: 15.00 / 1e6 },
-};
+const { PRICING } = require('../config/models');
 
 function calcCost(rows) {
   let totalCost = 0;

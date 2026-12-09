@@ -1,5 +1,5 @@
 {
-  "name": "verve-backend",
+  "name": "verova-backend",
   "version": "1.0.0",
   "private": true,
   "main": "server.js",
@@ -10,7 +10,7 @@
     "test:watch": "jest --watch"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.30.0",
+    "@anthropic-ai/sdk": "^0.137.0",
     "@clerk/express": "^2.0.5",
     "@sentry/node": "^10.46.0",
     "cors": "^2.8.5",

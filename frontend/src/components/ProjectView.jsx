@@ -1,6 +1,6 @@
 import { STORAGE } from '../constants/storage';
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useAppStore } from '../store';
 import Chat from './Chat';
 import RewritePanel from './RewritePanel';
@@ -35,6 +35,11 @@ export default function ProjectView() {
   const { id } = useParams();
   const projectId = Number(id);
   const navigate = useNavigate();
+  const location = useLocation();
+  // Set by the new-project modal: a prompt preset for the opener, and whether
+  // to drop straight into a voice interview. First visit only.
+  const starter = location.state?.starter;
+  const startVoiceRef = useRef(!!location.state?.startVoice);
 
   const [messages, setMessages] = useState([]);
   const [profile, setProfile] = useState({});
@@ -65,7 +70,7 @@ export default function ProjectView() {
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
   const [mobileW, setMobileW] = useState(() => window.innerWidth);
   const { tutorial, setTutorialStep } = useAppStore();
-  const [showEntryTour, setShowEntryTour] = useState(() => !localStorage.getItem(STORAGE.TOUR_PROJECT_DONE) && !useAppStore.getState().tutorial.active);
+  const [showEntryTour, setShowEntryTour] = useState(() => !location.state?.startVoice && !localStorage.getItem(STORAGE.TOUR_PROJECT_DONE) && !useAppStore.getState().tutorial.active);
   const [showDocTour, setShowDocTour] = useState(false);
   const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
   const [showPhotoUpload, setShowPhotoUpload] = useState(false);
@@ -122,6 +127,16 @@ export default function ProjectView() {
     setVoiceMode(true);
     setTimeout(() => autoListenRef.current?.(), 150);
   }, []);
+
+  // "Talk it out" from the new-project modal: enter voice mode once the
+  // project has loaded, then clear the route state so a refresh doesn't
+  // re-open the mic.
+  useEffect(() => {
+    if (loading || !startVoiceRef.current) return;
+    startVoiceRef.current = false;
+    handleEnterVoiceMode();
+    navigate(location.pathname, { replace: true, state: {} });
+  }, [loading, handleEnterVoiceMode, navigate, location.pathname]);
 
   const handleExitVoiceMode = useCallback(() => {
     setVoiceMode(false);
@@ -278,6 +293,14 @@ export default function ProjectView() {
     const msg = `I want to improve my ${docType}. Here's the information that would strengthen it: ${infoNeeded}. Can you ask me about these?`;
     setMobileTab('chat');
     setTimeout(() => triggerChatMessageRef.current?.(msg), 100);
+  }, []);
+
+  // Send a question to the chat on the user's behalf (e.g. from the voice check)
+  // and bring the chat into view on mobile.
+  const handleAskInChat = useCallback((text) => {
+    if (!text?.trim() || !triggerChatMessageRef.current) return;
+    setMobileTab('chat');
+    setTimeout(() => triggerChatMessageRef.current?.(text), 100);
   }, []);
 
   const handleReset = async () => {
@@ -576,7 +599,7 @@ export default function ProjectView() {
                   voiceSpeed={speed} onSpeedChange={setSpeed} onProfile={handleOpenProfile} profileHasNew={showProfileBadge}
                   onReset={handleReset}
                   onTour={() => { localStorage.removeItem(STORAGE.TOUR_PROJECT_DONE); localStorage.removeItem(STORAGE.TOUR_DOC_DONE); setShowEntryTour(true); }}
-                  voiceMode={voiceMode} onRegisterAutoListen={(fn) => { autoListenRef.current = fn; }}
+                  voiceMode={voiceMode} starter={starter} onRegisterAutoListen={(fn) => { autoListenRef.current = fn; }}
                   onRegisterVoiceControls={(controls) => { voiceControlsRef.current = controls; }}
                   onRegisterTriggerMessage={(fn) => { triggerChatMessageRef.current = fn; }}
                   onEnterVoiceMode={handleEnterVoiceMode} onExitVoiceMode={handleExitVoiceMode}
@@ -596,7 +619,7 @@ export default function ProjectView() {
                 onGenerateHandled={handleGenerateHandled} triggerRewrite={rewriteTrigger}
                 onRewriteHandled={() => setRewriteTrigger(null)} voiceInstruction={voiceDocInstruction}
                 onDocumentChange={setHasDocument} projectId={projectId} initialDocument={initialDocument}
-                onImproveRequest={handleImproveRequest} originalEmail={originalEmail} onOriginalEmailChange={setOriginalEmail}
+                onImproveRequest={handleImproveRequest} onAskInChat={handleAskInChat} originalEmail={originalEmail} onOriginalEmailChange={setOriginalEmail}
                 onClearDocument={() => { setHasDocument(false); setMobileTab('chat'); }}
                 project={project} onPinToggle={handlePinToggle} onDelete={handleDelete}
                 showPhotoUpload={showPhotoUpload} onRequestPhotoUpload={() => setShowPhotoUpload(true)}
@@ -655,7 +678,7 @@ export default function ProjectView() {
                 localStorage.removeItem(STORAGE.TOUR_DOC_DONE);
                 setShowEntryTour(true);
               }}
-              voiceMode={voiceMode}
+              voiceMode={voiceMode} starter={starter}
               onRegisterAutoListen={(fn) => { autoListenRef.current = fn; }}
               onRegisterVoiceControls={(controls) => { voiceControlsRef.current = controls; }}
               onRegisterTriggerMessage={(fn) => { triggerChatMessageRef.current = fn; }}
@@ -709,7 +732,7 @@ export default function ProjectView() {
             onGenerateHandled={handleGenerateHandled} triggerRewrite={rewriteTrigger}
             onRewriteHandled={() => setRewriteTrigger(null)} voiceInstruction={voiceDocInstruction}
             onDocumentChange={setHasDocument} projectId={projectId} initialDocument={initialDocument}
-            onImproveRequest={handleImproveRequest} onOriginalEmailChange={setOriginalEmail}
+            onImproveRequest={handleImproveRequest} onAskInChat={handleAskInChat} onOriginalEmailChange={setOriginalEmail}
             onClearDocument={() => { setHasDocument(false); setMobileTab('chat'); }}
             project={project} onPinToggle={handlePinToggle} onDelete={handleDelete}
             showPhotoUpload={showPhotoUpload} onRequestPhotoUpload={() => setShowPhotoUpload(true)}

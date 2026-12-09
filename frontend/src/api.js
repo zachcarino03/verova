@@ -17,11 +17,11 @@ async function authHeaders() {
 // Chat
 // ---------------------------------------------------------------------------
 
-export async function initChat(projectId = null) {
+export async function initChat(projectId = null, starter = undefined) {
   const res = await fetch(`${BASE_URL}/api/chat/init`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...await authHeaders() },
-    body: JSON.stringify({ projectId }),
+    body: JSON.stringify({ projectId, ...(starter ? { starter } : {}) }),
   });
   if (!res.ok) throw new Error(`Init failed: ${res.status}`);
   return res.json();
@@ -199,6 +199,28 @@ export async function critiqueDocument(documentContent, documentType) {
   return res.json();
 }
 
+// Raw material for the proof-of-authorship record (interview + timestamps).
+export async function fetchAuthorship(projectId) {
+  const res = await fetch(`${BASE_URL}/api/projects/${projectId}/authorship`, {
+    headers: { ...await authHeaders() },
+  });
+  if (!res.ok) throw new Error(`Fetch authorship failed: ${res.status}`);
+  return res.json();
+}
+
+// "Sounds like you" check — which lines trace back to the user's own words
+// and which read as generic, each with a question to fix it.
+export async function voiceCheck(documentContent, documentType, projectId = null) {
+  const res = await fetch(`${BASE_URL}/api/voice-check`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...await authHeaders() },
+    body: JSON.stringify({ documentContent, documentType, projectId }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error || `Voice check failed: ${res.status}`), { userFacing: !!data.error });
+  return data;
+}
+
 export async function speakText(text) {
   if (!text?.trim()) return null;
   try {
@@ -329,9 +351,15 @@ async function _streamSSE({ url, body, onToken, onStart, onDone, onSuggestions, 
   if (lastFetchErr) throw lastFetchErr;
 
   if (!res.ok) {
-    const msg = `Stream request failed: ${res.status}`;
+    // Prefer the server's human-readable error (e.g. "Couldn't read that PDF")
+    // over a bare status code so the user knows what to do next.
+    let msg = `Stream request failed: ${res.status}`;
+    try {
+      const data = await res.json();
+      if (data?.error) msg = data.error;
+    } catch { /* non-JSON body — keep the generic message */ }
     onError?.(msg);
-    throw new Error(msg);
+    throw Object.assign(new Error(msg), { status: res.status, userFacing: msg !== `Stream request failed: ${res.status}` });
   }
 
   const reader = res.body.getReader();

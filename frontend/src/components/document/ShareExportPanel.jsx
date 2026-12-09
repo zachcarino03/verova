@@ -22,6 +22,8 @@ export default function ShareExportPanel({
   saving,
   saved,
   driveError,
+  handleAuthorshipRecord,
+  authorshipError,
   onPinToggle,
   onDelete,
   projectId,
@@ -176,6 +178,28 @@ export default function ShareExportPanel({
             <p className="text-[10px] font-body text-red-400/60 mt-2 text-center">{driveError}</p>
           )}
         </div>
+
+        {/* Proof of authorship */}
+        {handleAuthorshipRecord && hasDocument && (
+          <div className="px-5 py-4 border-b border-white/[0.06]">
+            <button
+              onClick={handleAuthorshipRecord}
+              className="w-full flex items-start gap-3 p-3 rounded-xl bg-amber-400/[0.06] hover:bg-amber-400/[0.12] border border-amber-400/20 text-left transition-all duration-150"
+            >
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="text-amber-400/80 mt-0.5 shrink-0" aria-hidden="true">
+                <path d="M8 1.5l5 2v4c0 3.2-2.2 5.6-5 7-2.8-1.4-5-3.8-5-7v-4l5-2z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
+                <path d="M5.5 8l1.8 1.8L10.8 6.3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+              <span>
+                <span className="block text-[11.5px] font-body text-amber-400/90">proof of authorship</span>
+                <span className="block text-[10px] font-body text-white/40 leading-snug mt-0.5">your interview, timestamps & drafts — show how you wrote it</span>
+              </span>
+            </button>
+            {authorshipError && (
+              <p className="text-[10px] font-body text-red-400/60 mt-2 text-center">{authorshipError}</p>
+            )}
+          </div>
+        )}
 
         {/* Project actions */}
         <div className="px-5 py-4">
