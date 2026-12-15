@@ -17,14 +17,22 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y postgresql-client-17
 
-      - name: Dump database
+      - name: Dump and encrypt database
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: /usr/lib/postgresql/17/bin/pg_dump "$DATABASE_URL" --no-owner --no-acl -Fc -f backup_$(date +%Y%m%d_%H%M%S).dump
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          # The repo may be public, and artifacts on public repos can be downloaded
+          # by any GitHub user. Never upload a plaintext dump.
+          if [ -z "$BACKUP_PASSPHRASE" ]; then echo "BACKUP_PASSPHRASE secret is not set; refusing to back up unencrypted" >&2; exit 1; fi
+          f=backup_$(date +%Y%m%d_%H%M%S).dump
+          /usr/lib/postgresql/17/bin/pg_dump "$DATABASE_URL" --no-owner --no-acl -Fc -f "$f"
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" --symmetric --cipher-algo AES256 -o "$f.gpg" "$f"
+          shred -u "$f"
 
       - name: Upload backup artifact
         uses: actions/upload-artifact@v4
         with:
           name: db-backup-${{ github.run_number }}-${{ github.run_id }}
-          path: backup_*.dump
+          path: backup_*.dump.gpg
           retention-days: 30
