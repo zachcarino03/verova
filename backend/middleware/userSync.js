@@ -49,6 +49,13 @@ function invalidateUser(clerkUserId) {
   if (clerkUserId) _userCache.delete(String(clerkUserId));
 }
 
+/** The user's primary email if verified, else any verified one, else null. */
+function verifiedEmail(clerkUser) {
+  const verified = (clerkUser.emailAddresses ?? []).filter(e => e.verification?.status === 'verified');
+  const primary = verified.find(e => e.id === clerkUser.primaryEmailAddressId);
+  return (primary ?? verified[0])?.emailAddress ?? null;
+}
+
 /**
  * Verifies the Clerk Bearer token and resolves to a local integer user ID.
  * Sets req.userId (integer) for use in all route handlers.
@@ -81,15 +88,16 @@ async function userSync(req, res, next) {
       return next();
     }
 
-    let email = payload.email || null;
+    // upsertUser hands an existing account to whoever holds its email, so only a
+    // verified address may reach it. Trust the token's email only when it also
+    // carries email_verified; otherwise ask Clerk. Adding both claims to the JWT
+    // template skips this round trip (at most once per TTL per user).
+    let email = payload.email_verified === true ? payload.email || null : null;
 
-    // If email not in token, fetch from Clerk so the email-based merge works.
-    // Add an `email` claim to the Clerk JWT template to skip this round trip
-    // entirely — with the cache above it now runs at most once per TTL per user.
     if (!email) {
       try {
         const clerkUser = await clerkClient.users.getUser(clerkUserId);
-        email = clerkUser.emailAddresses?.[0]?.emailAddress || null;
+        email = verifiedEmail(clerkUser);
       } catch (e) {
         logger.warn('[userSync] could not fetch email from Clerk', { clerkUserId });
       }
