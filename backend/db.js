@@ -58,10 +58,14 @@ async function init() {
 async function upsertUser(clerkUserId, email = null) {
   // If a row already exists for this email (e.g. user re-signed-up after Clerk
   // instance switch), adopt the new Clerk ID so existing data is preserved.
+  // This hands over the account, so callers must only pass a VERIFIED email.
+  // Skipped when the login already has its own row, and limited to one row,
+  // because clerk_user_id is unique.
   if (email) {
     await pool.query(
       `UPDATE users SET clerk_user_id = $1, last_active_at = NOW()
-       WHERE email = $2 AND clerk_user_id != $1`,
+       WHERE id = (SELECT id FROM users WHERE email = $2 ORDER BY id LIMIT 1)
+         AND NOT EXISTS (SELECT 1 FROM users WHERE clerk_user_id = $1)`,
       [clerkUserId, email]
     );
   }

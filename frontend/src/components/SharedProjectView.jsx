@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { fetchSharedProject } from '../api';
-import { marked } from 'marked';
+import { renderDocument } from '../lib/renderDocument';
 import Skeleton from './Skeleton';
 
 const TYPE_COLORS = {
@@ -103,7 +103,7 @@ export default function SharedProjectView() {
                   [&_p]:mb-4 [&_strong]:text-[#f0ece4] [&_em]:text-[#f0ece4]/70
                   [&_ul]:mb-4 [&_ul]:ml-5 [&_li]:mb-1.5 [&_li]:marker:text-white/20
                   [&_blockquote]:border-l-2 [&_blockquote]:border-amber-400/30 [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-white/50"
-                dangerouslySetInnerHTML={{ __html: marked.parse(project.document_content) }}
+                dangerouslySetInnerHTML={{ __html: renderDocument(project.document_content) }}
               />
             ) : (
               <p className="text-white/20 text-sm italic">no content yet</p>
